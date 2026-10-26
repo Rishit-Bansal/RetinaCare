@@ -175,6 +175,19 @@ def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
         out["reference_hvdropdb_cls"] = rop_task(dedup, n_boot)
         out["reference_hvdropdb_cls_meta"] = {"n_rows": int(len(cls)), "n_unique": int(len(dedup)),
                                               "n_conflicting_photos": int(len(bad))}
+    # second Indian test set: Macretina (3nethra Neo), never used by any model -> every model is "unseen" there
+    from ropnet.eval import external as X
+
+    if X.available():
+        ext_runs = ["sev_soft_s42"] + [f"sev_soft_lodo_{d}" for d in ("farfum", "czech", "hvdropdb", "szeh")] + \
+                   ["sev_soft_farfum_only", "sev_soft_convnext"]
+        mac = {}
+        for name in ext_runs:
+            if load_run(name) is None:
+                continue
+            pred = X.severity_preds(name)
+            mac[name] = rop_task(pred, n_boot)
+        out["external_macretina"] = mac
     # backbone comparison (B5.1): EfficientNet-B3 vs ConvNeXt-Tiny, same data, splits and recipe; release fixed in advance
     cnx = load_run("sev_soft_convnext")
     if cnx is not None:
@@ -278,6 +291,19 @@ def render(res: dict) -> list[str]:
                 tab.append([ds, "Plus AUC", _cell(e["no_tta_plus"], "plus"), _cell(e["tta_plus"], "plus")])
         L += ["**Test-time augmentation** (average of the image and its horizontal flip):", "",
               md_table(tab, ["Unseen dataset", "Metric", "No TTA", "Flip TTA"]), ""]
+    mac = res.get("external_macretina") or {}
+    if mac:
+        labels = {"sev_soft_s42": "main model (all four infant datasets)", "sev_soft_lodo_farfum": "without FARFUM-RoP",
+                  "sev_soft_lodo_czech": "without Czech", "sev_soft_lodo_hvdropdb": "without HVDROPDB",
+                  "sev_soft_lodo_szeh": "without SZEH", "sev_soft_farfum_only": "FARFUM-RoP only",
+                  "sev_soft_convnext": "main recipe, ConvNeXt-Tiny"}
+        rows = [[labels.get(k, k), _cell(v, "rop", "auc"), _cell(v, "rop", "accuracy"), fmt(v.get("sens")),
+                 fmt(v.get("spec")), v.get("n", 0)] for k, v in mac.items()]
+        L += ["## Second Indian test set: Macretina (3nethra Neo, Indore) — never used for training or tuning", "",
+              "ROP vs no ROP on the Macretina-Ridge images (image-level ridge / demarcation-line presence as released). "
+              "No model saw any Macretina image, so every row is an unseen-dataset result; threshold 0.5, no "
+              "re-tuning. 'FARFUM-RoP only' has no ROP-negative training labels, so its ROP output is not meaningful.", "",
+              md_table(rows, ["Model", "ROP AUC", "Accuracy", "Sens @0.5", "Spec @0.5", "Images"]), ""]
     bb = res.get("backbones") or {}
     if bb:
         rows = []

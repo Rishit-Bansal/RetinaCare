@@ -3573,6 +3573,246 @@
     "n_unique": 163,
     "n_conflicting_photos": 1
   },
+  "external_macretina": {
+    "sev_soft_s42": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.9088,
+      "sens": 0.868,
+      "spec": 0.7813953488372093,
+      "threshold": 0.5,
+      "ece": 0.05417980488106771,
+      "accuracy": 0.8279569892473119,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.9088,
+          "lo": 0.88301115591456,
+          "hi": 0.932723780697449,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.8279569892473119,
+          "lo": 0.7926565874730022,
+          "hi": 0.8626609442060086,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    },
+    "sev_soft_lodo_farfum": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.9054418604651163,
+      "sens": 0.368,
+      "spec": 1.0,
+      "threshold": 0.5,
+      "ece": 0.29812023957943956,
+      "accuracy": 0.6602150537634408,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.9054418604651163,
+          "lo": 0.879910566280495,
+          "hi": 0.9296611506918452,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.6602150537634408,
+          "lo": 0.613882863340564,
+          "hi": 0.6997841314343901,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    },
+    "sev_soft_lodo_czech": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.9185860465116279,
+      "sens": 0.928,
+      "spec": 0.7162790697674418,
+      "threshold": 0.5,
+      "ece": 0.08232239978048128,
+      "accuracy": 0.8301075268817204,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.9185860465116279,
+          "lo": 0.8925035053033542,
+          "hi": 0.9428848357068272,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.8301075268817204,
+          "lo": 0.7944231145178375,
+          "hi": 0.8629623528981131,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    },
+    "sev_soft_lodo_hvdropdb": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.7963627906976745,
+      "sens": 0.8,
+      "spec": 0.6558139534883721,
+      "threshold": 0.5,
+      "ece": 0.07566741551747301,
+      "accuracy": 0.7333333333333333,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.7963627906976745,
+          "lo": 0.7560739611396174,
+          "hi": 0.8323072398293533,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.7333333333333333,
+          "lo": 0.6937737223258678,
+          "hi": 0.7713721264367817,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    },
+    "sev_soft_lodo_szeh": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.8561767441860465,
+      "sens": 0.816,
+      "spec": 0.6883720930232559,
+      "threshold": 0.5,
+      "ece": 0.06134928886366398,
+      "accuracy": 0.7569892473118279,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.8561767441860465,
+          "lo": 0.8227725009597556,
+          "hi": 0.8858288586238972,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.7569892473118279,
+          "lo": 0.7170626349892009,
+          "hi": 0.7935483870967742,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    },
+    "sev_soft_farfum_only": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.5394697674418605,
+      "sens": 1.0,
+      "spec": 0.0,
+      "threshold": 0.5,
+      "ece": 0.4616165992402971,
+      "accuracy": 0.5376344086021505,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.5394697674418605,
+          "lo": 0.4838496410549747,
+          "hi": 0.5933284889017032,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.5376344086021505,
+          "lo": 0.4913391433128275,
+          "hi": 0.5813548042426001,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    },
+    "sev_soft_convnext": {
+      "n": 465,
+      "n_pos": 250,
+      "auc": 0.9733302325581396,
+      "sens": 0.944,
+      "spec": 0.8930232558139535,
+      "threshold": 0.5,
+      "ece": 0.04385199208821301,
+      "accuracy": 0.9204301075268817,
+      "n_nonfinite": 0,
+      "n_patients": 449,
+      "ci": {
+        "auc": {
+          "point": 0.9733302325581396,
+          "lo": 0.9603461288193135,
+          "hi": 0.9844028886841798,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        },
+        "accuracy": {
+          "point": 0.9204301075268817,
+          "lo": 0.89587852494577,
+          "hi": 0.9434843779408997,
+          "n_boot_valid": 1000,
+          "n_boot": 1000,
+          "n_patients": 449,
+          "n_images": 465,
+          "alpha": 0.05
+        }
+      }
+    }
+  },
   "backbones": {
     "farfum": {
       "efficientnet_b3 (release)": {

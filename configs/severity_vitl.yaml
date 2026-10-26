@@ -1,0 +1,21 @@
+# Adult-data strategy S2 (CLAUDE.md B5.5): ViT-Large/16 at 224 px, the RETFound architecture and input size.
+# Two arms with identical recipe, splits, sampler and budget; only the initial weights differ:
+#   * control:  init imagenet  -> timm vit_large_patch16_224.mae (MAE pretraining on ImageNet-1k)
+#   * RETFound: init weights:<models/pretrained/RETFound*.pth> (MAE pretraining on adult colour fundus photographs)
+# Both arms run only when the RETFound weights exist (human step H4; scripts/train_all.py `requires: retfound`).
+_base_: severity.yaml
+model:
+  backbone: vit_large_patch16_224.mae
+  grad_ckpt: false
+  backbone_kwargs:
+    drop_path_rate: 0.2       # RETFound fine-tuning default; same for both arms
+  freeze_bn: false            # no BatchNorm in a ViT
+  freeze_blocks: 12           # stem + first 12 of 24 blocks fixed in both arms: full ViT-L fine-tuning needs ~5.7 GB
+                              # and spilled out of the 8 GB laptop GPU (4.6 img/s); frozen half: 3.4 GB, ~55 img/s.
+                              # RETFound's layer-wise LR decay (0.65) leaves these blocks nearly unchanged anyway.
+train:
+  size: 224                   # RETFound input size (no profile override)
+  batch: 8
+  accum: 3                    # effective batch 24, as in the EfficientNet-B3 recipe
+eval:
+  batch: 32

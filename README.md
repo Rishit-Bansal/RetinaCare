@@ -123,10 +123,10 @@ python scripts/run.py demo
 | # | Task | Why |
 |---|---|---|
 | H1 | Free Kaggle account, accept the dataset terms, place `kaggle.json` in `~/.kaggle/` | The Czech ROP set is hosted on Kaggle (data only; no Kaggle GPU) |
-| H2 | (Optional) Accept the APTOS 2019 competition rules | Adult images for self-supervised pretraining. **Currently not available**: the other adult sets (DRIVE, STARE, CHASE_DB1, HRF, FIVES) are used instead |
-| H3 | Register on the DRIVE challenge site and put DRIVE into `data/raw/adult/drive/` | Registration required; a public Kaggle mirror is used as a fallback. The checker reports DONE only for an official copy (a human-provided folder without the downloader's `archives/` marker) and PARTIAL for the mirror |
-| H4 | (Optional) Request the RETFound weights (official RETFound_MAE GitHub) -> `models/pretrained/RETFound*.pth` or `RETFOUND_WEIGHTS` | Adult-data strategy S2; without them S1, S3 and S4 still run |
-| H5 | (Optional) Arrange Macretina access -> `data/raw/macretina/` | Second Indian test set |
+| H2 | (Optional) Accept the APTOS 2019 competition rules (sign in on kaggle.com, open the competition, "Join Competition") | Adult images for self-supervised pretraining and the adult OOD set. Until then the other adult sets (DRIVE, STARE, CHASE_DB1, HRF, FIVES) are used. After accepting, `python scripts/run.py data` downloads APTOS and `python scripts/run.py train` re-runs the four SimCLR (S4) pretrainings and their fine-tunes automatically (finished runs whose adult pool lacks APTOS are moved to `models/runs/_superseded/`) |
+| H3 | Register on the DRIVE challenge site (drive.grand-challenge.org: sign in, join the challenge) and put DRIVE into `data/raw/adult/drive/` | Registration required; a public Kaggle mirror is used as a fallback. The checker reports DONE only for an official copy (a human-provided folder without the downloader's `archives/` marker) and PARTIAL for the mirror |
+| H4 | (Optional) Request the RETFound weights: sign in on huggingface.co, accept the access form of `YukunZhou/RETFound_mae_natureCFP` (linked from the official RETFound_MAE GitHub), download `RETFound_mae_natureCFP.pth`, then run `python scripts/fetch_retfound.py` (or set `RETFOUND_WEIGHTS`) | Adult-data strategy S2. `make train` then runs 8 extra LODO fine-tunes (ViT-L/16 at 224 px, first 12 blocks frozen to fit 8 GB, about 4-5 h): RETFound vs the same ViT-L with MAE ImageNet weights. Without the weights S1, S3 and S4 still run |
+| H5 | (Optional) Arrange Macretina access -> `data/raw/macretina/` | Second Indian test set. **Done:** the paper's Data Availability statement links a figshare item (CC BY 4.0) whose server rejects scripted downloads; download `Macretina.zip` in a browser into `data/raw/macretina/archives/` and run `python scripts/run.py data` |
 | H6 | Install the NVIDIA driver, then run `make gpu-check` | All training runs on the laptop GPU |
 
 ## Data
@@ -136,6 +136,10 @@ Only public datasets are used; formats were inspected, not assumed, and are docu
 
 - **Infant (CORE):** FARFUM-RoP (Iran, RetCam Shuttle, per-grader plus grades), Czech RIDIRP (Ostrava; three cameras),
   HVDROPDB v3 (Pune, India; RetCam and 3nethra Neo; segmentation masks), SZEH (Shenzhen; stages).
+- **Infant (external test only):** Macretina (Indore, India; 3nethra Neo): ridge present / absent images, vessel
+  traces and optic-disc boxes. Every Macretina row is marked as test data, so no model, threshold or calibration
+  ever sees it; it is reported as a second unseen Indian test set in the LODO, adult-data, explainability and
+  safety reports.
 - **Adult (vessels and robustness only):** DRIVE, STARE, CHASE_DB1, HRF, FIVES. Adult images are never labelled
   "no ROP" and never used as negatives for severity training.
 - Findings that shape the protocol: FARFUM-RoP images were each graded by a subset of the five graders, so soft labels

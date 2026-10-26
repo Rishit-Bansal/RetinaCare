@@ -26,7 +26,7 @@ from PIL import Image  # noqa: E402
 
 from ropnet.config import INTERIM, RAW, load_config  # noqa: E402
 
-ADAPTER_FOR = {"farfum": "farfum", "czech": "czech", "hvdropdb": "hvdropdb", "szeh": "szeh",
+ADAPTER_FOR = {"farfum": "farfum", "czech": "czech", "hvdropdb": "hvdropdb", "szeh": "szeh", "macretina": "macretina",
                "drive": "adult", "stare": "adult", "chase": "adult", "hrf": "adult", "fives": "adult",
                "aptos": "adult"}
 IMG_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".ppm", ".gif", ".gz"}

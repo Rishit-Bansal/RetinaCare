@@ -210,7 +210,10 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
     in_d = det.distance(embs["test"])
     sets: dict[str, np.ndarray] = {}
     adult = manifest_rows(domain="adult")
-    _, sets["adult fundus (FIVES, HRF, DRIVE, STARE, CHASE)"] = predict_rows(MAIN, adult)
+    adult_names = {"fives": "FIVES", "hrf": "HRF", "drive": "DRIVE", "stare": "STARE", "chase": "CHASE", "aptos": "APTOS"}
+    adult_label = "adult fundus (" + ", ".join(adult_names.get(d, d) for d in sorted(adult.dataset.unique())) + ")"
+    _, sets[adult_label] = predict_rows(MAIN, adult)
+    out["adult_ood_datasets"] = sorted(adult.dataset.unique().tolist())
     sets["non-fundus images"] = _embed_arrays(MAIN, _non_fundus_images())
     ext_flags = test.extra.map(lambda e: parse_extra(e).get("rare_non_rop", False))
     rare_idx = np.where(ext_flags.to_numpy(bool))[0]
@@ -321,7 +324,34 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
                         "without_not_sure": evaluate_policy(ef.assign(ood_flag=False), dict(th2, tau_conf=0.0))["overall"],
                         "ood_flag_rate": float(ef.ood_flag.mean()), "thresholds": th2}
     out["policy"]["external"] = ext_eval
+    out["policy"]["macretina"] = macretina_policy(frame, det, th, main.temperature)
     _refresh_release_hashes(["ood.json", "bleeding.json", "policy.json", "quality.json", "calibration.json"])
+    return out
+
+
+def macretina_policy(frame, det, th: dict, temperature: float) -> dict[str, Any]:
+    """Release policy on the second Indian test set (Macretina-Ridge, never trained on): decision mix by ROP label.
+
+    The policy is driven by plus-disease probabilities, and Macretina only labels ridge presence (ROP vs no ROP), so this
+    is a descriptive check of how often the flags fire on a new Indian camera population, not a sensitivity target."""
+    from ropnet.eval import external as X
+    from ropnet.eval.inference import manifest_rows, predict_rows
+    from ropnet.eval.runs import calibrate
+    from ropnet.safety.tuning import decisions_for_frame
+
+    if not X.available():
+        return {}
+    rows = manifest_rows(dataset="macretina", subset="ridge_cls")
+    pred, emb = predict_rows(MAIN, rows)
+    f = frame(calibrate(pred, temperature), emb, det)
+    f["code"] = [x["code"] for x in decisions_for_frame(f, th)]
+    out: dict[str, Any] = {"n": int(len(f)), "ood_flag_rate": float(f.ood_flag.mean()),
+                           "quality_fail_rate": float((~f.quality_ok).mean())}
+    for name, g in (("rop", f[f.rop_label == 1]), ("no_rop", f[f.rop_label == 0])):
+        mix = g.code.value_counts(normalize=True)
+        out[name] = {"n": int(len(g)), **{c: float(mix.get(c, 0.0)) for c in
+                                         ("REFER_URGENT", "REFER_REVIEW", "NOT_SURE", "RETAKE", "NO_REFERRAL")},
+                     "onward": float(g.code.isin(["REFER_URGENT", "REFER_REVIEW", "NOT_SURE"]).mean())}
     return out
 
 
@@ -382,7 +412,8 @@ def render(res: dict) -> list[str]:
           md_table([[k, v["n_ood"], fmt(v["auroc"]), fmt(v["fpr_at_95_tpr"]), fmt(v["ood_flag_rate"], pct=True)]
                     for k, v in o.get("sets", {}).items()],
                    ["OOD set", "Images", "AUROC vs infant test", "FPR @95% TPR", "Flagged at deployed threshold"]), "",
-          "APTOS was unavailable (human step H2); the adult set uses the other adult datasets instead.", ""]
+          ("APTOS 2019 adult images are part of the adult OOD set." if "aptos" in (res.get("adult_ood_datasets") or [])
+           else "APTOS was unavailable (human step H2); the adult set uses the other adult datasets instead."), ""]
     rl = res.get("ood_rare_lodo") or {}
     if rl.get("rare_vs_physiological"):
         e = rl["rare_vs_physiological"]
@@ -466,6 +497,22 @@ def render(res: dict) -> list[str]:
         if per:
             L += ["Home test, per dataset (with NOT_SURE):", "",
                   md_table([row(k, v) for k, v in per.items()], ["Dataset"] + head[1:]), ""]
+        mac = p.get("macretina") or {}
+        if mac.get("n"):
+            codes = ("REFER_URGENT", "REFER_REVIEW", "NOT_SURE", "RETAKE", "NO_REFERRAL")
+            L += ["**Second Indian test set (Macretina-Ridge, 3nethra Neo; never used for training, tuning or "
+                  f"thresholds), release policy unchanged:** {mac['n']} images; unusual-image flag on "
+                  f"{fmt(mac['ood_flag_rate'], pct=True)}, quality failure on {fmt(mac['quality_fail_rate'], pct=True)}.", "",
+                  md_table([[lab, (mac.get(k) or {}).get("n", 0)] + [fmt((mac.get(k) or {}).get(c), pct=True) for c in codes]
+                            + [fmt((mac.get(k) or {}).get("onward"), pct=True)]
+                            for k, lab in (("rop", "ROP (ridge present)"), ("no_rop", "No ROP"))],
+                           ["Macretina label", "Images", *codes, "Referred or not sure"]), "",
+                  "Macretina labels ridge presence only (no plus labels), while the referral thresholds act on plus "
+                  "probabilities and the VSI, so this table describes how the release policy behaves on a new Indian "
+                  "population; it is not a plus-sensitivity result. The B5.6 policy has no ROP / stage rule: "
+                  f"{fmt((mac.get('rop') or {}).get('NO_REFERRAL'), pct=True)} of ridge-positive images without "
+                  "plus signs leave as NO_REFERRAL, so stage-based referral would need an additional rule on the ROP "
+                  "head (not added: it would change the specified policy).", ""]
     return L
 
 

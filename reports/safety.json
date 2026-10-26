@@ -2539,6 +2539,10 @@
       "n": 250,
       "fail_rate": 0.22799999999999998
     },
+    "macretina/neo": {
+      "n": 653,
+      "fail_rate": 0.16539050535987754
+    },
     "szeh/unknown": {
       "n": 1092,
       "fail_rate": 0.05036630036630041
@@ -3906,6 +3910,29 @@
           "target_plus_sensitivity": 0.95,
           "tuned_on": "sev_soft_lodo_szeh validation"
         }
+      }
+    },
+    "macretina": {
+      "n": 465,
+      "ood_flag_rate": 0.004301075268817204,
+      "quality_fail_rate": 0.13548387096774195,
+      "rop": {
+        "n": 250,
+        "REFER_URGENT": 0.012,
+        "REFER_REVIEW": 0.0,
+        "NOT_SURE": 0.204,
+        "RETAKE": 0.1,
+        "NO_REFERRAL": 0.684,
+        "onward": 0.216
+      },
+      "no_rop": {
+        "n": 215,
+        "REFER_URGENT": 0.018604651162790697,
+        "REFER_REVIEW": 0.0,
+        "NOT_SURE": 0.004651162790697674,
+        "RETAKE": 0.17674418604651163,
+        "NO_REFERRAL": 0.8,
+        "onward": 0.023255813953488372
       }
     }
   }

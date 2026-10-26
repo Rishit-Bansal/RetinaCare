@@ -64,7 +64,28 @@ runs:
   - {name: sev_s4_lodo_szeh, kind: severity, args: {config: configs/severity.yaml, holdout: szeh,
      init: "simclr:models/runs/simclr_ex_szeh/backbone.pt"}, answers: [O4, RQ4, S4]}
 
-# S2 (RETFound) runs only when weights exist (human step H4): models/pretrained/RETFound*.pth
+  # ---- Module 2: adult-data strategy S2 (RETFound, ViT-L/16 224) - only when the weights exist (human step H4) ----
+  # Control arm: the same ViT-L with MAE ImageNet weights, so the comparison changes only the pretraining data.
+  - {name: sev_s2_mae_lodo_farfum, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: farfum, init: imagenet}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_retfound_lodo_farfum, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: farfum, init: "weights:{retfound}"}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_mae_lodo_czech, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: czech, init: imagenet}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_retfound_lodo_czech, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: czech, init: "weights:{retfound}"}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_mae_lodo_hvdropdb, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: hvdropdb, init: imagenet}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_retfound_lodo_hvdropdb, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: hvdropdb, init: "weights:{retfound}"}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_mae_lodo_szeh, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: szeh, init: imagenet}, answers: [O4, RQ4, S2]}
+  - {name: sev_s2_retfound_lodo_szeh, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
+     holdout: szeh, init: "weights:{retfound}"}, answers: [O4, RQ4, S2]}
+
+# S2 (RETFound) runs only when weights exist (human step H4): models/pretrained/RETFound*.pth;
+# "{retfound}" in a run's args is replaced by the first matching file. Runs marked `requires: retfound` are skipped
+# with status_if_missing otherwise.
 retfound:
   weights_glob: models/pretrained/RETFound*.pth
   status_if_missing: "not run - RETFound weights not available (human step H4)"

@@ -1,8 +1,10 @@
 # Data and models never go in git (licences: Czech set is non-commercial; Kaggle terms)
-data/
-models/
-mlruns/
-references/papers/
+# anchored to the repo root: unanchored 'data/' and 'models/' also matched the source packages
+# ml/ropnet/data/ and ml/ropnet/models/
+/data/
+/models/
+/mlruns/
+/references/papers/
 *.onnx
 *.pt
 *.pth
@@ -12,6 +14,7 @@ references/papers/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
 # Node
 node_modules/

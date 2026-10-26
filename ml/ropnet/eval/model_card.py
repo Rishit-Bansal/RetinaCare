@@ -130,6 +130,12 @@ def build() -> dict[str, Any]:
             "home_test": home,
             "unseen_leave_one_dataset_out": unseen,
             "segmentation_heldout_infant": seg,
+            "external_macretina_unseen": {
+                "rop_auc_main_model": _ci((lodo.get("external_macretina") or {}).get("sev_soft_s42"), "auc"),
+                "vessel_traced_pixels_found_2px": ((expl.get("external_vessel") or {}).get(run_of("vessel") or "")
+                                                   or {}).get("recall_2px"),
+                "disc_centre_in_box_rate": (expl.get("external_disc") or {}).get("centre_in_box_rate"),
+            },
             "softlabel_vs_majority_farfum_test": {arm: {k: {"mean": v["mean"], "sd": v["sd"], "n_seeds": v["n_seeds"]}
                                                        for k, v in a.items()} for arm, a in soft_agg.items()},
         },
@@ -146,6 +152,8 @@ def build() -> dict[str, Any]:
             "policy_home_test": ((safety.get("policy") or {}).get("test_with_not_sure") or {}).get("overall"),
         },
         "adult_data_strategies": {"S2_retfound": adult.get("s2"),
+                                  "S2_retfound_vs_mae_imagenet": {ds: {k: v for k, v in e.items() if k.startswith("diff_")}
+                                                                  for ds, e in (adult.get("s2_results") or {}).items()},
                                   "S1_vs_S4": {ds: {k: v for k, v in e.items() if k.startswith("diff_")}
                                                for ds, e in (adult.get("strategies") or {}).items()}},
         "limitations": [
@@ -204,6 +212,13 @@ def render_md(card: dict) -> list[str]:
     if m["segmentation_heldout_infant"]:
         L += [md_table([[v["label"], fmt_ci(v["dice"]), fmt_ci(v["iou"]), v["n"]] for v in m["segmentation_heldout_infant"].values()],
                        ["Segmentation model", "Dice", "IoU", "Held-out images"]), ""]
+    ext = m.get("external_macretina_unseen") or {}
+    if ext.get("rop_auc_main_model"):
+        L += ["**Second Indian test set (Macretina, 3nethra Neo; never used for training or tuning):** "
+              f"ROP vs no ROP AUC {fmt_ci(ext['rop_auc_main_model'])} ({ext['rop_auc_main_model'].get('n')} images); "
+              f"release vessel model finds {fmt_ci(ext.get('vessel_traced_pixels_found_2px'))} of the traced vessel "
+              f"pixels within 2 px; predicted disc centre inside the annotated box in "
+              f"{fmt(ext.get('disc_centre_in_box_rate'), pct=True)} of optic-disc test images.", ""]
     s = card["safety"]
     L += ["## Safety", "", f"- OOD threshold {fmt((s.get('ood') or {}).get('threshold'))}; flag rate on infant test images "
           f"{fmt((s.get('ood') or {}).get('test_flag_rate'), pct=True)}.",

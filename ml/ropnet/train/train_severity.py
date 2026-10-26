@@ -399,7 +399,8 @@ def _build_model(cfg: dict[str, Any]) -> tuple[SeverityNet, dict[str, Any]]:
                         emb_dim=int(mcfg.get("emb_dim", 256)), n_stage_classes=int(mcfg.get("n_stage_classes", 4)),
                         drop=float(mcfg.get("drop", 0.3)), grad_ckpt=bool(mcfg.get("grad_ckpt", False)),
                         backbone_kwargs=mcfg.get("backbone_kwargs") or None,
-                        freeze_bn=bool(mcfg.get("freeze_bn", True)))
+                        freeze_bn=bool(mcfg.get("freeze_bn", True)),
+                        freeze_blocks=int(mcfg.get("freeze_blocks", 0) or 0))
     report: dict[str, Any] = {"init": init, "pretrained_imagenet": pretrained}
     if init not in ("imagenet", "none"):
         kind, _, path = init.partition(":")

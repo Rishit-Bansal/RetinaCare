@@ -214,6 +214,16 @@ def download_one(key: str, spec: dict, raw_root: Path, do_extract: bool) -> dict
     status = {"key": key, "status": spec.get("status"), "dir": str(out.relative_to(ROOT)), "ok": False,
               "files": [], "error": None, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
     if not spec.get("sources"):
+        manual = sorted((out / "archives").glob("*")) if (out / "archives").exists() else []
+        manual = [p for p in manual if p.suffix.lower() in (".zip", ".tar", ".rar", ".7z", ".tgz", ".gz")]
+        if manual:  # archive placed by hand (e.g. a browser download, human step H5)
+            if do_extract:
+                for p in manual:
+                    extract(p, out / "extracted")
+            status.update(ok=True, files=[str(p.relative_to(ROOT)) for p in manual], error=None)
+            print(f"[{key}] using manually placed archive(s): {[p.name for p in manual]}")
+            (out / "_download.json").write_text(json.dumps(status, indent=1))
+            return status
         status["error"] = "no public download source configured (optional / human step)"
         print(f"[{key}] skipped: {status['error']}")
         return status

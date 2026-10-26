@@ -157,6 +157,17 @@ def cam_vessel_overlap(vessel_idx: pd.DataFrame, n_max: int = 300) -> dict[str, 
             "share_above_1": float((ratios > 1).mean()) if ratios.size else float("nan")}
 
 
+def external_results() -> dict[str, Any]:
+    """Vessel and disc U-Nets on the Macretina external infant test set (never trained on)."""
+    from ropnet.eval import external as X
+
+    if not X.available():
+        return {}
+    return {"external_vessel": {name: {"stage": label, **X.vessel_external(name)}
+                                for name, label in VESSEL_STAGES if (RUNS / name / "DONE").exists()},
+            "external_disc": X.disc_external("disc")}
+
+
 def compute(n_boot: int = 1000) -> dict[str, Any]:
     from ropnet.explain.agreement import (compare_with_deep, disagreement_error_analysis,
                                           feature_score_correlations, vessel_only_classifier)
@@ -229,6 +240,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
         stage_agree.append({"run": name, "stage": label, "n": int(len(f2)),
                             **{k: M.spearman(f2[k], gm) for k in ("tortuosity_top10", "width_top20_px", "density")}})
     out["segmentation_ablation"]["feature_agreement"] = stage_agree
+    out.update(external_results())
     out["cam_vessel_overlap"] = cam_vessel_overlap(vidx)
     return out
 
@@ -258,6 +270,20 @@ def render(res: dict) -> list[str]:
               md_table([[r["stage"], r["n"], fmt(r["tortuosity_top10"]), fmt(r["width_top20_px"]), fmt(r["density"])]
                         for r in seg["feature_agreement"]],
                        ["Vessel model", "Images", "Tortuosity (top-10)", "Width (top-20%)", "Density"]), ""]
+    ev = res.get("external_vessel") or {}
+    if ev:
+        L += ["**External infant vessel test (Macretina, 3nethra Neo, never trained on).** The Macretina masks are thin "
+              "traces of selected vessels (partial annotation), so Dice is low by construction; the share of traced "
+              "pixels that the model marks as vessel within 2 px is the more meaningful number here.", "",
+              md_table([[v["stage"], v.get("n", 0), fmt_ci(v.get("dice")), fmt_ci(v.get("recall_2px"))]
+                        for v in ev.values() if v.get("n")],
+                       ["Vessel model", "Images", "Dice vs traces", "Traced pixels found (2 px)"]), ""]
+    ed = res.get("external_disc") or {}
+    if ed.get("n"):
+        L += [f"**External optic-disc localisation (Macretina-OD test, {ed['n']} images):** disc found by the U-Net in "
+              f"{fmt(ed['found_rate'], pct=True)}; predicted centre inside the annotated box in "
+              f"{fmt(ed['centre_in_box_rate'], pct=True)}; median box IoU {fmt(ed['median_iou'])} "
+              f"({fmt(ed['iou_ge_0_5_rate'], pct=True)} with IoU >= 0.5).", ""]
     if res.get("missing"):
         L += [f"**Not available yet:** {res['missing']}.", ""]
         return L
@@ -342,6 +368,7 @@ def main(n_boot: int = 1000, render_only: bool = False) -> dict:
         res["segmentation_ablation"] = segmentation_ablation()  # cheap: re-read run metrics
         if fa is not None:
             res["segmentation_ablation"]["feature_agreement"] = fa
+        res.update(external_results())  # cheap: cached probability maps
         save_json(REPORTS / "explainability.json", M.json_safe(res))
         write_report(REPORTS / "explainability.md", render(res))
         return res

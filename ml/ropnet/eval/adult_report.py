@@ -43,6 +43,56 @@ def paired_diff(a: pd.DataFrame, b: pd.DataFrame, metric, n_boot: int = 1000) ->
     return {"point": float(point), "lo": float(lo), "hi": float(hi), "n_boot_valid": len(vals)}
 
 
+def _pair(ds: str, run_a: str, run_b: str, n_boot: int) -> dict[str, Any] | None:
+    """Two LODO runs (same held-out dataset ``ds``) on that dataset: task metrics and paired AUC differences B - A."""
+    ra, rb = load_run(run_a), load_run(run_b)
+    if ra is None or rb is None:
+        return None
+    frames = {}
+    entry: dict[str, Any] = {}
+    for key, r in (("A", ra), ("B", rb)):
+        ext = r.preds.get("external", pd.DataFrame())
+        frames[key] = ext[ext.dataset == ds]
+        entry[key] = {"rop": rop_task(frames[key], n_boot),
+                      "plus": plus_task(frames[key], n_boot) if ds in LODO_TASKS["plus"] else None,
+                      "stage": stage_task(frames[key], n_boot) if ds in LODO_TASKS["stage"] else None}
+    a, b = frames["A"], frames["B"]
+    entry["diff_rop_auc"] = paired_diff(a[a.rop_label >= 0][["image_id", "patient_id", "rop_label", "rop_prob"]],
+                                        b[b.rop_label >= 0][["image_id", "patient_id", "rop_prob"]],
+                                        lambda m, s: M.auc(m["rop_label"], m[f"rop_prob{s}"]), n_boot)
+    if ds in LODO_TASKS["plus"]:
+        entry["diff_plus_auc"] = paired_diff(
+            a[a.plus_label >= 0][["image_id", "patient_id", "plus_label", "p_plus_cal"]],
+            b[b.plus_label >= 0][["image_id", "patient_id", "p_plus_cal"]],
+            lambda m, s: M.auc((m["plus_label"] == 2).astype(int), m[f"p_plus_cal{s}"]), n_boot)
+    return entry
+
+
+def _macretina_pair(run_a: str, run_b: str, n_boot: int) -> dict[str, Any] | None:
+    """Two runs on the Macretina external test set (never trained on): ROP AUC of each and the paired B - A."""
+    from ropnet.eval import external as X
+
+    if not X.available() or load_run(run_a) is None or load_run(run_b) is None:
+        return None
+    a = X.severity_preds(run_a)
+    b = X.severity_preds(run_b)
+    a = a[a.rop_label >= 0][["image_id", "patient_id", "rop_label", "rop_prob"]]
+    b = b[b.rop_label >= 0][["image_id", "patient_id", "rop_prob"]]
+    return {"A": rop_task(a.assign(dataset="macretina"), n_boot),
+            "B": rop_task(b.merge(a[["image_id", "rop_label"]], on="image_id").assign(dataset="macretina"), n_boot),
+            "diff_rop_auc": paired_diff(a, b, lambda m, s: M.auc(m["rop_label"], m[f"rop_prob{s}"]), n_boot)}
+
+
+def adult_pool() -> list[str]:
+    """Adult datasets in the manifest (the unlabelled SimCLR pool and the adult OOD set)."""
+    from ropnet.data.manifest import load_manifest
+
+    try:
+        return sorted(load_manifest().query("domain == 'adult'").dataset.unique().tolist())
+    except FileNotFoundError:
+        return []
+
+
 def compute(n_boot: int = 1000) -> dict[str, Any]:
     out: dict[str, Any] = {"strategies": {}, "missing": [], "s2": {}, "s3": {}}
     status_p = RUNS / "_train_all_status.json"
@@ -80,6 +130,15 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
                 entry["diff_plus_auc"] = paired_diff(
                     a, b, lambda m, s: M.auc((m["plus_label"] == 2).astype(int), m[f"p_plus_cal{s}"]), n_boot)
         out["strategies"][ds] = entry
+    mac = {ds: _macretina_pair(f"sev_soft_lodo_{ds}", f"sev_s4_lodo_{ds}", n_boot) for ds in datasets}
+    out["macretina"] = {ds: {"S1": e["A"], "S4": e["B"], "diff_rop_auc": e["diff_rop_auc"]}
+                        for ds, e in mac.items() if e}
+    # S2: ViT-L/16 with RETFound weights vs the same ViT-L with MAE ImageNet weights (runs exist only after H4)
+    s2 = {ds: _pair(ds, f"sev_s2_mae_lodo_{ds}", f"sev_s2_retfound_lodo_{ds}", n_boot) for ds in datasets}
+    out["s2_results"] = {ds: e for ds, e in s2.items() if e}
+    s2m = {ds: _macretina_pair(f"sev_s2_mae_lodo_{ds}", f"sev_s2_retfound_lodo_{ds}", n_boot) for ds in datasets}
+    out["s2_macretina"] = {ds: e for ds, e in s2m.items() if e}
+    out["adult_pool"] = adult_pool()
     ex = REPORTS / "explainability.json"
     if ex.exists():
         out["s3"] = load_json(ex).get("segmentation_ablation", {})
@@ -93,18 +152,26 @@ def render(res: dict) -> list[str]:
     if res.get("missing"):
         L += [f"**Runs not available yet:** {', '.join(res['missing'])}.", ""]
     s2 = res.get("s2") or {}
+    s2_res = res.get("s2_results") or {}
+    pool = res.get("adult_pool") or []
+    s2_status = (f"run on {len(s2_res)} LODO fold(s): ViT-L/16 at 224 px; control = the same ViT-L with MAE ImageNet "
+                 "weights" if s2_res else s2.get("reason", "not run — RETFound weights not available (human step H4)"))
+    names = {"fives": "FIVES", "hrf": "HRF", "drive": "DRIVE", "stare": "STARE", "chase": "CHASE_DB1", "aptos": "APTOS"}
+    pool_txt = ", ".join(names.get(d, d) for d in pool) or "none"
+    aptos_txt = ("APTOS 2019 is included." if "aptos" in pool else
+                 "APTOS was unavailable (competition rules not accepted, human step H2), so the pool has no APTOS images.")
     L += ["## Strategies", "",
           md_table([["S1 ImageNet only", "Backbone initialisation (baseline)", "LODO severity metrics", "run"],
                     ["S2 RETFound", "Adult foundation model, fine-tuned", "LODO severity metrics",
-                     s2.get("reason", "not run — RETFound weights not available (human step H4)")],
+                     s2_status],
                     ["S3 Adult vessel masks", "Vessel U-Net stage 1", "Dice on held-out infant masks; feature agreement",
                      "see table below"],
                     ["S4 SimCLR (adult + infant, held-out dataset excluded)", "Backbone initialisation",
                      "LODO severity metrics", "run"]],
                    ["Strategy", "What changes", "Evaluated by", "Status"]), "",
           "Same splits, model (EfficientNet-B3), sampler, schedule and fine-tuning budget for S1 and S4; only the "
-          "initial weights differ. SimCLR pretraining for fold D never sees dataset D. APTOS was unavailable (competition "
-          "rules not accepted, human step H2), so the adult unlabelled pool is FIVES, HRF, DRIVE, STARE and CHASE_DB1.", ""]
+          f"initial weights differ. SimCLR pretraining for fold D never sees dataset D. Adult unlabelled pool: {pool_txt}. "
+          f"{aptos_txt}", ""]
     rows = []
     for ds, e in res.get("strategies", {}).items():
         for task, key in (("rop", "auc"), ("plus", "auc_plus"), ("stage", "qwk")):
@@ -120,6 +187,36 @@ def render(res: dict) -> list[str]:
           md_table(rows, ["Unseen dataset", "Task (metric)", "S1 ImageNet", "S4 SimCLR", "S4 − S1 (paired bootstrap 95% CI)"]),
           "", "An interval that contains 0 means no clear gain or loss from self-supervised adult+infant pretraining; "
           "\"no gain\" is reported as such.", ""]
+    mac = res.get("macretina") or {}
+    if mac:
+        rows = [[f"fold without {ds}", fmt_ci((e.get("S1") or {}).get("ci", {}).get("auc")),
+                 fmt_ci((e.get("S4") or {}).get("ci", {}).get("auc")), fmt_ci(e.get("diff_rop_auc"))]
+                for ds, e in mac.items()]
+        L += ["## S1 vs S4 on the second Indian test set (Macretina, never trained on)", "",
+              md_table(rows, ["Model pair", "S1 ROP AUC", "S4 ROP AUC", "S4 − S1 (paired bootstrap 95% CI)"]), ""]
+    if s2_res:
+        rows = []
+        for ds, e in s2_res.items():
+            for task, key in (("rop", "auc"), ("plus", "auc_plus"), ("stage", "qwk")):
+                a, b = (e.get("A") or {}).get(task), (e.get("B") or {}).get(task)
+                if not (a and a.get("n")) and not (b and b.get("n")):
+                    continue
+                d = e.get(f"diff_{task}_auc") if task in ("rop", "plus") else None
+                rows.append([ds, f"{task} ({key})", fmt_ci((a or {}).get("ci", {}).get(key)),
+                             fmt_ci((b or {}).get("ci", {}).get(key)), fmt_ci(d) if d else "n/a"])
+        L += ["## S2 — RETFound vs the same ViT-L with MAE ImageNet weights, on the unseen dataset", "",
+              "Both arms: ViT-L/16 at 224 px, the main recipe (sampler, schedule, budget, early stopping) and the same "
+              "LODO split; only the MAE pretraining data differ (adult colour fundus photographs vs ImageNet). The "
+              "EfficientNet-B3 S1 rows above use a different architecture, so S2 is compared with its own control.", "",
+              md_table(rows, ["Unseen dataset", "Task (metric)", "ViT-L MAE ImageNet", "ViT-L RETFound",
+                              "RETFound − ImageNet (paired bootstrap 95% CI)"]), ""]
+        s2m = res.get("s2_macretina") or {}
+        if s2m:
+            L += ["S2 on the second Indian test set (Macretina, never trained on), ROP AUC:", "",
+                  md_table([[f"fold without {ds}", fmt_ci((e.get("A") or {}).get("ci", {}).get("auc")),
+                             fmt_ci((e.get("B") or {}).get("ci", {}).get("auc")), fmt_ci(e.get("diff_rop_auc"))]
+                            for ds, e in s2m.items()],
+                           ["Model pair", "ViT-L MAE ImageNet", "ViT-L RETFound", "RETFound − ImageNet"]), ""]
     s3 = res.get("s3") or {}
     if s3.get("rows"):
         L += ["## S3 — adult vessel masks (segmentation-stage ablation, held-out infant HVDROPDB masks)", "",

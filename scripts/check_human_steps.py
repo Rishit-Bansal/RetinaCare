@@ -255,7 +255,8 @@ def check_h2(root: Path, online: bool, kaggle_probe: KaggleProbe | None) -> Step
 
 def check_h3(root: Path) -> StepResult:
     title = "DRIVE in data/raw/adult/drive"
-    action = ("Register on the DRIVE challenge site, download the dataset and extract it into data/raw/adult/drive/ "
+    action = ("Sign in on drive.grand-challenge.org, join the DRIVE challenge, download the dataset and extract it "
+              "into data/raw/adult/drive/ "
               f"(a public Kaggle mirror, {DRIVE_MIRROR_REF}, is used by `make data` as a fallback)")
     folder = root / "data" / "raw" / "adult" / "drive"
     n = count_images(folder)
@@ -286,9 +287,11 @@ def check_h3(root: Path) -> StepResult:
 
 def check_h4(root: Path, env: Mapping[str, str]) -> StepResult:
     title = "RETFound weights (optional, strategy S2)"
-    action = ("Request the RETFound_MAE weights via the official RETFound_MAE GitHub and save them as "
-              "models/pretrained/RETFound_cfp_weights.pth (or set RETFOUND_WEIGHTS). Without them S2 is "
-              "skipped and S1, S3, S4 still run (CLAUDE.md B13)")
+    action = ("Sign in on huggingface.co, accept the access form of YukunZhou/RETFound_mae_natureCFP (the weights "
+              "linked from the official RETFound_MAE GitHub), download RETFound_mae_natureCFP.pth, then run "
+              "`python scripts/fetch_retfound.py` (copies it to models/pretrained/ and checks it loads; "
+              "RETFOUND_WEIGHTS=<path> also works). Without them S2 is skipped and S1, S3, S4 still run "
+              "(CLAUDE.md B13)")
     env_path = env.get("RETFOUND_WEIGHTS")
     if env_path:
         p = Path(env_path)
@@ -312,8 +315,8 @@ def check_h4(root: Path, env: Mapping[str, str]) -> StepResult:
 
 def check_h5(root: Path) -> StepResult:
     title = "Macretina in data/raw/macretina (optional)"
-    action = ("If the Macretina paper (PMC12808750) requires a data request, arrange access and place the "
-              "images in data/raw/macretina/")
+    action = ("Open the figshare link in the Data Availability statement of the Macretina paper (PMC12808750) in a "
+              "browser, download Macretina.zip into data/raw/macretina/archives/ and run `python scripts/run.py data`")
     n = count_images(root / "data" / "raw" / "macretina")
     if n:
         return StepResult("H5", title, True, True, "done", f"{n} image files in data/raw/macretina", action,

@@ -4,6 +4,9 @@
 * Resumable: runs with models/runs/<name>/DONE are skipped; an interrupted run is continued with --resume
   (checkpoint every epoch, see ropnet.train.common). Pseudo-label rounds are skipped when their output exists.
 * A failed run is logged and the queue continues; runs whose --init checkpoint is missing are skipped with a reason.
+* A finished SimCLR run is stale when an adult dataset entered the manifest after it was pretrained (e.g. APTOS after
+  human step H2): it is moved to models/runs/_superseded/ and re-run, and so is every run initialised from it.
+* Runs marked `requires: retfound` (strategy S2) run only when models/pretrained/RETFound*.pth exists (human step H4).
 * Status of every run is written to models/runs/_train_all_status.json (read by eval_all.py / make_model_card.py).
 
 Usage:
@@ -52,6 +55,49 @@ def to_flags(args: dict) -> list[str]:
     return out
 
 
+def with_retfound(run: dict, weights: str) -> dict:
+    """Copy of ``run`` with every "{retfound}" in its args replaced by the RETFound weights path (repo-relative)."""
+    p = Path(weights)
+    rel = p.relative_to(ROOT).as_posix() if p.is_absolute() and p.is_relative_to(ROOT) else str(weights)
+    args = {k: v.replace("{retfound}", rel) if isinstance(v, str) else v for k, v in run["args"].items()}
+    return {**run, "args": args}
+
+
+def adult_datasets_now() -> set[str]:
+    m = ROOT / "data" / "interim" / "manifest.parquet"
+    if not m.exists():
+        return set()
+    import pandas as pd
+
+    df = pd.read_parquet(m, columns=["dataset", "domain"])
+    return set(df.loc[df.domain == "adult", "dataset"].unique())
+
+
+def stale_reason(run: dict, adult_now: set[str]) -> str | None:
+    """Why a finished SimCLR run no longer matches the data (new adult dataset in the manifest), else None."""
+    card_p = RUNS / run["name"] / "model_card.json"
+    if run["kind"] != "simclr" or not is_done(run) or not card_p.exists():
+        return None
+    used = set((json.loads(card_p.read_text()).get("data") or {}).get("n_images") or {})
+    new = sorted(adult_now - used)
+    return f"adult data added after pretraining: {', '.join(new)}" if new and used else None
+
+
+def init_run(run: dict) -> str | None:
+    """Name of the run whose checkpoint initialises ``run`` (models/runs/<name>/...), if any."""
+    val = str(run["args"].get("init") or run["args"].get("model") or "")
+    parts = Path(val.split(":", 1)[-1]).parts
+    return parts[2] if len(parts) >= 3 and parts[0] == "models" and parts[1] == "runs" else None
+
+
+def supersede(name: str) -> Path:
+    """Move a finished run aside (kept for the record) so it can be re-run from scratch."""
+    dst = RUNS / "_superseded" / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    (RUNS / name).rename(dst)
+    return dst
+
+
 def is_done(run: dict) -> bool:
     if run["kind"] == "pseudo":
         out = ROOT / "data" / "processed" / f"pseudo_r{run['args']['round']}"
@@ -66,7 +112,11 @@ def missing_inputs(run: dict) -> list[str]:
         val = run["args"].get(key)
         if not val:
             continue
-        path = str(val).split("simclr:", 1)[-1]
+        path = str(val)
+        if path in ("imagenet", "none"):
+            continue
+        for prefix in ("simclr:", "weights:"):
+            path = path.split(prefix, 1)[-1]
         if not (ROOT / path).exists():
             miss.append(path)
             continue
@@ -131,12 +181,31 @@ def main() -> None:
         runs = [r for r in runs if r["kind"] in kinds]
     status = json.loads(STATUS.read_text()) if STATUS.exists() else {}
     retfound = sorted(glob.glob(str(ROOT / cfg.get("retfound", {}).get("weights_glob", "models/pretrained/RETFound*.pth"))))
+    if os.environ.get("RETFOUND_WEIGHTS") and Path(os.environ["RETFOUND_WEIGHTS"]).is_file():
+        retfound = [os.environ["RETFOUND_WEIGHTS"], *retfound]  # same override as check_human_steps.py (H4)
     status["_S2_retfound"] = {"state": "available" if retfound else "not_run",
                               "reason": "weights found: " + ", ".join(retfound) if retfound
                               else cfg.get("retfound", {}).get("status_if_missing", "RETFound weights not available")}
     env = dict(os.environ, PYTHONIOENCODING="utf-8", MLFLOW_DISABLE_AGENT_HINT="1")
+    adult_now = adult_datasets_now()
+    stale: set[str] = set()
     for run in runs:
         name = run["name"]
+        why = stale_reason(run, adult_now)
+        if why is None and init_run(run) in stale and is_done(run):
+            why = f"initialised from re-run {init_run(run)}"
+        if why:
+            stale.add(name)
+            log(f"stale {name}: {why}" + ("" if args.dry_run else f" -> moved to {supersede(name)}"))
+            if args.dry_run:
+                continue
+        if run.get("requires") == "retfound":
+            if not retfound:
+                reason = cfg.get("retfound", {}).get("status_if_missing", "RETFound weights not available")
+                log(f"skip {name}: {reason}")
+                status[name] = {"state": "skipped", "reason": reason, "time": time.strftime('%F %T')}
+                continue
+            run = with_retfound(run, retfound[0])
         if is_done(run) and not args.force:
             log(f"skip {name}: already done")
             status[name] = {**status.get(name, {}), "state": "done"}

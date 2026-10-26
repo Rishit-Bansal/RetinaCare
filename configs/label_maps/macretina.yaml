@@ -1,0 +1,17 @@
+# Macretina label map - Trivedi, Srivastava & Mahajan, Sci Rep 2025 (PMC12808750), figshare item shared via the
+# private link printed in the paper's Data Availability statement (licence on the item page: CC BY 4.0).
+# Verified against the downloaded Macretina.zip (see data/DATASETS_FOUND.md).
+dataset: macretina
+source_doc: "Sci Rep 2025 doi 10.1038/s41598-025-31624-8; figshare https://figshare.com/s/4dd5bd1c0816e08a664e"
+camera: neo                       # 3nethra Neo wide-field imaging (Forus Health), Macretina Hospital, Indore, India
+role: external_test_only          # second Indian test set: every row gets official_split=test (never trained on)
+ridge_folders:                    # Macretina-Ridge: binary ridge / demarcation-line detection, as released
+  ROP: 1                          # ridge / demarcation line visible -> rop_label 1
+  NOROP: 0                        # no ridge in the image -> rop_label 0 (image-level, as released)
+vessel_subset: "Bv Segmentation"  # 38 images (A-ROP cases) with thin hand-traced vessel masks (partial tracing)
+vessel_mask_threshold: 128        # RGB channels carry the trace (alpha is constant)
+od_subset: "OD Detection/test"    # 150 images with one optic-disc box each (YOLO: class cx cy w h, normalised);
+                                  # the train/valid parts are Roboflow-augmented copies and are not used
+plus_label: -1                    # not annotated
+stage_label: -1                   # not annotated (the Ridge subset is binary)
+patient_id: "not released -> near-duplicate image groups (perceptual hash) else image id (warning logged)"
