@@ -1,0 +1,126 @@
+# Written by scripts/check_gpu.py (CLAUDE.md B12). Re-run it after a driver / hardware change.
+profile: medium
+device: cuda
+severity:
+  size: 448
+  batch: 8
+  accum: 3
+  grad_ckpt: false
+unet:
+  size: 640
+  batch: 4
+  accum: 2
+disc_ridge:
+  size: 512
+  batch: 4
+  accum: 2
+simclr:
+  size: 256
+  batch: 64
+  simclr_note: configs/simclr.yaml overrides batch to 24 pairs - 64 exceeds 8 GB and Windows spills to shared memory
+  backbone: efficientnet_b3
+amp:
+  dtype: fp16
+  channels_last: false
+  note: channels_last + fp16 is ~5x slower for EfficientNet on this GPU (INTERFACES
+    section 0)
+thermal:
+  limit_c: 87
+  poll_s: 30
+selection:
+  rule: free VRAM (B12)
+  thresholds_gb:
+    small: < 6
+    medium: 6 to < 8
+    large: '>= 8'
+  free_vram_gb: 6.88
+gpu:
+  name: NVIDIA GeForce RTX 5060 Laptop GPU
+  total_vram_gb: 7.93
+  free_vram_gb: 6.88
+  driver: '621.01'
+  cuda_driver: '13.5'
+  cuda_runtime: '12.8'
+  cudnn: 91900
+  torch: 2.11.0+cu128
+  compute_capability: '12.0'
+table:
+  small:
+    severity:
+      size: 384
+      batch: 4
+      accum: 6
+      grad_ckpt: true
+    unet:
+      size: 512
+      batch: 2
+      accum: 4
+    disc_ridge:
+      size: 512
+      batch: 2
+      accum: 4
+    simclr:
+      size: 224
+      batch: 32
+      backbone: resnet18
+  medium:
+    severity:
+      size: 448
+      batch: 8
+      accum: 3
+      grad_ckpt: false
+    unet:
+      size: 640
+      batch: 4
+      accum: 2
+    disc_ridge:
+      size: 512
+      batch: 4
+      accum: 2
+    simclr:
+      size: 256
+      batch: 64
+      backbone: efficientnet_b3
+  large:
+    severity:
+      size: 512
+      batch: 12
+      accum: 2
+      grad_ckpt: false
+    unet:
+      size: 768
+      batch: 4
+      accum: 1
+    disc_ridge:
+      size: 512
+      batch: 4
+      accum: 1
+    simclr:
+      size: 256
+      batch: 128
+      backbone: efficientnet_b3
+created: '2026-10-26 02:07:16'
+speed_test:
+  amp: fp16 + GradScaler
+  memory_format: contiguous NCHW
+  seconds_budget: 60.0
+  severity:
+    steps: 418
+    seconds: 36.01
+    img_per_s: 92.9
+    size: 448
+    batch: 8
+    peak_mem_gb: 2.75
+    est_sec_per_epoch:
+      '2000': 21.5
+      '8000': 86.1
+  unet:
+    steps: 240
+    seconds: 24.1
+    img_per_s: 39.8
+    crop: 384
+    batch: 4
+    peak_mem_gb: 2.23
+    est_sec_per_epoch:
+      '2000': 50.3
+      '8000': 201.0

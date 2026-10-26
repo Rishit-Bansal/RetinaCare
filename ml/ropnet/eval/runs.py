@@ -1,0 +1,111 @@
+"""Load training-run outputs (models/runs/<name>/) for the evaluation reports.
+
+A run written by ``ropnet.train.train_severity`` contains ``{val,test,external}_preds.parquet`` (+ aligned
+``*_embeddings.npy``), ``calibration.json``, ``metrics.json`` and ``model_card.json``. Held-out (LODO) rows carry
+``split == "external"``; :func:`with_base_split` re-attaches the base 70/15/15 split so the *same* test images can
+be compared between the home model and the model that never saw the dataset.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from ropnet.config import INTERIM, RUNS, load_json
+from ropnet.losses.corn_soft import np_corn_probs, np_vsi
+
+
+@dataclass
+class Run:
+    name: str
+    dir: Path
+    preds: dict[str, pd.DataFrame] = field(default_factory=dict)
+    calibration: dict = field(default_factory=dict)
+    metrics: dict = field(default_factory=dict)
+    card: dict = field(default_factory=dict)
+
+    @property
+    def temperature(self) -> float:
+        t = self.calibration.get("temperature")
+        return float(t) if t else 1.0
+
+    def all_preds(self) -> pd.DataFrame:
+        frames = [df.assign(pred_split=k) for k, df in self.preds.items() if len(df)]
+        return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+    def embeddings(self, split: str) -> np.ndarray | None:
+        p = self.dir / f"{split}_embeddings.npy"
+        return np.load(p) if p.exists() else None
+
+
+def run_done(name: str) -> bool:
+    return (RUNS / name / "DONE").exists()
+
+
+@lru_cache(maxsize=1)
+def base_splits() -> pd.DataFrame:
+    return pd.read_parquet(INTERIM / "splits_base.parquet").rename(columns={"split": "base_split"})
+
+
+def with_base_split(df: pd.DataFrame) -> pd.DataFrame:
+    if "base_split" in df.columns:
+        return df
+    return df.merge(base_splits(), on="image_id", how="left")
+
+
+def calibrate(df: pd.DataFrame, temperature: float) -> pd.DataFrame:
+    """Calibrated probabilities ``p_*_cal`` and VSI from the CORN logits (adds them if absent)."""
+    if len(df) == 0 or "p_plus_cal" in df.columns:
+        return df
+    out = df.copy()
+    probs = np_corn_probs(out[["plus_logit0", "plus_logit1"]].to_numpy(np.float64), float(temperature))
+    out["p_normal_cal"], out["p_preplus_cal"], out["p_plus_cal"] = probs[:, 0], probs[:, 1], probs[:, 2]
+    out["vsi"] = np_vsi(probs)
+    return out
+
+
+def load_run(name: str, require_done: bool = True) -> Run | None:
+    d = RUNS / name
+    if not d.exists() or (require_done and not (d / "DONE").exists()):
+        return None
+    run = Run(name=name, dir=d)
+    for f in ("calibration", "metrics", "model_card"):
+        p = d / f"{f}.json"
+        if p.exists():
+            setattr(run, "card" if f == "model_card" else f, load_json(p))
+    for split in ("val", "test", "external"):
+        p = d / f"{split}_preds.parquet"
+        if p.exists():
+            df = pd.read_parquet(p)
+            run.preds[split] = with_base_split(calibrate(df, run.temperature))
+    return run
+
+
+def grader_mean(df: pd.DataFrame) -> np.ndarray:
+    """Mean grader rank p1 + 2*p2 from plus_soft (NaN where no soft label)."""
+    out = np.full(len(df), np.nan)
+    for i, s in enumerate(df["plus_soft"].tolist()):
+        if s is not None and len(s) == 3 and np.isfinite(np.asarray(s, float)).all():
+            out[i] = float(s[1]) + 2.0 * float(s[2])
+    return out
+
+
+def probs_cal(df: pd.DataFrame) -> np.ndarray:
+    return df[["p_normal_cal", "p_preplus_cal", "p_plus_cal"]].to_numpy(np.float64)
+
+
+def probs_raw(df: pd.DataFrame) -> np.ndarray:
+    return df[["p_normal", "p_preplus", "p_plus"]].to_numpy(np.float64)
+
+
+def stage_probs(df: pd.DataFrame) -> np.ndarray:
+    cols = sorted([c for c in df.columns if c.startswith("stage_p")], key=lambda c: int(c[7:]))
+    return df[cols].to_numpy(np.float64)
+
+
+def summary_of(obj: Any) -> Any:
+    return obj

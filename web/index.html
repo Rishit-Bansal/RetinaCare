@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="ROP screening support: vessel-guided severity score with explanations. Screening support only. Not a diagnosis." />
+    <meta name="theme-color" content="#F7F5F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>ROP Screening</title>
+    <script>
+      // Apply the saved theme and text size before first paint (no flash). Storage may be blocked: ignore errors.
+      (function () {
+        var root = document.documentElement;
+        var s = {};
+        try {
+          s = JSON.parse(window.localStorage.getItem('rop.settings.v1') || '{}') || {};
+        } catch (e) {
+          s = {};
+        }
+        var theme = s.theme === 'light' || s.theme === 'dark' ? s.theme : 'system';
+        if (theme === 'system') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.setAttribute('data-theme', theme);
+        if (s.textSize === 'large' || s.textSize === 'x-large') root.setAttribute('data-text-size', s.textSize);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This app needs JavaScript. Screening support only. Not a diagnosis.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

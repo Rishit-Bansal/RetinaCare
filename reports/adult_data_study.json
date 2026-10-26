@@ -1,0 +1,1125 @@
+{
+  "strategies": {
+    "czech": {
+      "S1": {
+        "rop": {
+          "n": 5940,
+          "n_pos": 1684,
+          "auc": 0.8119957517011055,
+          "sens": 0.7393111638954869,
+          "spec": 0.6964285714285714,
+          "threshold": 0.5,
+          "ece": 0.2015639159388863,
+          "accuracy": 0.7085858585858585,
+          "n_nonfinite": 0,
+          "n_patients": 188,
+          "ci": {
+            "auc": {
+              "point": 0.8119957517011055,
+              "lo": 0.676081588346632,
+              "hi": 0.8789203607524334,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5940,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.7085858585858585,
+              "lo": 0.6491650956360836,
+              "hi": 0.7614413685912919,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5940,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": {
+          "n": 5985,
+          "n_labelled": 5985,
+          "auc_plus": 0.9012601649666184,
+          "auc_preplus_or_worse": 0.8380925185608223,
+          "macro_auc_ovr": 0.8696759707253711,
+          "plus_threshold": 0.5,
+          "plus_sens": 0.35294117647058826,
+          "plus_spec": 0.9917849141150112,
+          "preplus_or_worse_threshold": 0.5,
+          "preplus_or_worse_sens": 0.7996820349761526,
+          "preplus_or_worse_spec": 0.6603808812546677,
+          "accuracy": 0.6676691729323309,
+          "preplus_recall": null,
+          "qwk": 0.42307692307692313,
+          "spearman_vsi_label": 0.3761069497665097,
+          "spearman_vsi_grader_mean": 0.3761069497665097,
+          "n_soft": 5985,
+          "ece": 0.07855992973675828,
+          "ece_plus": 0.037148593047950255,
+          "confusion_matrix": [
+            [
+              3755,
+              1537,
+              64
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              141,
+              247,
+              241
+            ]
+          ],
+          "classes_present": [
+            0,
+            2
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 188,
+          "ci": {
+            "auc_plus": {
+              "point": 0.9012601649666184,
+              "lo": 0.8250590633369334,
+              "hi": 0.9329524553185661,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            },
+            "auc_preplus_or_worse": {
+              "point": 0.8380925185608223,
+              "lo": 0.7309483621102668,
+              "hi": 0.8763080484503623,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            },
+            "qwk": {
+              "point": 0.42307692307692313,
+              "lo": 0.0971073815695957,
+              "hi": 0.5510578912980799,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            },
+            "spearman_vsi_grader_mean": {
+              "point": 0.3761069497665097,
+              "lo": 0.0999986337290682,
+              "hi": 0.5619896568396069,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            }
+          }
+        },
+        "stage": {
+          "n": 5136,
+          "accuracy": 0.6246105919003115,
+          "qwk": 0.19116693873136104,
+          "macro_auc_ovr": 0.6948115852534074,
+          "confusion_matrix": [
+            [
+              2962,
+              44,
+              744,
+              551
+            ],
+            [
+              90,
+              18,
+              113,
+              31
+            ],
+            [
+              94,
+              69,
+              214,
+              81
+            ],
+            [
+              13,
+              36,
+              62,
+              14
+            ]
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 185,
+          "ci": {
+            "qwk": {
+              "point": 0.19116693873136104,
+              "lo": 0.07499475595038302,
+              "hi": 0.2839703958387408,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 185,
+              "n_images": 5136,
+              "alpha": 0.05
+            }
+          }
+        }
+      },
+      "S4": {
+        "rop": {
+          "n": 5940,
+          "n_pos": 1684,
+          "auc": 0.7768654536058078,
+          "sens": 0.827790973871734,
+          "spec": 0.5178571428571429,
+          "threshold": 0.5,
+          "ece": 0.3180212099180989,
+          "accuracy": 0.6057239057239058,
+          "n_nonfinite": 0,
+          "n_patients": 188,
+          "ci": {
+            "auc": {
+              "point": 0.7768654536058078,
+              "lo": 0.6472950424482408,
+              "hi": 0.8408739212893842,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5940,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.6057239057239058,
+              "lo": 0.5231558026197269,
+              "hi": 0.6781257711824885,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5940,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": {
+          "n": 5985,
+          "n_labelled": 5985,
+          "auc_plus": 0.8498306877804308,
+          "auc_preplus_or_worse": 0.8541929114459097,
+          "macro_auc_ovr": 0.8520129127282183,
+          "plus_threshold": 0.5,
+          "plus_sens": 0.3449920508744038,
+          "plus_spec": 0.9712471994025392,
+          "preplus_or_worse_threshold": 0.5,
+          "preplus_or_worse_sens": 0.8457869634340223,
+          "preplus_or_worse_spec": 0.6066094100074683,
+          "accuracy": 0.637593984962406,
+          "preplus_recall": null,
+          "qwk": 0.3670067363077224,
+          "spearman_vsi_label": 0.37929315835223715,
+          "spearman_vsi_grader_mean": 0.37929315835223715,
+          "n_soft": 5985,
+          "ece": 0.05190029238661356,
+          "ece_plus": 0.04008286599511969,
+          "confusion_matrix": [
+            [
+              3579,
+              1590,
+              187
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              130,
+              262,
+              237
+            ]
+          ],
+          "classes_present": [
+            0,
+            2
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 188,
+          "ci": {
+            "auc_plus": {
+              "point": 0.8498306877804308,
+              "lo": 0.795976750778338,
+              "hi": 0.9236975996636471,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            },
+            "auc_preplus_or_worse": {
+              "point": 0.8541929114459097,
+              "lo": 0.8038903070807756,
+              "hi": 0.8973507109497375,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            },
+            "qwk": {
+              "point": 0.3670067363077224,
+              "lo": 0.09395177548659843,
+              "hi": 0.5138527489464825,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            },
+            "spearman_vsi_grader_mean": {
+              "point": 0.37929315835223715,
+              "lo": 0.13082716362953328,
+              "hi": 0.5507792810759801,
+              "n_boot_valid": 943,
+              "n_boot": 1000,
+              "n_patients": 188,
+              "n_images": 5985,
+              "alpha": 0.05
+            }
+          }
+        },
+        "stage": {
+          "n": 5136,
+          "accuracy": 0.4156931464174455,
+          "qwk": 0.05727985071124697,
+          "macro_auc_ovr": 0.657199402812909,
+          "confusion_matrix": [
+            [
+              1894,
+              168,
+              451,
+              1788
+            ],
+            [
+              45,
+              12,
+              109,
+              86
+            ],
+            [
+              50,
+              61,
+              216,
+              131
+            ],
+            [
+              6,
+              4,
+              102,
+              13
+            ]
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 185,
+          "ci": {
+            "qwk": {
+              "point": 0.05727985071124697,
+              "lo": 0.02228672407660657,
+              "hi": 0.10104508539226185,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 185,
+              "n_images": 5136,
+              "alpha": 0.05
+            }
+          }
+        }
+      },
+      "S4_pretraining": {
+        "exclude_dataset": [
+          "czech"
+        ]
+      },
+      "diff_rop_auc": {
+        "point": -0.03513029809529766,
+        "lo": -0.05809783506820586,
+        "hi": 0.0012206895904645677,
+        "n_boot_valid": 1000
+      },
+      "diff_plus_auc": {
+        "point": -0.05142947718618762,
+        "lo": -0.07252789425391638,
+        "hi": 0.00033313750380926905,
+        "n_boot_valid": 943
+      }
+    },
+    "farfum": {
+      "S1": {
+        "rop": {
+          "n": 1518,
+          "n_pos": 1518,
+          "auc": null,
+          "sens": 0.3115942028985507,
+          "spec": null,
+          "threshold": 0.5,
+          "ece": 0.6730950079894888,
+          "accuracy": 0.3115942028985507,
+          "n_nonfinite": 0,
+          "n_patients": 66,
+          "ci": {
+            "auc": {
+              "point": null,
+              "lo": null,
+              "hi": null,
+              "n_boot_valid": 0,
+              "n_boot": 1000,
+              "n_patients": 66,
+              "n_images": 1518,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.3115942028985507,
+              "lo": 0.23133640052166352,
+              "hi": 0.39129939981532774,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 66,
+              "n_images": 1518,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": {
+          "n": 1533,
+          "n_labelled": 1533,
+          "auc_plus": 0.9207124364416662,
+          "auc_preplus_or_worse": 0.7351315041155697,
+          "macro_auc_ovr": 0.7102675996465667,
+          "plus_threshold": 0.5,
+          "plus_sens": 0.3786764705882353,
+          "plus_spec": 0.9968279143536876,
+          "preplus_or_worse_threshold": 0.5,
+          "preplus_or_worse_sens": 0.14513981358189082,
+          "preplus_or_worse_spec": 0.9948849104859335,
+          "accuracy": 0.5766470971950424,
+          "preplus_recall": 0.0,
+          "qwk": 0.32303336430982443,
+          "spearman_vsi_label": 0.5186545089292993,
+          "spearman_vsi_grader_mean": 0.5186283663593982,
+          "n_soft": 1533,
+          "ece": 0.31558416135942524,
+          "ece_plus": 0.06074801426743155,
+          "confusion_matrix": [
+            [
+              779,
+              0,
+              3
+            ],
+            [
+              478,
+              0,
+              1
+            ],
+            [
+              167,
+              0,
+              105
+            ]
+          ],
+          "classes_present": [
+            0,
+            1,
+            2
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 68,
+          "ci": {
+            "auc_plus": {
+              "point": 0.9207124364416662,
+              "lo": 0.8707301280639651,
+              "hi": 0.9686224679422921,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "auc_preplus_or_worse": {
+              "point": 0.7351315041155697,
+              "lo": 0.6461056336335071,
+              "hi": 0.8055921872666414,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "qwk": {
+              "point": 0.32303336430982443,
+              "lo": 0.1656823324414534,
+              "hi": 0.4793056524015527,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "preplus_recall": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "spearman_vsi_grader_mean": {
+              "point": 0.5186283663593982,
+              "lo": 0.35522544762206376,
+              "hi": 0.6345755654960686,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            }
+          }
+        },
+        "stage": null
+      },
+      "S4": {
+        "rop": {
+          "n": 1518,
+          "n_pos": 1518,
+          "auc": null,
+          "sens": 0.6317523056653491,
+          "spec": null,
+          "threshold": 0.5,
+          "ece": 0.344836602941729,
+          "accuracy": 0.6317523056653491,
+          "n_nonfinite": 0,
+          "n_patients": 66,
+          "ci": {
+            "auc": {
+              "point": null,
+              "lo": null,
+              "hi": null,
+              "n_boot_valid": 0,
+              "n_boot": 1000,
+              "n_patients": 66,
+              "n_images": 1518,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.6317523056653491,
+              "lo": 0.5528423226169509,
+              "hi": 0.7095994368632582,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 66,
+              "n_images": 1518,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": {
+          "n": 1533,
+          "n_labelled": 1533,
+          "auc_plus": 0.9107530204786117,
+          "auc_preplus_or_worse": 0.6540188529530958,
+          "macro_auc_ovr": 0.6651867608803467,
+          "plus_threshold": 0.5,
+          "plus_sens": 0.5845588235294118,
+          "plus_spec": 0.979381443298969,
+          "preplus_or_worse_threshold": 0.5,
+          "preplus_or_worse_sens": 0.23435419440745672,
+          "preplus_or_worse_spec": 0.9731457800511509,
+          "accuracy": 0.6007827788649707,
+          "preplus_recall": 0.0,
+          "qwk": 0.4456719425479384,
+          "spearman_vsi_label": 0.40562030064979254,
+          "spearman_vsi_grader_mean": 0.41619674214417074,
+          "n_soft": 1533,
+          "ece": 0.33332750554441104,
+          "ece_plus": 0.04830663696209904,
+          "confusion_matrix": [
+            [
+              762,
+              0,
+              20
+            ],
+            [
+              465,
+              0,
+              14
+            ],
+            [
+              113,
+              0,
+              159
+            ]
+          ],
+          "classes_present": [
+            0,
+            1,
+            2
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 68,
+          "ci": {
+            "auc_plus": {
+              "point": 0.9107530204786117,
+              "lo": 0.8422604460504779,
+              "hi": 0.9741163428056562,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "auc_preplus_or_worse": {
+              "point": 0.6540188529530958,
+              "lo": 0.5620241910015232,
+              "hi": 0.746495618177101,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "qwk": {
+              "point": 0.4456719425479384,
+              "lo": 0.264441785868868,
+              "hi": 0.6127792716921031,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "preplus_recall": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            },
+            "spearman_vsi_grader_mean": {
+              "point": 0.41619674214417074,
+              "lo": 0.23470313896851067,
+              "hi": 0.5603230838808329,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 68,
+              "n_images": 1533,
+              "alpha": 0.05
+            }
+          }
+        },
+        "stage": null
+      },
+      "S4_pretraining": {
+        "exclude_dataset": [
+          "farfum"
+        ]
+      },
+      "diff_rop_auc": {
+        "point": null,
+        "lo": null,
+        "hi": null,
+        "n_boot_valid": 0
+      },
+      "diff_plus_auc": {
+        "point": -0.009959415963054497,
+        "lo": -0.03752274776889474,
+        "hi": 0.017635120395542006,
+        "n_boot_valid": 1000
+      }
+    },
+    "hvdropdb": {
+      "S1": {
+        "rop": {
+          "n": 285,
+          "n_pos": 185,
+          "auc": 0.9218378378378378,
+          "sens": 0.9081081081081082,
+          "spec": 0.77,
+          "threshold": 0.5,
+          "ece": 0.0701164376414393,
+          "accuracy": 0.8596491228070176,
+          "n_nonfinite": 0,
+          "n_patients": 246,
+          "ci": {
+            "auc": {
+              "point": 0.9218378378378378,
+              "lo": 0.8880199327791841,
+              "hi": 0.954310418299373,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 246,
+              "n_images": 285,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.8596491228070176,
+              "lo": 0.8175015373920483,
+              "hi": 0.9010238907849829,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 246,
+              "n_images": 285,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": null,
+        "stage": null
+      },
+      "S4": {
+        "rop": {
+          "n": 285,
+          "n_pos": 185,
+          "auc": 0.955027027027027,
+          "sens": 0.9567567567567568,
+          "spec": 0.73,
+          "threshold": 0.5,
+          "ece": 0.0742908026175338,
+          "accuracy": 0.8771929824561403,
+          "n_nonfinite": 0,
+          "n_patients": 246,
+          "ci": {
+            "auc": {
+              "point": 0.955027027027027,
+              "lo": 0.9315274113007961,
+              "hi": 0.973865019253353,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 246,
+              "n_images": 285,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.8771929824561403,
+              "lo": 0.8369545945112551,
+              "hi": 0.9116762754943897,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 246,
+              "n_images": 285,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": null,
+        "stage": null
+      },
+      "S4_pretraining": {
+        "exclude_dataset": [
+          "hvdropdb"
+        ]
+      },
+      "diff_rop_auc": {
+        "point": 0.03318918918918923,
+        "lo": 0.010445936064436213,
+        "hi": 0.05659930708596877,
+        "n_boot_valid": 1000
+      }
+    },
+    "szeh": {
+      "S1": {
+        "rop": {
+          "n": 1092,
+          "n_pos": 856,
+          "auc": 0.8453860090289878,
+          "sens": 0.9848130841121495,
+          "spec": 0.3220338983050847,
+          "threshold": 0.5,
+          "ece": 0.10349831620690678,
+          "accuracy": 0.8415750915750916,
+          "n_nonfinite": 0,
+          "n_patients": 482,
+          "ci": {
+            "auc": {
+              "point": 0.8453860090289878,
+              "lo": 0.8127087464039987,
+              "hi": 0.8732975972303938,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 482,
+              "n_images": 1092,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.8415750915750916,
+              "lo": 0.8080407628184474,
+              "hi": 0.8699833049626817,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 482,
+              "n_images": 1092,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": null,
+        "stage": {
+          "n": 750,
+          "accuracy": 0.34,
+          "qwk": 0.17452413744393824,
+          "macro_auc_ovr": 0.6084420900667121,
+          "confusion_matrix": [
+            [
+              74,
+              0,
+              0,
+              162
+            ],
+            [
+              7,
+              0,
+              2,
+              84
+            ],
+            [
+              2,
+              0,
+              19,
+              141
+            ],
+            [
+              1,
+              0,
+              96,
+              162
+            ]
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 399,
+          "ci": {
+            "qwk": {
+              "point": 0.17452413744393824,
+              "lo": 0.10096315845733501,
+              "hi": 0.24092197128815054,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 399,
+              "n_images": 750,
+              "alpha": 0.05
+            }
+          }
+        }
+      },
+      "S4": {
+        "rop": {
+          "n": 1092,
+          "n_pos": 856,
+          "auc": 0.8002806708379534,
+          "sens": 0.9357476635514018,
+          "spec": 0.4152542372881356,
+          "threshold": 0.5,
+          "ece": 0.05649794300887684,
+          "accuracy": 0.8232600732600732,
+          "n_nonfinite": 0,
+          "n_patients": 482,
+          "ci": {
+            "auc": {
+              "point": 0.8002806708379534,
+              "lo": 0.7653348345475423,
+              "hi": 0.8333316665577432,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 482,
+              "n_images": 1092,
+              "alpha": 0.05
+            },
+            "accuracy": {
+              "point": 0.8232600732600732,
+              "lo": 0.7961855321363518,
+              "hi": 0.8483775187264428,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 482,
+              "n_images": 1092,
+              "alpha": 0.05
+            }
+          }
+        },
+        "plus": null,
+        "stage": {
+          "n": 750,
+          "accuracy": 0.344,
+          "qwk": 0.06595241924509154,
+          "macro_auc_ovr": 0.6216325807194488,
+          "confusion_matrix": [
+            [
+              34,
+              0,
+              1,
+              201
+            ],
+            [
+              3,
+              0,
+              2,
+              88
+            ],
+            [
+              3,
+              0,
+              10,
+              149
+            ],
+            [
+              5,
+              0,
+              40,
+              214
+            ]
+          ],
+          "n_nonfinite": 0,
+          "n_patients": 399,
+          "ci": {
+            "qwk": {
+              "point": 0.06595241924509154,
+              "lo": 0.02226405788435587,
+              "hi": 0.11169478324007365,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 399,
+              "n_images": 750,
+              "alpha": 0.05
+            }
+          }
+        }
+      },
+      "S4_pretraining": {
+        "exclude_dataset": [
+          "szeh"
+        ]
+      },
+      "diff_rop_auc": {
+        "point": -0.04510533819103435,
+        "lo": -0.07727645983494778,
+        "hi": -0.011423813455335446,
+        "n_boot_valid": 1000
+      }
+    }
+  },
+  "missing": [],
+  "s2": {
+    "state": "not_run",
+    "reason": "not run - RETFound weights not available (human step H4)"
+  },
+  "s3": {
+    "rows": [
+      {
+        "run": "vessel_adult",
+        "stage": "Adult only (S3 stage 1)",
+        "available": true,
+        "n": 20,
+        "dice": {
+          "point": 0.44747916359925444,
+          "lo": 0.4071387334666909,
+          "hi": 0.4884281157983308
+        },
+        "iou": {
+          "point": 0.29281587805758547,
+          "lo": 0.2592965280552996,
+          "hi": 0.32752263381656327
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.4635558092332072,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.4314025179653016,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_infant",
+        "stage": "Infant only",
+        "available": true,
+        "n": 20,
+        "dice": {
+          "point": 0.587136188214042,
+          "lo": 0.5638624701795687,
+          "hi": 0.6117355638103631
+        },
+        "iou": {
+          "point": 0.41762156864494615,
+          "lo": 0.3941108340571522,
+          "hi": 0.4424289821351904
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.5541009514412909,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.620171424986793,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_adult2infant",
+        "stage": "Adult \u2192 infant",
+        "available": true,
+        "n": 20,
+        "dice": {
+          "point": 0.6006845058552986,
+          "lo": 0.5798312307982817,
+          "hi": 0.6239001750889428
+        },
+        "iou": {
+          "point": 0.43105221005318634,
+          "lo": 0.40981702016454585,
+          "hi": 0.45476283970208214
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.5678734980998877,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.6334955136107097,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_pseudo_r1",
+        "stage": "+ pseudo-labels (round 1)",
+        "available": true,
+        "n": 20,
+        "dice": {
+          "point": 0.5993207539769845,
+          "lo": 0.5766584580342151,
+          "hi": 0.6240327574471923
+        },
+        "iou": {
+          "point": 0.4300037418032369,
+          "lo": 0.40688820667188197,
+          "hi": 0.4553437911113174
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.5652511682336511,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.6333903397203182,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_pseudo_r2",
+        "stage": "+ pseudo-labels (round 2)",
+        "available": false,
+        "reason": "not run: held-out val_dice dropped (0.5608 < 0.5663); keeping the previous round"
+      },
+      {
+        "run": "disc",
+        "stage": "Optic disc U-Net",
+        "available": true,
+        "n": 20,
+        "dice": {
+          "point": 0.961931515632207,
+          "lo": 0.953691635864131,
+          "hi": 0.9683836696002435
+        },
+        "iou": {
+          "point": 0.9271265597733359,
+          "lo": 0.9120531845426995,
+          "hi": 0.9388582391913899
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.9660918358241564,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.9577711954402577,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "ridge",
+        "stage": "Ridge U-Net",
+        "available": true,
+        "n": 20,
+        "dice": {
+          "point": 0.715364951319257,
+          "lo": 0.6621745318023085,
+          "hi": 0.7581291132944583
+        },
+        "iou": {
+          "point": 0.5678388669308644,
+          "lo": 0.5101403791378161,
+          "hi": 0.6175280839891183
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.667999718840134,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.7627301837983802,
+            "n": 10
+          }
+        },
+        "skipped": null
+      }
+    ],
+    "feature_agreement": [
+      {
+        "run": "vessel_adult",
+        "stage": "Adult only (S3 stage 1)",
+        "n": 1533,
+        "tortuosity_top10": 0.3639216569907558,
+        "width_top20_px": 0.3003945470915358,
+        "density": 0.24289584534553843
+      },
+      {
+        "run": "vessel_infant",
+        "stage": "Infant only",
+        "n": 1533,
+        "tortuosity_top10": 0.2313107712048292,
+        "width_top20_px": 0.0806255162418238,
+        "density": 0.1679958825185923
+      },
+      {
+        "run": "vessel_adult2infant",
+        "stage": "Adult \u2192 infant",
+        "n": 1533,
+        "tortuosity_top10": 0.23148837336403577,
+        "width_top20_px": 0.13087559623899392,
+        "density": 0.20223823529281781
+      },
+      {
+        "run": "vessel_pseudo_r1",
+        "stage": "+ pseudo-labels (round 1)",
+        "n": 1533,
+        "tortuosity_top10": 0.2726495746602486,
+        "width_top20_px": 0.22004572877491568,
+        "density": 0.22424502676814384
+      }
+    ]
+  }
+}

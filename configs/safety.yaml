@@ -1,0 +1,79 @@
+# Module 4 safety layer (CLAUDE.md B5.6; O5, G5, RQ5; docs/INTERFACES.md section 5).
+# Read by ropnet.safety.load_safety_config(). Every threshold below is a PROVISIONAL DEFAULT: it is used only until
+# the tuning scripts write models/release/quality.json (scripts/tune_quality.py, 100 hand-marked images) and
+# models/release/policy.json (tune_policy on validation data only). Unit tests keep these values equal to the
+# DEFAULT_* constants in ropnet/safety/*.py.
+seed: 42
+
+# --- image-quality rules (ropnet.safety.quality) --------------------------------------------------------------
+quality:
+  scoring:
+    work_size: 512          # FOV bounding box resized so its longest side is 512 px -> camera-size independent blur
+    erode_frac: 0.03        # FOV mask eroded by 3 % of work_size before the Laplacian (keeps the rim edge out)
+    glare_level: 250        # a pixel is "glare" when a channel is > 250
+  thresholds:               # provisional until scripts/tune_quality.py writes quality.json
+    blur_min: 20.0          # Laplacian variance of the green channel inside the FOV (4-neighbour kernel)
+    brightness_min: 40.0    # mean CIELAB L (OpenCV 8-bit scale 0-255) inside the FOV
+    brightness_max: 225.0
+    glare_max: 0.25         # fraction of FOV pixels with any channel > 250 (contract definition, "any" mode)
+    fov_fraction_min: 0.20  # retina must cover >= 20 % of the photo
+    glare_mode: any         # "any" (docs/INTERFACES.md) or "white" (all channels > 250, specular only)
+    brightness_mode: l      # "l" (CIELAB lightness) or "v" (HSV value = max channel)
+    blur_mode: raw          # "raw" (Laplacian variance of green) or "normalized" (/ mean green^2); tuning may switch
+    method: rules
+    tuned_on: "defaults — not tuned"
+  tuning:
+    objective: balanced_accuracy   # Youden J = 2 x balanced accuracy - 1, so both pick the same threshold
+    min_positives_per_reason: 3    # fewer marked images of a failure type -> keep the default threshold
+    min_specificity: 0.9           # cap per rule: reject at most 10% of the good marked images (usability, O6;
+                                   # null = pure balanced accuracy). Chosen because the uncapped blur rule retook ~19% of good photos
+    marks_csv: data/interim/quality_marks.csv
+    sample_csv: data/interim/quality_marking/sample_100.csv
+  marking_sheet:
+    n: 100
+    seed: 42
+    grid: [5, 4]            # contact sheets: 5 columns x 4 rows = 20 numbered tiles per PNG
+    thumb_px: 300
+    domain: baby            # infant images only (the app screens babies)
+  cnn:                      # OPTIONAL small CNN on synthetic degradations; used only if it beats the rules
+    size: 160
+    width: 16
+    epochs: 8
+    steps_per_epoch: 120
+    batch: 32
+    lr: 0.002
+    p_good: 0.4
+    min_gain: 0.0           # CNN must beat the rules' balanced accuracy by more than this on the marked set
+
+# --- unusual image / OOD (ropnet.safety.ood) -------------------------------------------------------------------
+ood:
+  q: 95                     # threshold = 95th percentile of validation distances
+  shrinkage: ledoit_wolf    # ledoit_wolf | oas | none
+  class_column: plus_label  # class-conditional Gaussians per plus class of infant training images
+
+# --- bleeding probe (ropnet.safety.bleeding) -------------------------------------------------------------------
+bleeding:
+  min_positive_babies: 50   # fewer haemorrhage babies -> probe exploratory only, folded into the OOD flag
+  hidden: 64
+  lr: 0.001
+  weight_decay: 0.0001
+  max_epochs: 300
+  patience: 25
+  batch_size: 64
+  val_frac: 0.2
+
+# --- decision policy (ropnet.safety.policy) --------------------------------------------------------------------
+policy:
+  defaults:                 # provisional until tune_policy() writes policy.json from validation data
+    tau_conf: 0.5
+    t_plus: 0.5
+    v_urg: 7.0
+    t_review: 0.5
+    t_bleed: 0.5
+    target_plus_sensitivity: 0.95
+    tuned_on: "defaults — not tuned"
+  tuning:
+    target_plus_sensitivity: 0.95    # P(plus) >= t_plus or VSI >= v_urg must catch >= 95 % of plus on validation
+    target_review_sensitivity: 0.90  # urgent or review must catch >= 90 % of pre-plus-or-worse on validation
+    min_coverage: 0.80               # tau_conf keeps >= 80 % of validation cases
+    max_candidates: 120              # per-threshold grid size (quantiles of the observed values)

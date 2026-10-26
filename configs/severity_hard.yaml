@@ -1,0 +1,4 @@
+# RQ1 ablation arm: identical model and budget, plus head trained on the majority vote (FARFUM-RoP
+# extra.majority_vote, ties -> consensus) and one-hot labels elsewhere (CLAUDE.md B5.1).
+_base_: severity.yaml
+label_mode: hard

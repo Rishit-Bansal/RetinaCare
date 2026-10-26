@@ -1,0 +1,24 @@
+# HVDROPDB label map - Mendeley Data xw5xc7xrmp v3 (files HVDROPDB_RetCam_Neo_Classification.rar,
+# HVDROPDB_RetCam_Neo_Segmentation.zip) and Agrawal et al., Data in Brief 2024 (PMC10749257).
+dataset: hvdropdb
+source_doc: "Mendeley v3 file listing + Data in Brief 2024 (PMC10749257)"
+classification_folders:        # folder -> (camera, rop_label)
+  RetCam_Normal: [retcam, 0]   # "No-ROP" = mature retina or zone I/II/III immature (paper Fig. 8)
+  RetCam_ROP:    [retcam, 1]
+  Neo_Normal:    [neo, 0]      # 3nethra Neo, 2040x2040
+  Neo_ROP:       [neo, 1]
+segmentation_folders:          # subset -> (images folder, masks folder, camera, mask column)
+  vessel_seg:
+    - [HVDROPDB-BV/RetCam_Vessels_images, HVDROPDB-BV/RetCam_Vessels_masks, retcam]
+    - [HVDROPDB-BV/Neo_Vessels_images, HVDROPDB-BV/Neo_Vessels_masks, neo]
+  disc_seg:
+    - [HVDROPDB-OD/Retcam_OpticDisc_images, HVDROPDB-OD/Retcam_OpticDisc_masks, retcam]
+    - [HVDROPDB-OD/Neo_OpticDisc_images, HVDROPDB-OD/Neo_OpticDisc_masks, neo]
+  ridge_seg:
+    - [HVDROPDB-RIDGE/RetCam_Ridge_images, HVDROPDB-RIDGE/RetCam_Ridge_masks, retcam]
+    - [HVDROPDB-RIDGE/Neo_Ridge_images, HVDROPDB-RIDGE/Neo_Ridge_masks, neo]
+mask_threshold: 128            # RetCam masks are 0/255; Neo masks are anti-aliased 0..255 -> threshold
+plus_label: -1                 # NOT released in v3 (no plus subset identified) -> plus LODO uses FARFUM + Czech only
+stage_label: -1                # NOT released in v3 (no stage subset identified)
+ridge_subset_rop: 1            # a demarcation line/ridge annotation means ROP stage >= 1 by ICROP definition (derived)
+patient_id: "not released -> near-duplicate image groups (perceptual hash) else image id (warning logged)"

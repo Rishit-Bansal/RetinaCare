@@ -1,0 +1,672 @@
+{
+  "segmentation_ablation": {
+    "rows": [
+      {
+        "run": "vessel_adult",
+        "stage": "Adult only (S3 stage 1)",
+        "available": true,
+        "n": 20,
+        "n_train": 817,
+        "n_val": 90,
+        "dice": {
+          "point": 0.44747916359925444,
+          "lo": 0.4071387334666909,
+          "hi": 0.4884281157983308
+        },
+        "iou": {
+          "point": 0.29281587805758547,
+          "lo": 0.2592965280552996,
+          "hi": 0.32752263381656327
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.4635558092332072,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.4314025179653016,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_infant",
+        "stage": "Infant only",
+        "available": true,
+        "n": 20,
+        "n_train": 68,
+        "n_val": 12,
+        "dice": {
+          "point": 0.587136188214042,
+          "lo": 0.5638624701795687,
+          "hi": 0.6117355638103631
+        },
+        "iou": {
+          "point": 0.41762156864494615,
+          "lo": 0.3941108340571522,
+          "hi": 0.4424289821351904
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.5541009514412909,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.620171424986793,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_adult2infant",
+        "stage": "Adult \u2192 infant",
+        "available": true,
+        "n": 20,
+        "n_train": 68,
+        "n_val": 12,
+        "dice": {
+          "point": 0.6006845058552986,
+          "lo": 0.5798312307982817,
+          "hi": 0.6239001750889428
+        },
+        "iou": {
+          "point": 0.43105221005318634,
+          "lo": 0.40981702016454585,
+          "hi": 0.45476283970208214
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.5678734980998877,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.6334955136107097,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_pseudo_r1",
+        "stage": "+ pseudo-labels (round 1)",
+        "available": true,
+        "n": 20,
+        "n_train": 2068,
+        "n_val": 12,
+        "dice": {
+          "point": 0.5993207539769845,
+          "lo": 0.5766584580342151,
+          "hi": 0.6240327574471923
+        },
+        "iou": {
+          "point": 0.4300037418032369,
+          "lo": 0.40688820667188197,
+          "hi": 0.4553437911113174
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.5652511682336511,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.6333903397203182,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "vessel_pseudo_r2",
+        "stage": "+ pseudo-labels (round 2)",
+        "available": false,
+        "reason": "not run: held-out val_dice dropped (0.5608 < 0.5663); keeping the previous round"
+      },
+      {
+        "run": "disc",
+        "stage": "Optic disc U-Net",
+        "available": true,
+        "n": 20,
+        "n_train": 68,
+        "n_val": 12,
+        "dice": {
+          "point": 0.961931515632207,
+          "lo": 0.953691635864131,
+          "hi": 0.9683836696002435
+        },
+        "iou": {
+          "point": 0.9271265597733359,
+          "lo": 0.9120531845426995,
+          "hi": 0.9388582391913899
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.9660918358241564,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.9577711954402577,
+            "n": 10
+          }
+        },
+        "skipped": null
+      },
+      {
+        "run": "ridge",
+        "stage": "Ridge U-Net",
+        "available": true,
+        "n": 20,
+        "n_train": 68,
+        "n_val": 12,
+        "dice": {
+          "point": 0.715364951319257,
+          "lo": 0.6621745318023085,
+          "hi": 0.7581291132944583
+        },
+        "iou": {
+          "point": 0.5678388669308644,
+          "lo": 0.5101403791378161,
+          "hi": 0.6175280839891183
+        },
+        "per_camera": {
+          "neo": {
+            "dice": 0.667999718840134,
+            "n": 10
+          },
+          "retcam": {
+            "dice": 0.7627301837983802,
+            "n": 10
+          }
+        },
+        "skipped": null
+      }
+    ],
+    "feature_agreement": [
+      {
+        "run": "vessel_adult",
+        "stage": "Adult only (S3 stage 1)",
+        "n": 1533,
+        "tortuosity_top10": 0.3639216569907558,
+        "width_top20_px": 0.3003945470915358,
+        "density": 0.24289584534553843
+      },
+      {
+        "run": "vessel_infant",
+        "stage": "Infant only",
+        "n": 1533,
+        "tortuosity_top10": 0.2313107712048292,
+        "width_top20_px": 0.0806255162418238,
+        "density": 0.1679958825185923
+      },
+      {
+        "run": "vessel_adult2infant",
+        "stage": "Adult \u2192 infant",
+        "n": 1533,
+        "tortuosity_top10": 0.23148837336403577,
+        "width_top20_px": 0.13087559623899392,
+        "density": 0.20223823529281781
+      },
+      {
+        "run": "vessel_pseudo_r1",
+        "stage": "+ pseudo-labels (round 1)",
+        "n": 1533,
+        "tortuosity_top10": 0.2726495746602486,
+        "width_top20_px": 0.22004572877491568,
+        "density": 0.22424502676814384
+      }
+    ]
+  },
+  "vessel_run": "vessel_adult2infant",
+  "disc_found_rate": 0.7528598031391327,
+  "studies": {
+    "farfum": {
+      "n": 1533,
+      "n_patients": 68,
+      "correlations": [
+        {
+          "feature": "tortuosity_top10",
+          "target": "vsi",
+          "rho": 0.21978229333577007,
+          "p_value": 3.1790117119278088e-18,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.11171214647958241,
+          "ci_high": 0.3260423676762951,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "tortuosity_median",
+          "target": "vsi",
+          "rho": 0.11079578239036766,
+          "p_value": 1.3744649734106865e-05,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.028410952396135117,
+          "ci_high": 0.1944538871274947,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "width_top20_px",
+          "target": "vsi",
+          "rho": -0.065745965455597,
+          "p_value": 0.010027662648984867,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": -0.20245530813497595,
+          "ci_high": 0.07954369711548945,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "density",
+          "target": "vsi",
+          "rho": -0.10476947509139559,
+          "p_value": 3.9554642397971224e-05,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": -0.2911573375015185,
+          "ci_high": 0.08621367947715321,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "branches",
+          "target": "vsi",
+          "rho": 0.19793949078862652,
+          "p_value": 5.231454193794606e-15,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.11462013624831453,
+          "ci_high": 0.2774011765321193,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "tortuosity_top10",
+          "target": "grader_mean",
+          "rho": 0.23148837336403577,
+          "p_value": 4.2638871748157053e-20,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.1181579962297408,
+          "ci_high": 0.33475639932087786,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "tortuosity_median",
+          "target": "grader_mean",
+          "rho": 0.12435721989018755,
+          "p_value": 1.0394261098897136e-06,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.044745627935273896,
+          "ci_high": 0.20536098445151507,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "width_top20_px",
+          "target": "grader_mean",
+          "rho": 0.13087559623899392,
+          "p_value": 2.715467561682974e-07,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": -0.00403316216702386,
+          "ci_high": 0.2633273175519483,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "density",
+          "target": "grader_mean",
+          "rho": 0.20223823529281784,
+          "p_value": 1.2996149158184664e-15,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.04316529240268317,
+          "ci_high": 0.3520509266664394,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "branches",
+          "target": "grader_mean",
+          "rho": 0.1187248065989998,
+          "p_value": 3.1437156096316844e-06,
+          "n": 1533,
+          "n_patients": 68,
+          "ci_low": 0.0065012086814298315,
+          "ci_high": 0.2241609918036398,
+          "ci_method": "ropnet.eval.bootstrap"
+        }
+      ],
+      "radius_sensitivity": {
+        "2.0": {
+          "tortuosity_top10": 0.16743737251791815,
+          "width_top20_px": 0.1295777682554464,
+          "density": 0.19527072403255968
+        },
+        "2.5": {
+          "tortuosity_top10": 0.23148837336403577,
+          "width_top20_px": 0.13087559623899392,
+          "density": 0.20223823529281781
+        },
+        "3.0": {
+          "tortuosity_top10": 0.26473670430192575,
+          "width_top20_px": 0.14295757160290193,
+          "density": 0.2029516233442836
+        }
+      },
+      "vessel_only": [
+        {
+          "model": "logreg",
+          "auc_plus": 0.6534029948220368,
+          "auc_preplus_or_worse": 0.6125728355372717,
+          "qwk": 0.24242818121880005,
+          "auc_plus_lo": 0.4748342706377987,
+          "auc_plus_hi": 0.834964303107433,
+          "auc_preplus_or_worse_lo": 0.5139954315429407,
+          "auc_preplus_or_worse_hi": 0.715190098465952,
+          "qwk_lo": 0.07185497079361501,
+          "qwk_hi": 0.39985527261493753,
+          "n": 1533,
+          "n_patients": 68
+        },
+        {
+          "model": "lgbm",
+          "auc_plus": 0.610151257172179,
+          "auc_preplus_or_worse": 0.5844483570073662,
+          "qwk": 0.1801631208715322,
+          "auc_plus_lo": 0.47555356159516454,
+          "auc_plus_hi": 0.7599580377237154,
+          "auc_preplus_or_worse_lo": 0.5205478211780492,
+          "auc_preplus_or_worse_hi": 0.6544123207989451,
+          "qwk_lo": 0.05842263678675601,
+          "qwk_hi": 0.2993200383398148,
+          "n": 1533,
+          "n_patients": 68
+        }
+      ],
+      "deep_vs_vessel": [
+        {
+          "model": "deep",
+          "auc_plus": 0.9207124364416662,
+          "auc_preplus_or_worse": 0.7351366123940457,
+          "qwk": 0.3230333643098243,
+          "auc_plus_lo": 0.8707301280639651,
+          "auc_plus_hi": 0.9686224679422921,
+          "auc_preplus_or_worse_lo": 0.64611704112902,
+          "auc_preplus_or_worse_hi": 0.8056071997863958,
+          "qwk_lo": 0.1656823324414535,
+          "qwk_hi": 0.4793056524015527,
+          "n": 1533,
+          "n_patients": 68,
+          "delta_auc_plus": null,
+          "delta_auc_plus_lo": null,
+          "delta_auc_plus_hi": null,
+          "delta_auc_preplus_or_worse": null,
+          "delta_auc_preplus_or_worse_lo": null,
+          "delta_auc_preplus_or_worse_hi": null,
+          "delta_qwk": null,
+          "delta_qwk_lo": null,
+          "delta_qwk_hi": null
+        },
+        {
+          "model": "logreg",
+          "auc_plus": 0.6534029948220368,
+          "auc_preplus_or_worse": 0.6125728355372717,
+          "qwk": 0.24242818121880005,
+          "auc_plus_lo": 0.4748342706377987,
+          "auc_plus_hi": 0.834964303107433,
+          "auc_preplus_or_worse_lo": 0.5139954315429407,
+          "auc_preplus_or_worse_hi": 0.715190098465952,
+          "qwk_lo": 0.07185497079361501,
+          "qwk_hi": 0.39985527261493753,
+          "n": 1533,
+          "n_patients": 68,
+          "delta_auc_plus": 0.26730944161962944,
+          "delta_auc_plus_lo": 0.11852847360529202,
+          "delta_auc_plus_hi": 0.4133897483610402,
+          "delta_auc_preplus_or_worse": 0.122563776856774,
+          "delta_auc_preplus_or_worse_lo": -0.008871215468342929,
+          "delta_auc_preplus_or_worse_hi": 0.23951178972678427,
+          "delta_qwk": 0.08060518309102427,
+          "delta_qwk_lo": -0.03403362404003319,
+          "delta_qwk_hi": 0.19792136788547893
+        },
+        {
+          "model": "lgbm",
+          "auc_plus": 0.610151257172179,
+          "auc_preplus_or_worse": 0.5844483570073662,
+          "qwk": 0.1801631208715322,
+          "auc_plus_lo": 0.47555356159516454,
+          "auc_plus_hi": 0.7599580377237154,
+          "auc_preplus_or_worse_lo": 0.5205478211780492,
+          "auc_preplus_or_worse_hi": 0.6544123207989451,
+          "qwk_lo": 0.05842263678675601,
+          "qwk_hi": 0.2993200383398148,
+          "n": 1533,
+          "n_patients": 68,
+          "delta_auc_plus": 0.31056117926948723,
+          "delta_auc_plus_lo": 0.18688526151139653,
+          "delta_auc_plus_hi": 0.4177464729172527,
+          "delta_auc_preplus_or_worse": 0.15068825538667951,
+          "delta_auc_preplus_or_worse_lo": 0.05979837685556088,
+          "delta_auc_preplus_or_worse_hi": 0.22744207479940098,
+          "delta_qwk": 0.14287024343829213,
+          "delta_qwk_lo": 0.04904398891506179,
+          "delta_qwk_hi": 0.25413269150991774
+        }
+      ],
+      "disagreement": {
+        "n": 1533,
+        "n_patients": 68,
+        "n_errors": 649,
+        "method": "isotonic",
+        "cross_fit": true,
+        "auc_abs_z": 0.4646201256370748,
+        "auc_ci_low": 0.4073863082536079,
+        "auc_ci_high": 0.5243726916816961,
+        "ci_method": "ropnet.eval.bootstrap",
+        "mannwhitney_p": 0.017781872467147852,
+        "mean_abs_z_error": 0.5770214423697997,
+        "mean_abs_z_correct": 0.734293870709276,
+        "disclaimer": "Screening support only. Not a diagnosis."
+      }
+    },
+    "czech": {
+      "n": 5985,
+      "n_patients": 188,
+      "correlations": [
+        {
+          "feature": "tortuosity_top10",
+          "target": "vsi",
+          "rho": 0.23885980461273296,
+          "p_value": 2.0485628877200172e-78,
+          "n": 5985,
+          "n_patients": 188,
+          "ci_low": 0.11068463983108687,
+          "ci_high": 0.34971514510298535,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "tortuosity_median",
+          "target": "vsi",
+          "rho": 0.20427345219746865,
+          "p_value": 2.117504324724396e-57,
+          "n": 5985,
+          "n_patients": 188,
+          "ci_low": 0.12831504772976104,
+          "ci_high": 0.26401471409177785,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "width_top20_px",
+          "target": "vsi",
+          "rho": 0.3713722649641694,
+          "p_value": 4.342453170541427e-195,
+          "n": 5985,
+          "n_patients": 188,
+          "ci_low": 0.2848159387596478,
+          "ci_high": 0.46274451158142366,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "density",
+          "target": "vsi",
+          "rho": 0.3515828234255842,
+          "p_value": 1.110503498787127e-173,
+          "n": 5985,
+          "n_patients": 188,
+          "ci_low": 0.28089610570213436,
+          "ci_high": 0.426833839945828,
+          "ci_method": "ropnet.eval.bootstrap"
+        },
+        {
+          "feature": "branches",
+          "target": "vsi",
+          "rho": 0.16171051815216153,
+          "p_value": 2.3751808938712335e-36,
+          "n": 5985,
+          "n_patients": 188,
+          "ci_low": 0.0037604310371681248,
+          "ci_high": 0.308808639650038,
+          "ci_method": "ropnet.eval.bootstrap"
+        }
+      ],
+      "radius_sensitivity": {
+        "2.0": {
+          "tortuosity_top10": 0.22867166818825208,
+          "width_top20_px": 0.3291712855549617,
+          "density": 0.31288977417450514
+        },
+        "2.5": {
+          "tortuosity_top10": 0.23885980461273296,
+          "width_top20_px": 0.3713722649641694,
+          "density": 0.3515828234255842
+        },
+        "3.0": {
+          "tortuosity_top10": 0.2664173619800864,
+          "width_top20_px": 0.4011680103041508,
+          "density": 0.37104114239005814
+        }
+      },
+      "vessel_only": [
+        {
+          "model": "logreg",
+          "auc_plus": 0.7175391905546104,
+          "auc_preplus_or_worse": 0.7175391905546104,
+          "qwk": 0.21011492913861307,
+          "auc_plus_lo": 0.6283747249196815,
+          "auc_plus_hi": 0.783886866591734,
+          "auc_preplus_or_worse_lo": 0.6283747249196815,
+          "auc_preplus_or_worse_hi": 0.783886866591734,
+          "qwk_lo": 0.0,
+          "qwk_hi": 0.3284750181504895,
+          "n": 5985,
+          "n_patients": 188
+        },
+        {
+          "model": "lgbm",
+          "auc_plus": 0.4454671580599622,
+          "auc_preplus_or_worse": 0.4454671580599622,
+          "qwk": 0.060721813628821564,
+          "auc_plus_lo": 0.3332933556926004,
+          "auc_plus_hi": 0.8044301137167617,
+          "auc_preplus_or_worse_lo": 0.3332933556926004,
+          "auc_preplus_or_worse_hi": 0.8044301137167617,
+          "qwk_lo": -0.03731937218223799,
+          "qwk_hi": 0.22956747832723054,
+          "n": 5985,
+          "n_patients": 188
+        }
+      ],
+      "deep_vs_vessel": [
+        {
+          "model": "deep",
+          "auc_plus": 0.9012601649666185,
+          "auc_preplus_or_worse": 0.8380917764841237,
+          "qwk": 0.42307692307692313,
+          "auc_plus_lo": 0.8250590633369335,
+          "auc_plus_hi": 0.9329524553185661,
+          "auc_preplus_or_worse_lo": 0.7309524114867622,
+          "auc_preplus_or_worse_hi": 0.8763080954200748,
+          "qwk_lo": 0.0,
+          "qwk_hi": 0.5498760236746457,
+          "n": 5985,
+          "n_patients": 188,
+          "delta_auc_plus": null,
+          "delta_auc_plus_lo": null,
+          "delta_auc_plus_hi": null,
+          "delta_auc_preplus_or_worse": null,
+          "delta_auc_preplus_or_worse_lo": null,
+          "delta_auc_preplus_or_worse_hi": null,
+          "delta_qwk": null,
+          "delta_qwk_lo": null,
+          "delta_qwk_hi": null
+        },
+        {
+          "model": "logreg",
+          "auc_plus": 0.7175391905546104,
+          "auc_preplus_or_worse": 0.7175391905546104,
+          "qwk": 0.21011492913861307,
+          "auc_plus_lo": 0.6283747249196815,
+          "auc_plus_hi": 0.783886866591734,
+          "auc_preplus_or_worse_lo": 0.6283747249196815,
+          "auc_preplus_or_worse_hi": 0.783886866591734,
+          "qwk_lo": 0.0,
+          "qwk_hi": 0.3284750181504895,
+          "n": 5985,
+          "n_patients": 188,
+          "delta_auc_plus": 0.1837209744120082,
+          "delta_auc_plus_lo": 0.13500183673820057,
+          "delta_auc_plus_hi": 0.21705490747551426,
+          "delta_auc_preplus_or_worse": 0.12055258592951335,
+          "delta_auc_preplus_or_worse_lo": 0.01191710348742876,
+          "delta_auc_preplus_or_worse_hi": 0.15405171180695598,
+          "delta_qwk": 0.21296199393831006,
+          "delta_qwk_lo": 0.0,
+          "delta_qwk_hi": 0.2656403391129313
+        },
+        {
+          "model": "lgbm",
+          "auc_plus": 0.4454671580599622,
+          "auc_preplus_or_worse": 0.4454671580599622,
+          "qwk": 0.060721813628821564,
+          "auc_plus_lo": 0.3332933556926004,
+          "auc_plus_hi": 0.8044301137167617,
+          "auc_preplus_or_worse_lo": 0.3332933556926004,
+          "auc_preplus_or_worse_hi": 0.8044301137167617,
+          "qwk_lo": -0.03731937218223799,
+          "qwk_hi": 0.22956747832723054,
+          "n": 5985,
+          "n_patients": 188,
+          "delta_auc_plus": 0.45579300690665636,
+          "delta_auc_plus_lo": 0.09404243155370096,
+          "delta_auc_plus_hi": 0.5797016012787212,
+          "delta_auc_preplus_or_worse": 0.3926246184241615,
+          "delta_auc_preplus_or_worse_lo": -0.014254469216640142,
+          "delta_auc_preplus_or_worse_hi": 0.5322395318355511,
+          "delta_qwk": 0.36235510944810156,
+          "delta_qwk_lo": 0.0,
+          "delta_qwk_hi": 0.5455408761203074
+        }
+      ],
+      "disagreement": {
+        "n": 5985,
+        "n_patients": 188,
+        "n_errors": 1989,
+        "method": "isotonic",
+        "cross_fit": true,
+        "auc_abs_z": 0.4194175950711898,
+        "auc_ci_low": 0.33474460585677757,
+        "auc_ci_high": 0.47637599865845515,
+        "ci_method": "ropnet.eval.bootstrap",
+        "mannwhitney_p": 2.65318760029451e-24,
+        "mean_abs_z_error": 0.5558105267134238,
+        "mean_abs_z_correct": 0.6820186313851352,
+        "disclaimer": "Screening support only. Not a diagnosis."
+      }
+    }
+  },
+  "cam_vessel_overlap": {
+    "n": 300,
+    "median_enrichment": 0.38663656761581133,
+    "share_above_1": 0.05333333333333334
+  }
+}

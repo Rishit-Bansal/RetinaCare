@@ -1,0 +1,2456 @@
+{
+  "created": "2026-10-26T11:55:52",
+  "disclaimer": "Screening support only. Not a diagnosis.",
+  "provenance": {
+    "tuned_on": "89 hand-marked images (data/interim/quality_marks.csv; marker: claude-visual-v1 x89; AI visual review pending human verification)",
+    "markers": {
+      "claude-visual-v1": 89
+    },
+    "marks_file": "data/interim/quality_marks.csv",
+    "pending_human_verification": true,
+    "marker_notes": [
+      "AI visual review of 300px thumbnails (gradable for plus assessment?); pending human verification"
+    ]
+  },
+  "inputs": {
+    "marks": "data/interim/quality_marks.csv",
+    "manifest": "data/interim/manifest.parquet",
+    "sample": "data/interim/quality_marking/sample_100.csv",
+    "path_sources": {
+      "manifest": 89
+    },
+    "unresolved_ids": [],
+    "unreadable": {}
+  },
+  "base_thresholds": {
+    "blur_min": 20.0,
+    "brightness_min": 40.0,
+    "brightness_max": 225.0,
+    "glare_max": 0.25,
+    "fov_fraction_min": 0.2
+  },
+  "selected_thresholds": {
+    "blur_min": 15.847642335127466,
+    "brightness_min": 82.70747532653564,
+    "brightness_max": 225.0,
+    "glare_max": 0.00026529830251204056,
+    "fov_fraction_min": 0.2,
+    "glare_mode": "white",
+    "brightness_mode": "v",
+    "blur_mode": "normalized",
+    "method": "rules",
+    "tuned_on": "89 hand-marked images (data/interim/quality_marks.csv; marker: claude-visual-v1 x89; AI visual review pending human verification) (train/val only; 11 test-split marks excluded)",
+    "excluded_test_split_marks": 11,
+    "markers": {
+      "claude-visual-v1": 89
+    },
+    "pending_human_verification": true,
+    "n_marked": 89,
+    "n_scored": 89,
+    "label_counts": {
+      "blurry": 17,
+      "bright": 1,
+      "dark": 6,
+      "glare": 3,
+      "good": 62
+    },
+    "threshold_status": {
+      "blurry": "tuned",
+      "dark": "tuned",
+      "bright": "default_kept",
+      "glare": "tuned",
+      "no_fundus": "default_kept"
+    },
+    "metrics_on_marked": {
+      "balanced_accuracy": 0.7084826762246117,
+      "sensitivity": 0.48148148148148145,
+      "specificity": 0.9354838709677419,
+      "accuracy": 0.797752808988764,
+      "confusion": [
+        [
+          58,
+          4
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    },
+    "objective": "balanced_accuracy",
+    "scoring": {
+      "work_size": 512,
+      "erode_frac": 0.03,
+      "glare_level": 250
+    },
+    "cnn_model": null,
+    "report": "reports/quality_tuning.json",
+    "created": "2026-10-26T11:55:52",
+    "disclaimer": "Screening support only. Not a diagnosis."
+  },
+  "score_definitions": {
+    "selected": {
+      "glare_mode": "white",
+      "brightness_mode": "v",
+      "blur_mode": "normalized"
+    },
+    "candidates": [
+      {
+        "glare_mode": "any",
+        "brightness_mode": "l",
+        "blur_mode": "raw",
+        "balanced_accuracy": 0.551373954599761
+      },
+      {
+        "glare_mode": "any",
+        "brightness_mode": "v",
+        "blur_mode": "raw",
+        "balanced_accuracy": 0.5618279569892473
+      },
+      {
+        "glare_mode": "white",
+        "brightness_mode": "l",
+        "blur_mode": "raw",
+        "balanced_accuracy": 0.6263440860215054
+      },
+      {
+        "glare_mode": "white",
+        "brightness_mode": "v",
+        "blur_mode": "raw",
+        "balanced_accuracy": 0.6182795698924731
+      },
+      {
+        "glare_mode": "any",
+        "brightness_mode": "l",
+        "blur_mode": "normalized",
+        "balanced_accuracy": 0.6254480286738351
+      },
+      {
+        "glare_mode": "any",
+        "brightness_mode": "v",
+        "blur_mode": "normalized",
+        "balanced_accuracy": 0.6520310633213859
+      },
+      {
+        "glare_mode": "white",
+        "brightness_mode": "l",
+        "blur_mode": "normalized",
+        "balanced_accuracy": 0.7004181600955794
+      },
+      {
+        "glare_mode": "white",
+        "brightness_mode": "v",
+        "blur_mode": "normalized",
+        "balanced_accuracy": 0.7084826762246117
+      }
+    ],
+    "min_mode_gain": 0.02
+  },
+  "tuning": {
+    "thresholds": {
+      "blur_min": 15.847642335127466,
+      "brightness_min": 82.70747532653564,
+      "brightness_max": 225.0,
+      "glare_max": 0.00026529830251204056,
+      "fov_fraction_min": 0.2
+    },
+    "per_reason": {
+      "blurry": {
+        "score": "blur",
+        "direction": "below",
+        "key": "blur_min",
+        "n_pos": 17,
+        "n_neg": 62,
+        "base_threshold": 20.0,
+        "status": "tuned",
+        "threshold": 15.847642335127466,
+        "metrics": {
+          "threshold": 15.847642335127466,
+          "balanced_accuracy": 0.6389943074003795,
+          "youden": 0.2779886148007591,
+          "sensitivity": 0.29411764705882354,
+          "specificity": 0.9838709677419355,
+          "n_pos": 17,
+          "n_neg": 62,
+          "n_candidates": 79
+        },
+        "metrics_at_threshold": {
+          "tp": 5,
+          "fp": 1,
+          "tn": 61,
+          "fn": 12,
+          "n": 79,
+          "n_pos": 17,
+          "n_neg": 62,
+          "sensitivity": 0.29411764705882354,
+          "specificity": 0.9838709677419355,
+          "balanced_accuracy": 0.6389943074003795,
+          "youden": 0.2779886148007591,
+          "accuracy": 0.8354430379746836,
+          "confusion": [
+            [
+              61,
+              1
+            ],
+            [
+              12,
+              5
+            ]
+          ]
+        }
+      },
+      "dark": {
+        "score": "brightness",
+        "direction": "below",
+        "key": "brightness_min",
+        "n_pos": 6,
+        "n_neg": 62,
+        "base_threshold": 40.0,
+        "status": "tuned",
+        "threshold": 82.70747532653564,
+        "metrics": {
+          "threshold": 82.70747532653564,
+          "balanced_accuracy": 0.9758064516129032,
+          "youden": 0.9516129032258065,
+          "sensitivity": 1.0,
+          "specificity": 0.9516129032258065,
+          "n_pos": 6,
+          "n_neg": 62,
+          "n_candidates": 68
+        },
+        "metrics_at_threshold": {
+          "tp": 6,
+          "fp": 3,
+          "tn": 59,
+          "fn": 0,
+          "n": 68,
+          "n_pos": 6,
+          "n_neg": 62,
+          "sensitivity": 1.0,
+          "specificity": 0.9516129032258065,
+          "balanced_accuracy": 0.9758064516129032,
+          "youden": 0.9516129032258065,
+          "accuracy": 0.9558823529411765,
+          "confusion": [
+            [
+              59,
+              3
+            ],
+            [
+              0,
+              6
+            ]
+          ]
+        }
+      },
+      "bright": {
+        "score": "brightness",
+        "direction": "above",
+        "key": "brightness_max",
+        "n_pos": 1,
+        "n_neg": 62,
+        "base_threshold": 225.0,
+        "status": "default_kept",
+        "threshold": 225.0,
+        "note": "only 1 image(s) marked 'bright' (fewer than 3)",
+        "metrics_at_threshold": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 62,
+          "fn": 1,
+          "n": 63,
+          "n_pos": 1,
+          "n_neg": 62,
+          "sensitivity": 0.0,
+          "specificity": 1.0,
+          "balanced_accuracy": 0.5,
+          "youden": 0.0,
+          "accuracy": 0.9841269841269841,
+          "confusion": [
+            [
+              62,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      "glare": {
+        "score": "glare",
+        "direction": "above",
+        "key": "glare_max",
+        "n_pos": 3,
+        "n_neg": 62,
+        "base_threshold": 0.25,
+        "status": "tuned",
+        "threshold": 0.00026529830251204056,
+        "metrics": {
+          "threshold": 0.00026529830251204056,
+          "balanced_accuracy": 0.6666666666666666,
+          "youden": 0.33333333333333326,
+          "sensitivity": 0.3333333333333333,
+          "specificity": 1.0,
+          "n_pos": 3,
+          "n_neg": 62,
+          "n_candidates": 4
+        },
+        "metrics_at_threshold": {
+          "tp": 1,
+          "fp": 0,
+          "tn": 62,
+          "fn": 2,
+          "n": 65,
+          "n_pos": 3,
+          "n_neg": 62,
+          "sensitivity": 0.3333333333333333,
+          "specificity": 1.0,
+          "balanced_accuracy": 0.6666666666666666,
+          "youden": 0.33333333333333326,
+          "accuracy": 0.9692307692307692,
+          "confusion": [
+            [
+              62,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        }
+      },
+      "no_fundus": {
+        "score": "fov_fraction",
+        "direction": "below",
+        "key": "fov_fraction_min",
+        "n_pos": 0,
+        "n_neg": 62,
+        "base_threshold": 0.2,
+        "status": "default_kept",
+        "threshold": 0.2,
+        "note": "only 0 image(s) marked 'no_fundus' (fewer than 3)"
+      }
+    },
+    "overall": {
+      "tp": 13,
+      "fp": 4,
+      "tn": 58,
+      "fn": 14,
+      "n": 89,
+      "n_pos": 27,
+      "n_neg": 62,
+      "sensitivity": 0.48148148148148145,
+      "specificity": 0.9354838709677419,
+      "balanced_accuracy": 0.7084826762246117,
+      "youden": 0.4169653524492234,
+      "accuracy": 0.797752808988764,
+      "confusion": [
+        [
+          58,
+          4
+        ],
+        [
+          14,
+          13
+        ]
+      ]
+    },
+    "overall_base": {
+      "tp": 6,
+      "fp": 7,
+      "tn": 55,
+      "fn": 21,
+      "n": 89,
+      "n_pos": 27,
+      "n_neg": 62,
+      "sensitivity": 0.2222222222222222,
+      "specificity": 0.8870967741935484,
+      "balanced_accuracy": 0.5546594982078853,
+      "youden": 0.10931899641577059,
+      "accuracy": 0.6853932584269663,
+      "confusion": [
+        [
+          55,
+          7
+        ],
+        [
+          21,
+          6
+        ]
+      ]
+    },
+    "confusion": {
+      "labels": [
+        "good",
+        "blurry",
+        "dark",
+        "bright",
+        "glare",
+        "no_fundus"
+      ],
+      "predicted": [
+        "pass",
+        "no_fundus",
+        "dark",
+        "bright",
+        "blurry",
+        "glare"
+      ],
+      "matrix": [
+        [
+          58,
+          0,
+          3,
+          0,
+          1,
+          0
+        ],
+        [
+          12,
+          0,
+          0,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "confusion_base": {
+      "labels": [
+        "good",
+        "blurry",
+        "dark",
+        "bright",
+        "glare",
+        "no_fundus"
+      ],
+      "predicted": [
+        "pass",
+        "no_fundus",
+        "dark",
+        "bright",
+        "blurry",
+        "glare"
+      ],
+      "matrix": [
+        [
+          55,
+          0,
+          0,
+          0,
+          7,
+          0
+        ],
+        [
+          11,
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "per_image": [
+      {
+        "image_id": "hvdropdb/vessel_seg/Neo_Vessels_images/41",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/12",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/164_F_GA30_BW1490_PA32_DG0_PF0_D3_S01_1",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/cls/RetCam_Normal/20",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/25",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/Stage_2_ROP_98",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/144_M_GA31_BW2070_PA32_DG0_PF0_D3_S01_7",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient36/80885b88-76ec-44aa-a21d-5631e2e49a54.17",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/48",
+        "label": "good",
+        "ok": false,
+        "codes": [
+          "blurry"
+        ]
+      },
+      {
+        "image_id": "czech/124_M_GA27_BW1160_PA34_DG0_PF0_D2_S02_4",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/27",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/146_M_GA23_BW590_PA34_DG3_PF0_D3_S01_7",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/41",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/006_F_GA40_BW3200_PA53_DG11_PF0_D1_S03_2",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient12/02520bf4-a006-4bad-9d67-5f33a9f3a3ac.21",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/1",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/119_M_GA30_BW1130_PA32_DG0_PF0_D2_S01_9",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient51/8eac3b44-5fe7-425a-affc-98663f49eb4a.16",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/083_F_GA39_BW3440_PA45_DG11_PF0_D2_S03_8",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/146_M_GA23_BW590_PA36_DG4_PF0_D3_S03_1",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient65/e5af82c6-d3e3-42a3-a12f-b3ac806f3b15.4",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/144_M_GA31_BW2070_PA34_DG0_PF0_D3_S02_4",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/laser_scars_17",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/12",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_30",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/010_M_GA39_BW3550_PA53_DG11_PF0_D1_S04_4",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/146_M_GA23_BW590_PA36_DG4_PF0_D3_S03_17",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/084_M_GA27_BW990_PA34_DG2_PF0_D2_S03_12",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/Stage_3_ROP_71",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/30",
+        "label": "blurry",
+        "ok": false,
+        "codes": [
+          "blurry"
+        ]
+      },
+      {
+        "image_id": "szeh/laser_scars_285",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/Normal_203",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/vessel_seg/Neo_Vessels_images/20",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/Stage_3_ROP_26",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/081_M_GA39_BW2700_PA41_DG0_PF0_D1_S01_1",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient61/2487e172-7d58-49f9-9356-4ddb83e2690a.6",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/162_F_GA26_BW850_PA36_DG3_PF0_D3_S01_17",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/cls/Neo_Normal/25",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/023_M_GA39_BW3570_PA39_DG11_PF0_D1_S01_6",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/Stage_2_ROP_72",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/13",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/155_M_GA32_BW1750_PA36_DG0_PF0_D3_S01_6",
+        "label": "dark",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "czech/101_F_GA32_BW1280_PA36_DG0_PF0_D2_S02_15",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/107_F_GA40_BW3290_PA46_DG0_PF0_D2_S02_6",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/118_F_GA32_BW2320_PA36_DG0_PF0_D2_S02_1",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/103_M_GA27_BW1050_PA41_DG0_PF0_D2_S05_17",
+        "label": "dark",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/2",
+        "label": "blurry",
+        "ok": false,
+        "codes": [
+          "blurry"
+        ]
+      },
+      {
+        "image_id": "farfum/patient12/02520bf4-a006-4bad-9d67-5f33a9f3a3ac.22",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/cls/RetCam_Normal/34",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/cls/RetCam_Normal/16",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/137_F_GA27_BW1100_PA41_DG0_PF0_D2_S04_16",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient10/92fde462-1c42-4cd2-b309-5355b8dc22e1.36",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/cls/RetCam_Normal/26",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/128_M_GA41_BW3900_PA43_DG0_PF0_D2_S01_9",
+        "label": "bright",
+        "ok": false,
+        "codes": [
+          "glare"
+        ]
+      },
+      {
+        "image_id": "hvdropdb/cls/Neo_Normal/19",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/cls/Neo_ROP/17",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/125_M_GA31_BW1580_PA34_DG0_PF0_D2_S02_1",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/055_M_GA38_BW3245_PA45_DG13_PF0_D1_S06_4",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/138_F_GA26_BW680_PA43_DG9_PF0_D2_S08_5",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/120_M_GA31_BW1670_PA33_DG0_PF0_D2_S01_13",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/069_M_GA30_BW1100_PA32_DG1_PF0_D1_S01_2",
+        "label": "blurry",
+        "ok": false,
+        "codes": [
+          "blurry"
+        ]
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/41",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/117_M_GA30_BW1200_PA40_DG0_PF0_D2_S04_8",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/25",
+        "label": "blurry",
+        "ok": false,
+        "codes": [
+          "blurry"
+        ]
+      },
+      {
+        "image_id": "czech/029_F_GA39_BW3600_PA40_DG0_PF0_D1_S01_5",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/006_F_GA40_BW3200_PA44_DG11_PF0_D1_S02_8",
+        "label": "dark",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "czech/175_F_GA38_BW3050_PA50_DG0_PF0_D3_S01_1",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/179_F_GA26_BW720_PA37_DG3_PF0_D3_S02_17",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "szeh/laser_scars_9",
+        "label": "glare",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_17",
+        "label": "dark",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "szeh/Stage_2_ROP_95",
+        "label": "dark",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/24",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient46/b142b1f0-3dd9-40f1-91f4-0d39d6ef13a4.23",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_44",
+        "label": "dark",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "farfum/patient46/b142b1f0-3dd9-40f1-91f4-0d39d6ef13a4.30",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/087_F_GA39_BW2920_PA57_DG0_PF0_D2_S02_3",
+        "label": "good",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/15",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "farfum/patient57/d8c56f37-c6df-4e0b-936c-07f4d8444319.38",
+        "label": "glare",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/183_F_GA32_BW1150_PA42_DG0_PF0_D3_S01_12",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/152_M_GA41_BW4060_PA88_DG0_PF0_D3_S01_6",
+        "label": "glare",
+        "ok": false,
+        "codes": [
+          "dark",
+          "glare"
+        ]
+      },
+      {
+        "image_id": "farfum/patient01/64c1fe8d-6ec1-444b-8924-94f714b8241a.37",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/098_M_GA27_BW900_PA41_DG0_PF0_D2_S05_20",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/061_M_GA26_BW880_PA42_DG0_PF0_D1_S03_1",
+        "label": "blurry",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/23",
+        "label": "blurry",
+        "ok": false,
+        "codes": [
+          "blurry"
+        ]
+      },
+      {
+        "image_id": "szeh/Stage_3_ROP_58",
+        "label": "good",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "czech/083_F_GA39_BW3440_PA45_DG11_PF0_D2_S03_11",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/151_F_GA24_BW490_PA46_DG0_PF0_D3_S01_3",
+        "label": "good",
+        "ok": false,
+        "codes": [
+          "dark"
+        ]
+      },
+      {
+        "image_id": "szeh/Normal_42",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      },
+      {
+        "image_id": "czech/171_M_GA31_BW1750_PA41_DG0_PF0_D3_S02_3",
+        "label": "good",
+        "ok": true,
+        "codes": []
+      }
+    ],
+    "n_marked": 89,
+    "n_scored": 89,
+    "missing_scores": [],
+    "label_counts": {
+      "blurry": 17,
+      "bright": 1,
+      "dark": 6,
+      "glare": 3,
+      "good": 62
+    },
+    "objective": "balanced_accuracy",
+    "min_positives": 3,
+    "min_specificity": 0.9
+  },
+  "improvement": {
+    "balanced_accuracy_base": 0.5546594982078853,
+    "balanced_accuracy_tuned": 0.7084826762246117
+  },
+  "method": "rules",
+  "cnn": {
+    "evaluated": false,
+    "reason": "not requested (run with --cnn)"
+  },
+  "scores": [
+    {
+      "image_id": "czech/006_F_GA40_BW3200_PA44_DG11_PF0_D1_S02_8",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/006_F_GA40_BW3200_PA44_DG11_PF0_D1_S02_8.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 12.972154797793609,
+      "brightness_l": 32.587774610433435,
+      "brightness_v": 54.574312277768264,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8060221354166667,
+      "blur_raw": 12.972154797793609,
+      "blur_normalized": 290.643095365672
+    },
+    {
+      "image_id": "czech/006_F_GA40_BW3200_PA53_DG11_PF0_D1_S03_2",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/006_F_GA40_BW3200_PA53_DG11_PF0_D1_S03_2.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 41.24992483581389,
+      "brightness_l": 85.4461873902247,
+      "brightness_v": 112.17478705656285,
+      "glare_any": 1.1011942451588748e-05,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8829329427083333,
+      "blur_raw": 41.24992483581389,
+      "blur_normalized": 96.07822693918462
+    },
+    {
+      "image_id": "czech/010_M_GA39_BW3550_PA53_DG11_PF0_D1_S04_4",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/010_M_GA39_BW3550_PA53_DG11_PF0_D1_S04_4.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 45.44325313040117,
+      "brightness_l": 101.38337364399169,
+      "brightness_v": 125.32470923986402,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8809993489583333,
+      "blur_raw": 45.44325313040117,
+      "blur_normalized": 62.32494190126535
+    },
+    {
+      "image_id": "czech/023_M_GA39_BW3570_PA39_DG11_PF0_D1_S01_6",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/023_M_GA39_BW3570_PA39_DG11_PF0_D1_S01_6.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 28.78312516040055,
+      "brightness_l": 71.00255405345898,
+      "brightness_v": 97.5478224492492,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8869563802083333,
+      "blur_raw": 28.78312516040055,
+      "blur_normalized": 91.83581208453951
+    },
+    {
+      "image_id": "czech/029_F_GA39_BW3600_PA40_DG0_PF0_D1_S01_5",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/029_F_GA39_BW3600_PA40_DG0_PF0_D1_S01_5.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 16.67725919837069,
+      "brightness_l": 86.89678771879228,
+      "brightness_v": 111.51647181489452,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8890364583333333,
+      "blur_raw": 16.67725919837069,
+      "blur_normalized": 31.252422536712835
+    },
+    {
+      "image_id": "czech/055_M_GA38_BW3245_PA45_DG13_PF0_D1_S06_4",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/055_M_GA38_BW3245_PA45_DG13_PF0_D1_S06_4.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 34.522772832545726,
+      "brightness_l": 118.30172147599197,
+      "brightness_v": 152.5761871677805,
+      "glare_any": 0.0003032709146650786,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8853125,
+      "blur_raw": 34.522772832545726,
+      "blur_normalized": 36.157737976258026
+    },
+    {
+      "image_id": "czech/061_M_GA26_BW880_PA42_DG0_PF0_D1_S03_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/061_M_GA26_BW880_PA42_DG0_PF0_D1_S03_1.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 21.903746420496404,
+      "brightness_l": 97.20349529181867,
+      "brightness_v": 107.13890380474194,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8907161458333334,
+      "blur_raw": 21.903746420496404,
+      "blur_normalized": 29.038150801472042
+    },
+    {
+      "image_id": "czech/069_M_GA30_BW1100_PA32_DG1_PF0_D1_S01_2",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/069_M_GA30_BW1100_PA32_DG1_PF0_D1_S01_2.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 16.02815463614527,
+      "brightness_l": 144.66858967641593,
+      "brightness_v": 187.07143448070462,
+      "glare_any": 5.515324328647146e-06,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.894111328125,
+      "blur_raw": 16.02815463614527,
+      "blur_normalized": 10.449530777538557
+    },
+    {
+      "image_id": "czech/081_M_GA39_BW2700_PA41_DG0_PF0_D1_S01_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/081_M_GA39_BW2700_PA41_DG0_PF0_D1_S01_1.jpg",
+      "height": 480,
+      "width": 640,
+      "blur": 23.62368648277061,
+      "brightness_l": 100.85294913195882,
+      "brightness_v": 143.690281802876,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8880110677083334,
+      "blur_raw": 23.62368648277061,
+      "blur_normalized": 43.20008289163656
+    },
+    {
+      "image_id": "czech/083_F_GA39_BW3440_PA45_DG11_PF0_D2_S03_11",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/083_F_GA39_BW3440_PA45_DG11_PF0_D2_S03_11.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 72.66761259762865,
+      "brightness_l": 159.60573051085245,
+      "brightness_v": 217.10820361317136,
+      "glare_any": 0.5864197235296652,
+      "glare_white": 9.576388456621355e-06,
+      "fov_found": true,
+      "fov_fraction": 0.7967000520291363,
+      "blur_raw": 72.66761259762865,
+      "blur_normalized": 41.86751886654628
+    },
+    {
+      "image_id": "czech/083_F_GA39_BW3440_PA45_DG11_PF0_D2_S03_8",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/083_F_GA39_BW3440_PA45_DG11_PF0_D2_S03_8.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 101.55564534456019,
+      "brightness_l": 148.8516718227705,
+      "brightness_v": 212.6583753962857,
+      "glare_any": 0.5663078146101315,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7965472164412071,
+      "blur_raw": 101.55564534456019,
+      "blur_normalized": 75.27089696036208
+    },
+    {
+      "image_id": "czech/084_M_GA27_BW990_PA34_DG2_PF0_D2_S03_12",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/084_M_GA27_BW990_PA34_DG2_PF0_D2_S03_12.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 64.43906108613207,
+      "brightness_l": 170.23751131200055,
+      "brightness_v": 224.18478901024184,
+      "glare_any": 0.6373504302151315,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7966994016649324,
+      "blur_raw": 64.43906108613207,
+      "blur_normalized": 29.76917678106259
+    },
+    {
+      "image_id": "czech/087_F_GA39_BW2920_PA57_DG0_PF0_D2_S02_3",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/087_F_GA39_BW2920_PA57_DG0_PF0_D2_S02_3.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 35.66104101476999,
+      "brightness_l": 65.95732494159523,
+      "brightness_v": 73.52641526631136,
+      "glare_any": 0.010774300941671984,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.795212669094693,
+      "blur_raw": 35.66104101476999,
+      "blur_normalized": 91.45767398154636
+    },
+    {
+      "image_id": "czech/098_M_GA27_BW900_PA41_DG0_PF0_D2_S05_20",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/098_M_GA27_BW900_PA41_DG0_PF0_D2_S05_20.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 18.56896044974913,
+      "brightness_l": 94.604396342458,
+      "brightness_v": 121.63475432486112,
+      "glare_any": 0.06836782667933182,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7951632414151925,
+      "blur_raw": 18.56896044974913,
+      "blur_normalized": 27.774327904898858
+    },
+    {
+      "image_id": "czech/101_F_GA32_BW1280_PA36_DG0_PF0_D2_S02_15",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/101_F_GA32_BW1280_PA36_DG0_PF0_D2_S02_15.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 16.42196623524385,
+      "brightness_l": 97.19173721703947,
+      "brightness_v": 135.60329916873604,
+      "glare_any": 0.08710534137431807,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7957349115504683,
+      "blur_raw": 16.42196623524385,
+      "blur_normalized": 26.540459144179895
+    },
+    {
+      "image_id": "czech/103_M_GA27_BW1050_PA41_DG0_PF0_D2_S05_17",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/103_M_GA27_BW1050_PA41_DG0_PF0_D2_S05_17.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 17.988385233760088,
+      "brightness_l": 52.35390433046683,
+      "brightness_v": 71.53667268120392,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.794929760665973,
+      "blur_raw": 17.988385233760088,
+      "blur_normalized": 93.51187167659404
+    },
+    {
+      "image_id": "czech/107_F_GA40_BW3290_PA46_DG0_PF0_D2_S02_6",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/107_F_GA40_BW3290_PA46_DG0_PF0_D2_S02_6.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 9.796787198985395,
+      "brightness_l": 56.519067156121785,
+      "brightness_v": 87.10431632236858,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.794970733610822,
+      "blur_raw": 9.796787198985395,
+      "blur_normalized": 61.28828270777187
+    },
+    {
+      "image_id": "czech/117_M_GA30_BW1200_PA40_DG0_PF0_D2_S04_8",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/117_M_GA30_BW1200_PA40_DG0_PF0_D2_S04_8.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 80.4893188102064,
+      "brightness_l": 151.93771096162592,
+      "brightness_v": 217.33397170421085,
+      "glare_any": 0.6164556052952864,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7967351716961498,
+      "blur_raw": 80.4893188102064,
+      "blur_normalized": 56.7215059837614
+    },
+    {
+      "image_id": "czech/118_F_GA32_BW2320_PA36_DG0_PF0_D2_S02_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/118_F_GA32_BW2320_PA36_DG0_PF0_D2_S02_1.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 16.645985697460183,
+      "brightness_l": 74.02056689635991,
+      "brightness_v": 110.43295498683699,
+      "glare_any": 0.00045555028076283094,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7955072840790843,
+      "blur_raw": 16.645985697460183,
+      "blur_normalized": 58.5412366619627
+    },
+    {
+      "image_id": "czech/119_M_GA30_BW1130_PA32_DG0_PF0_D2_S01_9",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/119_M_GA30_BW1130_PA32_DG0_PF0_D2_S01_9.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 35.93056438597872,
+      "brightness_l": 107.72674895146794,
+      "brightness_v": 134.7425907729179,
+      "glare_any": 0.001121629718394248,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7958220603537981,
+      "blur_raw": 35.93056438597872,
+      "blur_normalized": 41.73280744086256
+    },
+    {
+      "image_id": "czech/120_M_GA31_BW1670_PA33_DG0_PF0_D2_S01_13",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/120_M_GA31_BW1670_PA33_DG0_PF0_D2_S01_13.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 58.17585239160348,
+      "brightness_l": 131.92489508881522,
+      "brightness_v": 178.0988416655489,
+      "glare_any": 0.2180332266656447,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7963000780437045,
+      "blur_raw": 58.17585239160348,
+      "blur_normalized": 48.870475666351325
+    },
+    {
+      "image_id": "czech/124_M_GA27_BW1160_PA34_DG0_PF0_D2_S02_4",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/124_M_GA27_BW1160_PA34_DG0_PF0_D2_S02_4.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 102.78089515264854,
+      "brightness_l": 187.58975378615472,
+      "brightness_v": 219.54826778330883,
+      "glare_any": 0.6185290411602091,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7962096774193549,
+      "blur_raw": 102.78089515264854,
+      "blur_normalized": 32.181560475217594
+    },
+    {
+      "image_id": "czech/125_M_GA31_BW1580_PA34_DG0_PF0_D2_S02_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/125_M_GA31_BW1580_PA34_DG0_PF0_D2_S02_1.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 21.754268664098905,
+      "brightness_l": 96.20091387692868,
+      "brightness_v": 138.49220375715615,
+      "glare_any": 0.21100679893748622,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7956015868886577,
+      "blur_raw": 21.754268664098905,
+      "blur_normalized": 37.97153529750464
+    },
+    {
+      "image_id": "czech/128_M_GA41_BW3900_PA43_DG0_PF0_D2_S01_9",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/128_M_GA41_BW3900_PA43_DG0_PF0_D2_S01_9.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 114.83428321385804,
+      "brightness_l": 173.39465493133105,
+      "brightness_v": 216.59084509740075,
+      "glare_any": 0.6100762349876453,
+      "glare_white": 0.006637041009826269,
+      "fov_found": true,
+      "fov_fraction": 0.7966037981269511,
+      "blur_raw": 114.83428321385804,
+      "blur_normalized": 47.447714550702706
+    },
+    {
+      "image_id": "czech/137_F_GA27_BW1100_PA41_DG0_PF0_D2_S04_16",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/137_F_GA27_BW1100_PA41_DG0_PF0_D2_S04_16.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 103.40499105055711,
+      "brightness_l": 131.16622946888862,
+      "brightness_v": 164.488046996763,
+      "glare_any": 0.2798609279462894,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7954552549427679,
+      "blur_raw": 103.40499105055711,
+      "blur_normalized": 74.76886017969207
+    },
+    {
+      "image_id": "czech/138_F_GA26_BW680_PA43_DG9_PF0_D2_S08_5",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/138_F_GA26_BW680_PA43_DG9_PF0_D2_S08_5.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 32.73505420974421,
+      "brightness_l": 137.34293772865706,
+      "brightness_v": 211.3742936770931,
+      "glare_any": 0.5351389660390369,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7966103017689906,
+      "blur_raw": 32.73505420974421,
+      "blur_normalized": 36.1023488610376
+    },
+    {
+      "image_id": "czech/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_17",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_17.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 8.6443621719504,
+      "brightness_l": 45.45644263082093,
+      "brightness_v": 63.03345655304849,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7946221383975026,
+      "blur_raw": 8.6443621719504,
+      "blur_normalized": 58.40380749651864
+    },
+    {
+      "image_id": "czech/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_30",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_30.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 14.104403677359075,
+      "brightness_l": 63.997782811510184,
+      "brightness_v": 83.98245925556216,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7948705775234131,
+      "blur_raw": 14.104403677359075,
+      "blur_normalized": 48.682735468004125
+    },
+    {
+      "image_id": "czech/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_44",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/139_F_GA24_BW550_PA35_DG3_PF2_D2_S05_44.jpg",
+      "height": 1240,
+      "width": 1240,
+      "blur": 9.73621172192739,
+      "brightness_l": 60.09353574221655,
+      "brightness_v": 73.11445953661544,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.795071540062435,
+      "blur_raw": 9.73621172192739,
+      "blur_normalized": 33.26302136403905
+    },
+    {
+      "image_id": "czech/144_M_GA31_BW2070_PA32_DG0_PF0_D3_S01_7",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/144_M_GA31_BW2070_PA32_DG0_PF0_D3_S01_7.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 35.9756216340476,
+      "brightness_l": 96.33347019977613,
+      "brightness_v": 125.99763416577458,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6447987397119341,
+      "blur_raw": 35.9756216340476,
+      "blur_normalized": 61.83842569574816
+    },
+    {
+      "image_id": "czech/144_M_GA31_BW2070_PA34_DG0_PF0_D3_S02_4",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/144_M_GA31_BW2070_PA34_DG0_PF0_D3_S02_4.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 92.4325541128556,
+      "brightness_l": 130.86200138855378,
+      "brightness_v": 176.63175258138057,
+      "glare_any": 0.05199198381005372,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6468454218106996,
+      "blur_raw": 92.4325541128556,
+      "blur_normalized": 85.01541064262754
+    },
+    {
+      "image_id": "czech/146_M_GA23_BW590_PA34_DG3_PF0_D3_S01_7",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/146_M_GA23_BW590_PA34_DG3_PF0_D3_S01_7.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 40.679900755768884,
+      "brightness_l": 71.59600117901356,
+      "brightness_v": 82.71202102574179,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6483667695473251,
+      "blur_raw": 40.679900755768884,
+      "blur_normalized": 103.10612154675403
+    },
+    {
+      "image_id": "czech/146_M_GA23_BW590_PA36_DG4_PF0_D3_S03_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/146_M_GA23_BW590_PA36_DG4_PF0_D3_S03_1.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 31.43958317070131,
+      "brightness_l": 89.26121525754823,
+      "brightness_v": 103.78749394133746,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6461670524691357,
+      "blur_raw": 31.43958317070131,
+      "blur_normalized": 52.55281065590785
+    },
+    {
+      "image_id": "czech/146_M_GA23_BW590_PA36_DG4_PF0_D3_S03_17",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/146_M_GA23_BW590_PA36_DG4_PF0_D3_S03_17.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 41.68691987108969,
+      "brightness_l": 88.20817911030812,
+      "brightness_v": 105.23590507348992,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6448321759259259,
+      "blur_raw": 41.68691987108969,
+      "blur_normalized": 73.9908624544659
+    },
+    {
+      "image_id": "czech/151_F_GA24_BW490_PA46_DG0_PF0_D3_S01_3",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/151_F_GA24_BW490_PA46_DG0_PF0_D3_S01_3.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 44.22735339398832,
+      "brightness_l": 65.4979447485628,
+      "brightness_v": 72.42290599799871,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6469836676954732,
+      "blur_raw": 44.22735339398832,
+      "blur_normalized": 125.96935001885636
+    },
+    {
+      "image_id": "czech/152_M_GA41_BW4060_PA88_DG0_PF0_D3_S01_6",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/152_M_GA41_BW4060_PA88_DG0_PF0_D3_S01_6.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 55.00446217491877,
+      "brightness_l": 70.73740581085,
+      "brightness_v": 81.71542957133799,
+      "glare_any": 0.006429192861039976,
+      "glare_white": 0.0005210202165674598,
+      "fov_found": true,
+      "fov_fraction": 0.645545267489712,
+      "blur_raw": 55.00446217491877,
+      "blur_normalized": 161.967980890069
+    },
+    {
+      "image_id": "czech/155_M_GA32_BW1750_PA36_DG0_PF0_D3_S01_6",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/155_M_GA32_BW1750_PA36_DG0_PF0_D3_S01_6.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 26.202273593834114,
+      "brightness_l": 57.275172740920404,
+      "brightness_v": 82.7029296273295,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6469836676954732,
+      "blur_raw": 26.202273593834114,
+      "blur_normalized": 153.03248001256063
+    },
+    {
+      "image_id": "czech/162_F_GA26_BW850_PA36_DG3_PF0_D3_S01_17",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/162_F_GA26_BW850_PA36_DG3_PF0_D3_S01_17.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 34.273574616297466,
+      "brightness_l": 90.0236109686213,
+      "brightness_v": 105.16842784071756,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6445126028806585,
+      "blur_raw": 34.273574616297466,
+      "blur_normalized": 58.0785261178872
+    },
+    {
+      "image_id": "czech/164_F_GA30_BW1490_PA32_DG0_PF0_D3_S01_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/164_F_GA30_BW1490_PA32_DG0_PF0_D3_S01_1.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 34.292752220495515,
+      "brightness_l": 108.99155555990949,
+      "brightness_v": 134.20200041144605,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6459014917695474,
+      "blur_raw": 34.292752220495515,
+      "blur_normalized": 41.50256622846263
+    },
+    {
+      "image_id": "czech/171_M_GA31_BW1750_PA41_DG0_PF0_D3_S02_3",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/171_M_GA31_BW1750_PA41_DG0_PF0_D3_S02_3.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 57.25354984282494,
+      "brightness_l": 108.31697784428485,
+      "brightness_v": 136.72143163034758,
+      "glare_any": 0.004489227331124817,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6469862397119341,
+      "blur_raw": 57.25354984282494,
+      "blur_normalized": 71.22994410074145
+    },
+    {
+      "image_id": "czech/175_F_GA38_BW3050_PA50_DG0_PF0_D3_S01_1",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/175_F_GA38_BW3050_PA50_DG0_PF0_D3_S01_1.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 38.78407666388758,
+      "brightness_l": 80.31767165438957,
+      "brightness_v": 99.46056525345125,
+      "glare_any": 0.00033371448762557234,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.646602366255144,
+      "blur_raw": 38.78407666388758,
+      "blur_normalized": 94.56495353092922
+    },
+    {
+      "image_id": "czech/179_F_GA26_BW720_PA37_DG3_PF0_D3_S02_17",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/179_F_GA26_BW720_PA37_DG3_PF0_D3_S02_17.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 52.358902204397864,
+      "brightness_l": 126.21751290667032,
+      "brightness_v": 152.90166929534968,
+      "glare_any": 0.006984786292969171,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6458693415637861,
+      "blur_raw": 52.358902204397864,
+      "blur_normalized": 45.01196018069305
+    },
+    {
+      "image_id": "czech/183_F_GA32_BW1150_PA42_DG0_PF0_D3_S01_12",
+      "path": "data/raw/czech/extracted/images_stack_without_captions/images_stack_without_captions/183_F_GA32_BW1150_PA42_DG0_PF0_D3_S01_12.jpg",
+      "height": 1080,
+      "width": 1440,
+      "blur": 40.99973208108128,
+      "brightness_l": 86.81099730352695,
+      "brightness_v": 107.42045404495427,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.6464557613168724,
+      "blur_raw": 40.99973208108128,
+      "blur_normalized": 82.9788139187687
+    },
+    {
+      "image_id": "farfum/patient01/64c1fe8d-6ec1-444b-8924-94f714b8241a.37",
+      "path": "data/raw/farfum/extracted/patient01/64c1fe8d-6ec1-444b-8924-94f714b8241a.37.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 159.53137797181498,
+      "brightness_l": 150.78501062905914,
+      "brightness_v": 179.18239891738105,
+      "glare_any": 0.24909826152280587,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.801671875,
+      "blur_raw": 159.53137797181498,
+      "blur_normalized": 86.51979353256732
+    },
+    {
+      "image_id": "farfum/patient10/92fde462-1c42-4cd2-b309-5355b8dc22e1.36",
+      "path": "data/raw/farfum/extracted/patient10/92fde462-1c42-4cd2-b309-5355b8dc22e1.36.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 71.3958423035702,
+      "brightness_l": 97.24904794479966,
+      "brightness_v": 116.43019428928473,
+      "glare_any": 0.0028117273809459683,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8163671875,
+      "blur_raw": 71.3958423035702,
+      "blur_normalized": 93.29947039847679
+    },
+    {
+      "image_id": "farfum/patient12/02520bf4-a006-4bad-9d67-5f33a9f3a3ac.21",
+      "path": "data/raw/farfum/extracted/patient12/02520bf4-a006-4bad-9d67-5f33a9f3a3ac.21.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 97.41621999727992,
+      "brightness_l": 108.74042234202048,
+      "brightness_v": 145.05413250821397,
+      "glare_any": 0.06055482896849448,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7957192708333334,
+      "blur_raw": 97.41621999727992,
+      "blur_normalized": 130.47737265374465
+    },
+    {
+      "image_id": "farfum/patient12/02520bf4-a006-4bad-9d67-5f33a9f3a3ac.22",
+      "path": "data/raw/farfum/extracted/patient12/02520bf4-a006-4bad-9d67-5f33a9f3a3ac.22.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 89.77821954745637,
+      "brightness_l": 112.78549271869197,
+      "brightness_v": 144.17987517757666,
+      "glare_any": 0.040995599823354455,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7950869791666667,
+      "blur_raw": 89.77821954745637,
+      "blur_normalized": 102.28489363755301
+    },
+    {
+      "image_id": "farfum/patient36/80885b88-76ec-44aa-a21d-5631e2e49a54.17",
+      "path": "data/raw/farfum/extracted/patient36/80885b88-76ec-44aa-a21d-5631e2e49a54.17.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 64.26248225005128,
+      "brightness_l": 81.86339451411163,
+      "brightness_v": 92.48005277780757,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8035291666666666,
+      "blur_raw": 64.26248225005128,
+      "blur_normalized": 121.6828845917674
+    },
+    {
+      "image_id": "farfum/patient46/b142b1f0-3dd9-40f1-91f4-0d39d6ef13a4.23",
+      "path": "data/raw/farfum/extracted/patient46/b142b1f0-3dd9-40f1-91f4-0d39d6ef13a4.23.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 98.03239929178923,
+      "brightness_l": 110.1119048879945,
+      "brightness_v": 122.19039347561298,
+      "glare_any": 0.08189906264894349,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.79889375,
+      "blur_raw": 98.03239929178923,
+      "blur_normalized": 93.06560242077823
+    },
+    {
+      "image_id": "farfum/patient46/b142b1f0-3dd9-40f1-91f4-0d39d6ef13a4.30",
+      "path": "data/raw/farfum/extracted/patient46/b142b1f0-3dd9-40f1-91f4-0d39d6ef13a4.30.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 142.77797631167948,
+      "brightness_l": 121.59437642157175,
+      "brightness_v": 136.46917182152498,
+      "glare_any": 0.10270922347639394,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7961171875,
+      "blur_raw": 142.77797631167948,
+      "blur_normalized": 114.59412997195852
+    },
+    {
+      "image_id": "farfum/patient51/8eac3b44-5fe7-425a-affc-98663f49eb4a.16",
+      "path": "data/raw/farfum/extracted/patient51/8eac3b44-5fe7-425a-affc-98663f49eb4a.16.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 98.98415244889068,
+      "brightness_l": 103.95924646414105,
+      "brightness_v": 121.42980182155955,
+      "glare_any": 0.11301440959006925,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.798865625,
+      "blur_raw": 98.98415244889068,
+      "blur_normalized": 112.83475836614679
+    },
+    {
+      "image_id": "farfum/patient57/d8c56f37-c6df-4e0b-936c-07f4d8444319.38",
+      "path": "data/raw/farfum/extracted/patient57/d8c56f37-c6df-4e0b-936c-07f4d8444319.38.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 126.38977206177604,
+      "brightness_l": 172.23960638422972,
+      "brightness_v": 201.53017328928942,
+      "glare_any": 0.1254075665736613,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8027041666666667,
+      "blur_raw": 126.38977206177604,
+      "blur_normalized": 48.78956520257599
+    },
+    {
+      "image_id": "farfum/patient61/2487e172-7d58-49f9-9356-4ddb83e2690a.6",
+      "path": "data/raw/farfum/extracted/patient61/2487e172-7d58-49f9-9356-4ddb83e2690a.6.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 60.03214764476219,
+      "brightness_l": 66.86099931232641,
+      "brightness_v": 82.79956180799513,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7977541666666667,
+      "blur_raw": 60.03214764476219,
+      "blur_normalized": 177.93458450068263
+    },
+    {
+      "image_id": "farfum/patient65/e5af82c6-d3e3-42a3-a12f-b3ac806f3b15.4",
+      "path": "data/raw/farfum/extracted/patient65/e5af82c6-d3e3-42a3-a12f-b3ac806f3b15.4.jpg",
+      "height": 1200,
+      "width": 1600,
+      "blur": 99.8007587757928,
+      "brightness_l": 123.22751404704425,
+      "brightness_v": 147.27571730724037,
+      "glare_any": 0.09266242228726472,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8068239583333333,
+      "blur_raw": 99.8007587757928,
+      "blur_normalized": 85.88965570494338
+    },
+    {
+      "image_id": "hvdropdb/cls/Neo_Normal/19",
+      "path": "data/raw/hvdropdb/extracted/Neo_Normal/19.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 45.73092418140241,
+      "brightness_l": 183.544995650054,
+      "brightness_v": 221.34572510253443,
+      "glare_any": 0.022141703075555217,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7981091407151095,
+      "blur_raw": 45.73092418140241,
+      "blur_normalized": 15.913959666453412
+    },
+    {
+      "image_id": "hvdropdb/cls/Neo_Normal/25",
+      "path": "data/raw/hvdropdb/extracted/Neo_Normal/25.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 31.546312260744262,
+      "brightness_l": 124.87459874656068,
+      "brightness_v": 130.1083861968817,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7986598904267589,
+      "blur_raw": 31.546312260744262,
+      "blur_normalized": 23.31778995798066
+    },
+    {
+      "image_id": "hvdropdb/cls/Neo_ROP/17",
+      "path": "data/raw/hvdropdb/extracted/Neo_ROP/17.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 88.82496168713159,
+      "brightness_l": 168.70473962278624,
+      "brightness_v": 191.88103000258891,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7957619665513264,
+      "blur_raw": 88.82496168713159,
+      "blur_normalized": 36.019451575665634
+    },
+    {
+      "image_id": "hvdropdb/cls/RetCam_Normal/16",
+      "path": "data/raw/hvdropdb/extracted/RetCam_Normal/16.png",
+      "height": 480,
+      "width": 640,
+      "blur": 41.99108182739089,
+      "brightness_l": 132.4139484954545,
+      "brightness_v": 200.40814500888973,
+      "glare_any": 0.15313824374643573,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.876845703125,
+      "blur_raw": 41.99108182739089,
+      "blur_normalized": 49.84165595392159
+    },
+    {
+      "image_id": "hvdropdb/cls/RetCam_Normal/20",
+      "path": "data/raw/hvdropdb/extracted/RetCam_Normal/20.png",
+      "height": 480,
+      "width": 640,
+      "blur": 24.56317194176812,
+      "brightness_l": 131.71847374873636,
+      "brightness_v": 156.8353623126062,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8764908854166666,
+      "blur_raw": 24.56317194176812,
+      "blur_normalized": 18.078301140863044
+    },
+    {
+      "image_id": "hvdropdb/cls/RetCam_Normal/26",
+      "path": "data/raw/hvdropdb/extracted/RetCam_Normal/26.png",
+      "height": 480,
+      "width": 640,
+      "blur": 28.636909406899377,
+      "brightness_l": 154.2550861388041,
+      "brightness_v": 209.96682001579745,
+      "glare_any": 0.09138505219563221,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8658072916666667,
+      "blur_raw": 28.636909406899377,
+      "blur_normalized": 18.059541266003844
+    },
+    {
+      "image_id": "hvdropdb/cls/RetCam_Normal/34",
+      "path": "data/raw/hvdropdb/extracted/RetCam_Normal/34.png",
+      "height": 480,
+      "width": 640,
+      "blur": 31.303897847246844,
+      "brightness_l": 85.77468020674172,
+      "brightness_v": 129.94285919167737,
+      "glare_any": 0.0008163760625299935,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.880166015625,
+      "blur_raw": 31.303897847246844,
+      "blur_normalized": 97.8121822996627
+    },
+    {
+      "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/12",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-OD/Neo_OpticDisc_images/12.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 19.774062051924368,
+      "brightness_l": 125.2575120235446,
+      "brightness_v": 164.2754097576149,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7972162149173395,
+      "blur_raw": 19.774062051924368,
+      "blur_normalized": 18.587263929460622
+    },
+    {
+      "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/13",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-OD/Neo_OpticDisc_images/13.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 34.17255147533899,
+      "brightness_l": 154.1523232671183,
+      "brightness_v": 204.3600872660466,
+      "glare_any": 0.022639415164389328,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.797416138023837,
+      "blur_raw": 34.17255147533899,
+      "blur_normalized": 20.408569343577334
+    },
+    {
+      "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/24",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-OD/Neo_OpticDisc_images/24.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 45.73092418140241,
+      "brightness_l": 183.544995650054,
+      "brightness_v": 221.34572510253443,
+      "glare_any": 0.022141703075555217,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7981091407151095,
+      "blur_raw": 45.73092418140241,
+      "blur_normalized": 15.913959666453412
+    },
+    {
+      "image_id": "hvdropdb/disc_seg/Neo_OpticDisc_images/27",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-OD/Neo_OpticDisc_images/27.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 14.27479383634401,
+      "brightness_l": 101.02271214522749,
+      "brightness_v": 109.29519084810205,
+      "glare_any": 4.788561085279484e-06,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7967106401384083,
+      "blur_raw": 14.27479383634401,
+      "blur_normalized": 16.816601902797842
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/12",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/12.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 21.098529219928892,
+      "brightness_l": 94.7986472747407,
+      "brightness_v": 110.85245557342854,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7992548539023453,
+      "blur_raw": 21.098529219928892,
+      "blur_normalized": 31.654706688303676
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/15",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/15.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 60.13828332136954,
+      "brightness_l": 175.00371362648258,
+      "brightness_v": 208.89454540253996,
+      "glare_any": 0.0971358834521948,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8002400519031142,
+      "blur_raw": 60.13828332136954,
+      "blur_normalized": 23.25764792879484
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/25",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/25.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 52.96079572021815,
+      "brightness_l": 167.84843850073128,
+      "brightness_v": 170.00260966819934,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7981966070742023,
+      "blur_raw": 52.96079572021815,
+      "blur_normalized": 19.25698795558415
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/Neo_Ridge_images/41",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/Neo_Ridge_images/41.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 43.917018835392305,
+      "brightness_l": 138.601584811744,
+      "brightness_v": 163.68862072746865,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8001679642445213,
+      "blur_raw": 43.917018835392305,
+      "blur_normalized": 28.7297000749984
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/1",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/1.png",
+      "height": 480,
+      "width": 640,
+      "blur": 25.452780394404506,
+      "brightness_l": 123.75730995760033,
+      "brightness_v": 155.95012675909175,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8740852864583334,
+      "blur_raw": 25.452780394404506,
+      "blur_normalized": 23.030243891134628
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/2",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/2.png",
+      "height": 480,
+      "width": 640,
+      "blur": 20.648400641021457,
+      "brightness_l": 135.94848191123984,
+      "brightness_v": 170.17364873571978,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8801529947916666,
+      "blur_raw": 20.648400641021457,
+      "blur_normalized": 15.144687048708587
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/23",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/23.png",
+      "height": 480,
+      "width": 640,
+      "blur": 20.68868274435325,
+      "brightness_l": 144.0401609110866,
+      "brightness_v": 197.4371287845864,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8888118489583333,
+      "blur_raw": 20.68868274435325,
+      "blur_normalized": 15.78132500380152
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/25",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/25.png",
+      "height": 480,
+      "width": 640,
+      "blur": 24.62171981522895,
+      "brightness_l": 151.53805341131442,
+      "brightness_v": 200.0007525748812,
+      "glare_any": 0.0026125099447395017,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8803580729166667,
+      "blur_raw": 24.62171981522895,
+      "blur_normalized": 15.201582201564385
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/30",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/30.png",
+      "height": 480,
+      "width": 640,
+      "blur": 20.097716264391003,
+      "brightness_l": 151.467871932013,
+      "brightness_v": 181.770868577092,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8929947916666666,
+      "blur_raw": 20.097716264391003,
+      "blur_normalized": 11.426602398358366
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/41",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/41.png",
+      "height": 480,
+      "width": 640,
+      "blur": 19.046950874414662,
+      "brightness_l": 100.84168791642675,
+      "brightness_v": 124.54674673027885,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8853255208333334,
+      "blur_raw": 19.046950874414662,
+      "blur_normalized": 27.776463440037144
+    },
+    {
+      "image_id": "hvdropdb/ridge_seg/RetCam_Ridge_images/48",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-RIDGE/RetCam_Ridge_images/48.png",
+      "height": 480,
+      "width": 640,
+      "blur": 24.228225214339844,
+      "brightness_l": 156.5678418331271,
+      "brightness_v": 169.24064212480113,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.8839029947916667,
+      "blur_raw": 24.228225214339844,
+      "blur_normalized": 11.070228880932099
+    },
+    {
+      "image_id": "hvdropdb/vessel_seg/Neo_Vessels_images/20",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/Neo_Vessels_images/20.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 64.44460560683305,
+      "brightness_l": 181.02916260768245,
+      "brightness_v": 195.49651882413616,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7989251730103806,
+      "blur_raw": 64.44460560683305,
+      "blur_normalized": 20.900316671330852
+    },
+    {
+      "image_id": "hvdropdb/vessel_seg/Neo_Vessels_images/41",
+      "path": "data/raw/hvdropdb/extracted/HVDROPDB_RetCam_Neo_Segmentation/HVDROPDB-BV/Neo_Vessels_images/41.png",
+      "height": 2040,
+      "width": 2040,
+      "blur": 52.19875575196913,
+      "brightness_l": 167.39924041452755,
+      "brightness_v": 198.50817794911922,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7996229815455594,
+      "blur_raw": 52.19875575196913,
+      "blur_normalized": 22.35530430819314
+    },
+    {
+      "image_id": "szeh/Normal_203",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Normal/Normal_203.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 601.1489079273172,
+      "brightness_l": 108.79492419561808,
+      "brightness_v": 124.7929228120759,
+      "glare_any": 5.280695361965263e-06,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7223854064941406,
+      "blur_raw": 601.1489079273172,
+      "blur_normalized": 629.2978388843482
+    },
+    {
+      "image_id": "szeh/Normal_42",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Normal/Normal_42.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 395.05407790882043,
+      "brightness_l": 146.72064473510372,
+      "brightness_v": 172.02769718588982,
+      "glare_any": 0.10502312062359624,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7218360900878906,
+      "blur_raw": 395.05407790882043,
+      "blur_normalized": 230.0275382013672
+    },
+    {
+      "image_id": "szeh/Stage_2_ROP_72",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Stage2/Stage_2_ROP_72.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 606.7233591937062,
+      "brightness_l": 124.24790114040245,
+      "brightness_v": 145.22154423098314,
+      "glare_any": 0.037474906378944135,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7201881408691406,
+      "blur_raw": 606.7233591937062,
+      "blur_normalized": 503.494744031727
+    },
+    {
+      "image_id": "szeh/Stage_2_ROP_95",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Stage2/Stage_2_ROP_95.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 42.401414579809064,
+      "brightness_l": 65.96937398229494,
+      "brightness_v": 75.37991440469958,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7941780090332031,
+      "blur_raw": 42.401414579809064,
+      "blur_normalized": 127.51130105101116
+    },
+    {
+      "image_id": "szeh/Stage_2_ROP_98",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Stage2/Stage_2_ROP_98.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 301.09117216110593,
+      "brightness_l": 121.24811831506669,
+      "brightness_v": 126.87165984418328,
+      "glare_any": 0.004051234649412386,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7222175598144531,
+      "blur_raw": 301.09117216110593,
+      "blur_normalized": 244.47359816492823
+    },
+    {
+      "image_id": "szeh/Stage_3_ROP_26",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Stage3/Stage_3_ROP_26.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 57.63731784698248,
+      "brightness_l": 134.45914719775308,
+      "brightness_v": 148.2881792023883,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7768936157226562,
+      "blur_raw": 57.63731784698248,
+      "blur_normalized": 38.63361200343472
+    },
+    {
+      "image_id": "szeh/Stage_3_ROP_58",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Stage3/Stage_3_ROP_58.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 47.64582647892867,
+      "brightness_l": 79.38063926940639,
+      "brightness_v": 79.60184090362894,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7936477661132812,
+      "blur_raw": 47.64582647892867,
+      "blur_normalized": 84.8730711617815
+    },
+    {
+      "image_id": "szeh/Stage_3_ROP_71",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/Stage3/Stage_3_ROP_71.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 405.16436020596393,
+      "brightness_l": 155.76567152338896,
+      "brightness_v": 162.85337282174683,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7213020324707031,
+      "blur_raw": 405.16436020596393,
+      "blur_normalized": 180.2809609160401
+    },
+    {
+      "image_id": "szeh/laser_scars_17",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/laser scars/laser_scars_17.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 403.9360399764165,
+      "brightness_l": 85.11918141008714,
+      "brightness_v": 106.37826775811989,
+      "glare_any": 0.0,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7223129272460938,
+      "blur_raw": 403.9360399764165,
+      "blur_normalized": 767.6427618769881
+    },
+    {
+      "image_id": "szeh/laser_scars_285",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/laser scars/laser_scars_285.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 286.58133559159927,
+      "brightness_l": 128.67746419322447,
+      "brightness_v": 132.93835420960838,
+      "glare_any": 0.0004756619628983669,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.7217788696289062,
+      "blur_raw": 286.58133559159927,
+      "blur_normalized": 198.72265055888752
+    },
+    {
+      "image_id": "szeh/laser_scars_9",
+      "path": "data/raw/szeh/extracted/ROP dataset/image/laser scars/laser_scars_9.jpg",
+      "height": 512,
+      "width": 512,
+      "blur": 626.4158174226353,
+      "brightness_l": 133.4499714334081,
+      "brightness_v": 143.2694464429303,
+      "glare_any": 0.00011638241144356512,
+      "glare_white": 0.0,
+      "fov_found": true,
+      "fov_fraction": 0.721099853515625,
+      "blur_raw": 626.4158174226353,
+      "blur_normalized": 414.01744070772816
+    }
+  ],
+  "notes": [
+    "Positive class = image marked bad (any label other than 'good'); metrics are on the marked images themselves (no held-out set: 100 images), so they are optimistic.",
+    "Failure types with fewer than min_positives marked images keep the provisional default threshold."
+  ]
+}

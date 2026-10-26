@@ -1,0 +1,39 @@
+# Patient-level splits and leave-one-dataset-out protocol (CLAUDE.md B3, docs/INTERFACES.md section 1).
+# Read by ml/ropnet/data/splits.py (the constants in the code are the defaults and are tested to match this file).
+
+seed: 42
+
+# Base split: patient-level, stratified on each patient's worst label, within each dataset.
+ratios:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+base_splits_path: data/interim/splits_base.parquet
+
+# Stratification key per patient: worst plus label if any, else worst stage, else worst ROP label, else "unlabelled".
+stratify_order: [plus_label, stage_label, rop_label]
+
+# If any row of a dataset carries extra.official_split, the official split is honoured for that whole dataset.
+# Values are normalised (train | val/valid/validation | test). If the official split has no validation part,
+# validation patients are carved out of the official training part (val / (train + val) of its patients).
+# A patient (or md5-duplicate group) that the official split places in several parts goes to the most held-out one
+# (test > val > train) so that no patient crosses splits.
+official_split_field: official_split
+
+# Images with identical md5 (same file in two subsets, e.g. HVDROPDB classification + segmentation subsets) are
+# grouped with their patients so duplicates never cross splits.
+group_by_md5: true
+
+# Leave-one-dataset-out tasks (B3): the datasets that take turns as the unseen 'external' set.
+# HVDROPDB is not a plus / stage fold: its public v3 release has no plus or stage labels (we did not find them,
+# see data/DATASETS_FOUND.md). SZEH has no plus labels. Kept identical to ropnet.data.splits.LODO_TASKS (tested).
+lodo_tasks:
+  plus: [farfum, czech]
+  rop: [farfum, czech, hvdropdb, szeh]
+  stage: [czech, szeh]
+
+# Vessel / disc / ridge infant test sets (B5.2: hold out 20% of the HVDROPDB masks), patient-level, by camera.
+seg_holdout:
+  frac: 0.20
+  seed: 42
+  stratify_col: camera

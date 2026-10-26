@@ -1,0 +1,117 @@
+# Full stack for machines with Docker (CLAUDE.md B11 `make serve`):
+#   docker compose -f infra/docker-compose.yml up --build
+# `python scripts/run.py serve` runs exactly this when Docker is installed (and sets JWT_SECRET for you);
+# without Docker it starts the same four services natively (docs/INTERFACES.md section 8).
+#
+#   db          PostgreSQL 16              host port 5433 (same as the native embedded PostgreSQL)
+#   ml-service  FastAPI + ONNX Runtime CPU host port 8000
+#   api         Node/Express + Prisma      host port 4000
+#   web         nginx: SPA + /api proxy    host port 5173 -> http://localhost:5173
+#
+# Models are never baked into images: ../models (release bundle + model_card.json) is mounted read-only.
+# A missing release bundle means the ML service runs in clearly labelled STUB mode.
+# Screening support only. Not a diagnosis.
+name: rop-screening
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rop
+      POSTGRES_PASSWORD: rop
+      POSTGRES_DB: rop
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rop -d rop"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  ml-service:
+    build:
+      context: ..
+      dockerfile: infra/ml.Dockerfile
+    image: rop-screening/ml-service:local
+    restart: unless-stopped
+    environment:
+      ROP_ROOT: /repo
+    volumes:
+      # Release bundle (models/release/*.onnx + *.json) and models/model_card.json, read-only.
+      # The whole models/ directory is mounted because binding a single file that does not exist yet
+      # would make Docker create a directory named model_card.json on the host.
+      - ../models:/repo/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/api.Dockerfile
+    image: rop-screening/api:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATABASE_URL: postgresql://rop:rop@db:5432/rop
+      ML_URL: http://ml-service:8000
+      # Required in production mode; `python scripts/run.py serve` generates one (data/run/jwt_secret).
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (python scripts/run.py serve sets it automatically)}
+      STORAGE_DIR: /repo/data/uploads
+      MODEL_CARD_PATH: /repo/models/model_card.json
+      DEMO_IMAGES_PATH: /repo/data/interim/demo_images.json
+      CORS_ORIGIN: http://localhost:5173
+      # The stack is served over plain HTTP on localhost; set to "true" behind HTTPS.
+      COOKIE_SECURE: "false"
+    volumes:
+      - uploads:/repo/data/uploads
+      - ../models:/repo/models:ro
+      # Demo seeding (`make demo` -> npm run db:seed) reads the demo list and its external-test images.
+      - ../data/interim:/repo/data/interim:ro
+      - ../data/raw:/repo/data/raw:ro
+      - ../data/processed:/repo/data/processed:ro
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/web.Dockerfile
+    image: rop-screening/web:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  pgdata:
+  uploads:

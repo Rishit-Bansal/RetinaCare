@@ -1,0 +1,25 @@
+# Data and models never go in git (licences: Czech set is non-commercial; Kaggle terms)
+data/
+models/
+mlruns/
+references/papers/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# Node
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+api/storage/
+.env
+*.log
+.DS_Store

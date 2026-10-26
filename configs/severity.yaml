@@ -1,0 +1,62 @@
+# Multi-task severity model (CLAUDE.md B5.1, B5.5, B12; docs/INTERFACES.md section 3).
+# python -m ropnet.train.train_severity --config configs/severity.yaml [--holdout DATASET] [--label-mode hard]
+# Values left null come from configs/gpu_profile.yaml (scripts/check_gpu.py): size / batch / accum / grad_ckpt.
+seed: 42
+label_mode: soft            # soft = grader shares (FARFUM-RoP, O2); hard = majority vote (RQ1 ablation)
+init: imagenet              # imagenet | none | simclr:models/runs/<simclr run>/backbone.pt | weights:PATH
+
+model:
+  backbone: efficientnet_b3 # convnext_tiny for the backbone comparison (configs/severity_convnext.yaml)
+  emb_dim: 256              # embedding for the OOD detector and the bleeding probe
+  n_stage_classes: 4        # none, 1, 2, 3+ -> 3 CORN logits
+  drop: 0.3                 # dropout before the linear embedding
+  grad_ckpt: null           # null -> GPU profile (true on the small profile)
+  backbone_kwargs: {}
+  freeze_bn: true           # BatchNorm running stats frozen during fine-tuning (8-image multi-camera batches made
+                            # eval-mode activations explode on FARFUM/SZEH images when BN statistics were updated)
+
+train:
+  epochs: 30
+  warmup_epochs: 3          # linear warm-up, then cosine decay (per optimizer step)
+  lr_backbone: 3.0e-5
+  lr_heads: 3.0e-4
+  weight_decay: 1.0e-2      # AdamW; no decay on biases / norm scales
+  min_lr_factor: 0.01
+  samples_per_epoch: 3000   # an epoch = fixed number of sampler draws (the Czech set is highly redundant)
+  size: null                # null -> GPU profile (medium: 448)
+  batch: null               # null -> GPU profile (medium: 8)
+  accum: null               # null -> GPU profile (medium: 3)
+  amp: true
+  amp_dtype: fp16           # fp16 + GradScaler, contiguous NCHW (no channels_last with fp16: 5x slower)
+  grad_clip: 5.0
+  num_workers: 4            # Windows spawn workers; persistent_workers + pin_memory are set automatically
+  device: auto
+  early_stopping:
+    patience: 6             # epochs without improvement of the monitor (val plus macro-AUC; ROP AUC fallback)
+    min_delta: 0.0
+  temp_limit_c: 87          # pause between epochs while the GPU is hotter (B12)
+  temp_poll_s: 30
+  temp_max_wait_s: 1800
+
+loss:                       # total = w_plus * soft CORN + w_rop * BCE + w_stage * CORN (each masked)
+  w_plus: 1.0
+  w_rop: 0.5
+  w_stage: 0.5
+
+sampler:                    # dataset-balanced, then class-balanced within each dataset (ropnet.data.samplers)
+  label_priority: [plus_label, stage_label, rop_label]
+  dataset_weights: null     # null -> equal weight per dataset
+
+data:
+  holdout: []               # LODO: datasets held out as "external" (never trained on; asserted)
+  check_duplicates: true    # md5 duplicates across splits -> AssertionError
+  use_cache: true           # data/processed/sev_{size}
+  max_train_images: null    # smoke tests only
+
+eval:
+  batch: 24                 # validation / prediction batch; val / test / external are always the full splits
+  predict_train: true       # also write train_preds.parquet + embeddings (OOD / bleeding probe fitting, M4)
+
+mlflow:
+  enabled: true             # file store under mlruns/; failures never stop training
+  experiment: severity

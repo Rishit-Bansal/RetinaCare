@@ -1,0 +1,48 @@
+# Module 4 ML service (CLAUDE.md B8; docs/INTERFACES.md section 6). Read by ropnet.serve.artifacts.load_serve_config().
+# Environment variables override the matching keys: ROP_RELEASE_DIR, ROP_MODEL_CARD, ROP_DEVICE, ROP_MAX_UPLOAD_MB,
+# ROP_CORS_ORIGINS (comma-separated), ROP_WARMUP (0/1), ROP_LOG_LEVEL.
+seed: 42
+
+# Release bundle and model card (relative paths are resolved against the repository root).
+release_dir: models/release
+model_card: models/model_card.json
+
+# ONNX Runtime device: auto (CUDA when available, else CPU) | cuda | cpu.
+device: auto
+# Concurrent analyses allowed at once (ONNX sessions are shared and thread-safe; this bounds GPU/CPU memory).
+max_concurrency: 2
+# ONNX Runtime CPU threads per session (0 = ONNX Runtime default).
+intra_op_threads: 0
+
+# Uploads (POST /v1/analyze).
+max_upload_mb: 10
+allowed_content_types: [image/jpeg, image/jpg, image/pjpeg, image/png]
+
+# Input sizes used when release.json is missing or does not define them (laptop "medium" profile, B12).
+default_sizes:
+  severity_size: 448
+  seg_size: 640
+  disc_ridge_size: 512
+
+# Vessel measurements: if seg_size is larger than this, the vessel map is downscaled before skeletonisation
+# (width is converted back to seg-image pixels) so Frangi/skan never blow the latency budget.
+features_max_side: 768
+
+# Stub mode (components missing from the release). Classical, clearly labelled.
+stub:
+  frangi_sigmas: [1, 2, 3, 4]   # skimage.filters.frangi scales for the classical vessel map
+  frangi_quantile: 0.90         # vesselness above this FOV quantile counts as vessel
+  min_component_px: 30          # connected components smaller than this are removed from the classical map
+  label_overlays: true          # stamp "DEMO MODE - NOT TRAINED" / "CLASSICAL FILTER - NO MODEL" on stub overlays
+
+# Start-up warm-up (one synthetic image through every stage; also JIT-compiles skan/numba).
+warmup: true
+
+# CORS for local development (any localhost / 127.0.0.1 port is also allowed by regex).
+cors_origins:
+  - http://localhost:5173
+  - http://127.0.0.1:5173
+  - http://localhost:4000
+  - http://127.0.0.1:4000
+
+log_level: INFO

@@ -1,0 +1,51 @@
+# Optic-disc U-Net (CLAUDE.md B5.3) on HVDROPDB disc masks, 80/20 patient-level hold-out. Small data: indicative.
+# python -m ropnet.train.train_seg --config configs/disc.yaml --task disc
+task: disc
+stage: infant
+seed: 42
+
+model:
+  encoder: resnet18         # small encoder for ~100 masks
+  encoder_weights: imagenet
+  decoder_attention_type: null
+
+train:
+  size: null                # null -> GPU profile "disc_ridge" (512; cache data/processed/seg_512)
+  batch: null
+  accum: null
+  crop_frac: 1.0            # the disc is one blob: train on the full image
+  epochs: 60
+  warmup_epochs: 2
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  min_lr_factor: 0.01
+  samples_per_epoch: 640
+  amp: true
+  amp_dtype: fp16
+  grad_clip: 5.0
+  num_workers: 2
+  device: auto
+  early_stopping:
+    patience: 12
+    min_delta: 0.0
+  temp_limit_c: 87
+  temp_poll_s: 30
+  temp_max_wait_s: 1800
+
+data:
+  infant_dataset: hvdropdb
+  infant_subset: disc_seg
+  holdout_frac: 0.2
+  val_frac: 0.15
+  use_cache: true
+
+loss:
+  dice_weight: 0.5
+
+eval:
+  threshold: 0.5
+  batch: 4
+
+mlflow:
+  enabled: true
+  experiment: seg_disc

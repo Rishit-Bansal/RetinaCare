@@ -1,0 +1,130 @@
+// Prisma schema for the ROP screening-support API (CLAUDE.md B9, docs/INTERFACES.md section 7).
+// Screening support only. Not a diagnosis.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  WORKER
+  SPECIALIST
+  ADMIN
+}
+
+enum Eye {
+  OD
+  OS
+  UNKNOWN
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(WORKER)
+  createdAt    DateTime @default(now())
+
+  patientsCreated Patient[]   @relation("PatientCreator")
+  screenings      Screening[] @relation("ScreeningOperator")
+  auditLogs       AuditLog[]
+}
+
+model Patient {
+  id        String   @id @default(uuid())
+  babyCode  String   @unique
+  gaWeeks   Float?
+  bwGrams   Float?
+  createdAt DateTime @default(now())
+  /// id of the user who registered the baby
+  createdBy String?
+
+  creator    User?       @relation("PatientCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  screenings Screening[]
+
+  @@index([createdAt])
+}
+
+model Screening {
+  id              String   @id @default(uuid())
+  patientId       String
+  pmaWeeks        Float?
+  camera          String?
+  operatorId      String
+  date            DateTime @default(now())
+  /// highest-priority decision among the screening's current images
+  summaryDecision String
+  createdAt       DateTime @default(now())
+
+  patient  Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  operator User    @relation("ScreeningOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+  images   Image[]
+
+  @@index([patientId, date])
+  @@index([createdAt])
+}
+
+model Image {
+  id           String    @id @default(uuid())
+  screeningId  String
+  /// position of the photo within the screening (kept when a photo is retaken)
+  slot         Int       @default(0)
+  eye          Eye       @default(UNKNOWN)
+  /// storage key of the original upload (see src/storage)
+  path         String
+  originalName String
+  mime         String
+  sizeBytes    Int
+  md5          String
+  createdAt    DateTime  @default(now())
+  /// set when the photo was replaced by a retake; replaced rows are kept for the audit trail
+  replacedAt   DateTime?
+
+  screening Screening @relation(fields: [screeningId], references: [id], onDelete: Cascade)
+  result    Result?
+
+  @@index([screeningId])
+  @@index([md5])
+}
+
+model Result {
+  id           String   @id @default(uuid())
+  imageId      String   @unique
+  vsi          Float?
+  probs        Json
+  decision     String
+  reasons      Json
+  /// vessel features, disc and overlay storage keys (never base64 blobs)
+  evidence     Json
+  quality      Json
+  ood          Json
+  bleeding     Json
+  severity     Json
+  modelVersion String
+  /// ML response with overlay base64 replaced by storage keys
+  rawResponse  Json
+  createdAt    DateTime @default(now())
+
+  image Image @relation(fields: [imageId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+}

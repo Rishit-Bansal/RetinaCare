@@ -1,0 +1,11 @@
+# BuildKit per-Dockerfile ignore file for infra/api.Dockerfile (build context: repository root).
+# Allow-list: only the API sources. node_modules are installed inside the image (Linux binaries).
+*
+!api/
+api/node_modules/
+api/dist/
+api/coverage/
+api/storage/
+api/.env
+api/.env.*
+api/**/*.log

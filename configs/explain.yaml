@@ -1,0 +1,37 @@
+# Module 3 explainability (CLAUDE.md B5.4; O3, G4, RQ3).
+# Read by ropnet.explain.vessel_features.load_params() and the explainability evaluation script.
+# The flat keys below are the defaults of ropnet.explain.vessel_features (a unit test keeps them equal).
+
+# --- vessel measurements in the posterior-pole ROI -------------------------------------------
+radius_factor: 2.5                    # ROI radius = radius_factor x disc diameter (disc itself excluded)
+sensitivity_factors: [2.0, 2.5, 3.0]  # radius sensitivity analysis (B5.4 "test sensitivity to the radius")
+min_branch_px: 20                     # branches with skan path length <= 20 px are ignored
+top_k: 10                             # tortuosity_top10 = mean of the 10 most tortuous branches
+width_top_frac: 0.2                   # width_top20_px = mean of the widest 20 % of skeleton samples
+threshold: 0.5                        # vessel probability -> binary mask
+path_length: smoothed                 # "smoothed" (direction-independent) or "branch_distance" (raw skan)
+smooth_sigma: 2.0                     # Gaussian sigma (px along the path) for path_length=smoothed
+
+# --- optic disc from the disc U-Net probability ----------------------------------------------
+disc_threshold: 0.5
+disc_fallback_diameter_frac: 0.12     # fallback when no disc is found: FOV centre, 0.12 x FOV width
+disc_min_area_px: 10
+
+# --- overlays shown in the app (ropnet.explain.overlays) -------------------------------------
+overlays:
+  vessel_threshold: 0.5
+  ridge_threshold: 0.5
+  alpha: 0.55
+  cam_threshold: 0.15                 # heat map is only blended where normalised CAM > 0.15
+  cam_alpha: 0.6
+  colormap: inferno                   # perceptually uniform
+
+# --- agreement analysis (ropnet.explain.agreement; reports/explainability.md) -----------------
+agreement:
+  seed: 42
+  n_splits: 5                         # StratifiedGroupKFold by patient_id
+  n_boot: 1000                        # patient-level bootstrap resamples
+  ci: 0.95
+  targets: [vsi, grader_mean]
+  features: [tortuosity_top10, tortuosity_median, width_top20_px, density, branches]
+  disagreement_fit: isotonic          # isotonic | linear

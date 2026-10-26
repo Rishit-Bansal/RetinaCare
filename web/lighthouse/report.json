@@ -1,0 +1,292 @@
+{
+  "generatedAt": "2026-10-26T06:38:54.034Z",
+  "lighthouseVersion": "12",
+  "build": "mock (VITE_MOCK_API=true, MSW answers /api; stub results labelled \"Demo mode — not trained\")",
+  "targets": {
+    "performance": 90,
+    "accessibility": 95
+  },
+  "pages": [
+    {
+      "name": "signin",
+      "url": "/signin",
+      "finalUrl": "/signin",
+      "title": "Sign in · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 0.96
+      },
+      "metrics": {
+        "fcpMs": 2181.91,
+        "lcpMs": 2558.292,
+        "tbtMs": 9.5,
+        "cls": 0.03208451521071051
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "home",
+      "url": "/?mock-session=1",
+      "finalUrl": "/",
+      "title": "Home · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 2182.1282499999998,
+        "lcpMs": 2558.5539,
+        "tbtMs": 0,
+        "cls": 0
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "new-screening",
+      "url": "/screenings/new?mock-session=1",
+      "finalUrl": "/screenings/new",
+      "title": "New screening · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 2191.9455,
+        "lcpMs": 2570.3346,
+        "tbtMs": 10.5,
+        "cls": 0.016734492811548596
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "result",
+      "url": "/screenings/s-1?mock-session=1",
+      "finalUrl": "/screenings/s-1",
+      "title": "Result · BABY-001 · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.92,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 2194.172125,
+        "lcpMs": 2958.6754,
+        "tbtMs": 13,
+        "cls": 0
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "baby-history",
+      "url": "/babies/p-1?mock-session=1",
+      "finalUrl": "/babies/p-1",
+      "title": "History · BABY-001 · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.93,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 2191.0724999999998,
+        "lcpMs": 2879.716,
+        "tbtMs": 0.5,
+        "cls": 0
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "about",
+      "url": "/about?mock-session=1",
+      "finalUrl": "/about",
+      "title": "About the model · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.92,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 2182.68825,
+        "lcpMs": 2866.3012,
+        "tbtMs": 8,
+        "cls": 0.06661755217922162
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "settings",
+      "url": "/settings?mock-session=1",
+      "finalUrl": "/settings",
+      "title": "Settings · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 2181.3671249999998,
+        "lcpMs": 2557.64055,
+        "tbtMs": 7.5,
+        "cls": 0
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "signin",
+      "url": "/signin",
+      "finalUrl": "/signin",
+      "title": "Sign in · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 0.96
+      },
+      "metrics": {
+        "fcpMs": 485.81775000000005,
+        "lcpMs": 566.9813,
+        "tbtMs": 0,
+        "cls": 0.009956565756063391
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "home",
+      "url": "/?mock-session=1",
+      "finalUrl": "/",
+      "title": "Home · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 480.067875,
+        "lcpMs": 544.08145,
+        "tbtMs": 0,
+        "cls": 0.009581857980912354
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "new-screening",
+      "url": "/screenings/new?mock-session=1",
+      "finalUrl": "/screenings/new",
+      "title": "New screening · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 478.27812500000005,
+        "lcpMs": 541.93375,
+        "tbtMs": 0,
+        "cls": 0.01931642656196228
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "result",
+      "url": "/screenings/s-1?mock-session=1",
+      "finalUrl": "/screenings/s-1",
+      "title": "Result · BABY-001 · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 476.46187499999996,
+        "lcpMs": 707.3389999999999,
+        "tbtMs": 0,
+        "cls": 0
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "baby-history",
+      "url": "/babies/p-1?mock-session=1",
+      "finalUrl": "/babies/p-1",
+      "title": "History · BABY-001 · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 473.598375,
+        "lcpMs": 662.7574,
+        "tbtMs": 0,
+        "cls": 0
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "about",
+      "url": "/about?mock-session=1",
+      "finalUrl": "/about",
+      "title": "About the model · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 466.337125,
+        "lcpMs": 651.1394,
+        "tbtMs": 0,
+        "cls": 0.009581857980912354
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "settings",
+      "url": "/settings?mock-session=1",
+      "finalUrl": "/settings",
+      "title": "Settings · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 468.62350000000004,
+        "lcpMs": 530.3482,
+        "tbtMs": 0,
+        "cls": 0.009581857980912354
+      },
+      "passed": true,
+      "failed": []
+    }
+  ],
+  "passed": true
+}

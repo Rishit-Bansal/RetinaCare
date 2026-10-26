@@ -1,0 +1,201 @@
+# Continuous integration for the ROP screening project (CLAUDE.md C3: "Tests pass in CI").
+#
+#   python  ml/ unit tests on CPU (CPU torch wheels; CPU onnxruntime instead of onnxruntime-gpu)
+#   api     Node 22: prisma generate, type-check, build, migrations on PostgreSQL 16, Jest + Supertest
+#   web     Node 22: build, bundle-size budget, Vitest, Playwright e2e:mock with axe, Lighthouse (optional)
+#   infra   static validation of docker-compose.yml and nginx.conf, runner self-test
+#
+# CI never downloads datasets or trains models: tests use small synthetic data, and the app runs in
+# stub mode. Screening support only. Not a diagnosis.
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  FORCE_COLOR: "1"
+
+jobs:
+  python:
+    name: Python (ml/ tests, CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ml/requirements.txt
+
+      - name: System libraries for OpenCV
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+
+      - name: CPU requirements (onnxruntime instead of onnxruntime-gpu)
+        # Same mapping as scripts/run.py cpu_requirement_line and infra/ml.Dockerfile.
+        run: |
+          sed -E 's/^onnxruntime-gpu([^;#]*).*$/onnxruntime\1/' ml/requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
+          grep -n onnxruntime "$RUNNER_TEMP/requirements-ci.txt"
+
+      - name: Install CPU torch, requirements and ropnet
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -r "$RUNNER_TEMP/requirements-ci.txt"
+          pip install --no-deps -e ml
+          pip install ruff
+          python -c "import torch, onnxruntime as ort; print('torch', torch.__version__, 'cuda', torch.cuda.is_available()); print('onnxruntime', ort.__version__, ort.get_available_providers())"
+
+      - name: Lint (ruff, errors only)
+        run: ruff check --select E9,F63,F7,F82 ml scripts
+
+      - name: Unit tests
+        run: python -m pytest ml/tests -q -p no:cacheprovider
+
+      - name: Human-step checker smoke test (informational)
+        run: python scripts/check_human_steps.py --no-torch --no-write
+
+  api:
+    name: API (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: api
+    services:
+      # Real PostgreSQL 16 (same major version as infra/docker-compose.yml) to verify the migrations.
+      # The Jest suite itself starts a throw-away embedded PostgreSQL (api/jest.config.js).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rop
+          POSTGRES_PASSWORD: rop
+          POSTGRES_DB: rop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rop -d rop"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      JWT_SECRET: ci-only-test-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Prisma client
+        run: npx prisma generate
+
+      - name: Type-check (lint)
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Apply migrations to PostgreSQL 16
+        env:
+          DATABASE_URL: postgresql://rop:rop@localhost:5432/rop
+        run: npx prisma migrate deploy
+
+      - name: Tests (Jest + Supertest)
+        run: npm test
+
+  web:
+    name: Web (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Bundle-size budget (main bundle < 200 KB gzipped)
+        run: npm run size
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end against a mocked API (Playwright + axe)
+        run: npm run e2e:mock
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7
+
+      - name: Lighthouse (performance >= 90, accessibility >= 95; informational)
+        continue-on-error: true
+        run: npm run lighthouse
+
+  infra:
+    name: Infra (compose, nginx, runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: docker compose config
+        env:
+          JWT_SECRET: ci-only-compose-validation
+        run: docker compose -f infra/docker-compose.yml config --quiet
+
+      - name: nginx -t
+        run: |
+          docker run --rm -v "$PWD/infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27-alpine nginx -t
+
+      - name: Task runner self-test (dry run, standard library only)
+        run: |
+          python scripts/run.py --list
+          python scripts/run.py --dry-run --python python setup
+          python scripts/run.py --dry-run --python python serve --native
+          python scripts/run.py --dry-run --python python data

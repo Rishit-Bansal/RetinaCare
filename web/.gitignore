@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-mock/
+coverage/
+playwright-report/
+test-results/
+lighthouse/*.html
+*.tsbuildinfo
+lighthouse/lhr-*.json

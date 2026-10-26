@@ -1,0 +1,4 @@
+# Backbone comparison (CLAUDE.md B5.1): ConvNeXt-Tiny instead of EfficientNet-B3, everything else identical.
+_base_: severity.yaml
+model:
+  backbone: convnext_tiny

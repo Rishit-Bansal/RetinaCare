@@ -1,0 +1,96 @@
+# Dataset registry used by scripts/download_data.py.
+# Every source below was located from the dataset's own paper / repository page.
+# Formats are NOT assumed here: scripts/inspect_datasets.py inspects each download and
+# writes data/DATASETS_FOUND.md. Adapters live in ml/ropnet/data/adapters/.
+raw_root: data/raw
+
+datasets:
+  # ---------------- Infant ROP datasets ----------------
+  farfum:
+    status: CORE
+    domain: baby
+    licence: "CC BY 4.0 (figshare collection)"
+    paper: "Akbari et al. 2024, Sci Data, doi 10.1038/s41597-024-03897-7"
+    sources:
+      - type: figshare_collection
+        id: 6721269          # doi 10.6084/m9.figshare.c.6721269.v2
+  czech:
+    status: CORE
+    domain: baby
+    licence: "CC0 on figshare / Kaggle terms; treat as NON-COMMERCIAL per project rules"
+    paper: "Timkovic et al. 2024, Sci Data, doi 10.1038/s41597-024-03409-7"
+    sources:
+      - type: kaggle_dataset
+        ref: jananowakova/retinal-image-dataset-of-infants-and-rop
+  hvdropdb:
+    status: CORE
+    domain: baby
+    licence: "CC BY 4.0 (Mendeley Data)"
+    paper: "Agrawal et al., HVDROPDB, Data in Brief 2024 (PMC10749257)"
+    sources:
+      - type: mendeley
+        id: xw5xc7xrmp
+        version: 3
+  szeh:
+    status: CORE
+    domain: baby
+    licence: "CC BY 4.0 (figshare)"
+    paper: "Zhao et al. 2024, Sci Data, doi 10.1038/s41597-024-03362-5"
+    sources:
+      - type: figshare_article
+        id: 25514449
+  macretina:
+    status: OPTIONAL
+    domain: baby
+    paper: "PMC12808750"
+    sources: []            # access route to be confirmed (human step H5)
+  cop100:
+    status: OPTIONAL
+    domain: baby
+    note: "Built from the Czech set -> never a separate test set (would leak). Not downloaded by default."
+    sources: []
+
+  # ---------------- Adult datasets (vessels / robustness only) ----------------
+  drive:
+    status: ADULT
+    domain: adult
+    note: "Official site needs registration (H3). Public Kaggle mirror used when data/raw/adult/drive is empty."
+    sources:
+      - type: kaggle_dataset
+        ref: andrewmvd/drive-digital-retinal-images-for-vessel-extraction
+  stare:
+    status: ADULT
+    domain: adult
+    sources:
+      - type: url
+        url: https://cecas.clemson.edu/~ahoover/stare/probing/stare-images.tar
+      - type: url
+        url: https://cecas.clemson.edu/~ahoover/stare/probing/labels-ah.tar
+  chase:
+    status: ADULT
+    domain: adult
+    note: "Kingston University link returns 403; Kaggle mirror used."
+    sources:
+      - type: kaggle_dataset
+        ref: buffyhridoy/chase-db1
+  hrf:
+    status: ADULT
+    domain: adult
+    sources:
+      - type: url
+        url: https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/all.zip
+  fives:
+    status: ADULT
+    domain: adult
+    sources:
+      - type: figshare_article
+        id: 19688169
+  aptos:
+    status: ADULT
+    domain: adult
+    note: "Unlabelled use only (SimCLR pretraining, near-OOD validation). Never a negative for severity."
+    sources:
+      - type: kaggle_competition
+        ref: aptos2019-blindness-detection
+        files: [train.csv]
+        folders: [train_images]

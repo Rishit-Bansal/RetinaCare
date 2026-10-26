@@ -1,0 +1,60 @@
+# SimCLR pretraining of the severity backbone (CLAUDE.md B5.5 strategy S4) with lightly.
+# python -m ropnet.train.simclr --config configs/simclr.yaml --exclude-dataset farfum
+# Same budget for every LODO fold; only the excluded (held-out) dataset changes.
+seed: 42
+
+model:
+  backbone: null            # null -> GPU profile: efficientnet_b3 (= severity backbone); resnet18 on "small"
+  imagenet_init: true       # start from ImageNet weights, then contrastive pretraining
+  proj_hidden_dim: 1024
+  proj_out_dim: 128
+
+train:
+  epochs: 20                # same SimCLR budget for every LODO fold (laptop time budget)
+  steps_per_epoch: null     # null -> one pass over the images per epoch
+  size: null                # null -> GPU profile "simclr" (medium: 256)
+  batch: 24                 # measured on this 8 GB laptop: 32 pairs reserves ~8.0 GB and >=48 spills into shared
+                            # system memory (Windows WDDM; 12x slower, no OOM raised), so 24 pairs (~6.1 GB) is used
+                            # for every fold instead of the B12 'medium' 64; null -> GPU profile
+  accum: 1
+  lr_backbone: 3.0e-4
+  lr_head: 1.0e-3
+  weight_decay: 1.0e-4
+  temperature: 0.2          # NT-Xent temperature
+  warmup_epochs: 2
+  min_lr_factor: 0.01
+  amp: true
+  amp_dtype: fp16
+  grad_clip: 5.0
+  num_workers: 4
+  device: auto
+  temp_limit_c: 87
+  temp_poll_s: 30
+  temp_max_wait_s: 1800
+
+data:
+  exclude: []               # --exclude-dataset (LODO held-out dataset; asserted absent)
+  adult_datasets: null      # null -> every adult dataset in the manifest (FIVES, DRIVE, STARE, CHASE, HRF;
+                            # APTOS if it becomes available)
+  infant_datasets: null     # null -> every infant dataset (base TRAIN split only)
+  cache_size: 448           # read data/processed/sev_448; views are random-resized crops at train.size
+  use_cache: true
+
+transform:                  # fundus-friendly SimCLR views (no grayscale; moderate crops keep retina in view)
+  min_scale: 0.35
+  cj_prob: 0.8
+  cj_strength: 0.5
+  cj_bright: 0.4
+  cj_contrast: 0.4
+  cj_sat: 0.3
+  cj_hue: 0.05
+  random_gray_scale: 0.0
+  gaussian_blur: 0.3
+  vf_prob: 0.5
+  hf_prob: 0.5
+  rr_prob: 0.5
+  rr_degrees: 25
+
+mlflow:
+  enabled: true
+  experiment: simclr

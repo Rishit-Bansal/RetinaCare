@@ -1,0 +1,83 @@
+# Vessel U-Net, three-stage training + pseudo-labels (CLAUDE.md B5.2, B5.5 S3; docs/INTERFACES.md section 4).
+# python -m ropnet.train.train_seg --config configs/vessel.yaml --stage adult|infant|adult2infant|pseudo
+task: vessel
+seed: 42
+
+model:
+  encoder: efficientnet-b3
+  encoder_weights: imagenet # used when no --init checkpoint is given
+  decoder_attention_type: null
+
+train:
+  size: null                # null -> GPU profile "unet" (medium: 640; cache data/processed/seg_640)
+  batch: null               # null -> GPU profile (medium: 4)
+  accum: null               # null -> GPU profile (medium: 2)
+  crop_frac: 0.6            # random crop = 0.6 x size (640 -> 384 px patches); validation on the full image
+  epochs: 40
+  warmup_epochs: 2
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  min_lr_factor: 0.01
+  samples_per_epoch: 800
+  amp: true
+  amp_dtype: fp16
+  grad_clip: 5.0
+  num_workers: 2
+  device: auto
+  balance_datasets: false
+  early_stopping:
+    patience: 10            # on validation Dice (validation carve-out, never the infant test set)
+    min_delta: 0.0
+  temp_limit_c: 87
+  temp_poll_s: 30
+  temp_max_wait_s: 1800
+
+stages:                     # per-stage overrides of "train" (+ default --init)
+  adult:                    # DRIVE / STARE / CHASE / HRF / FIVES masks, ImageNet encoder
+    epochs: 40
+    samples_per_epoch: 1600
+    balance_datasets: true  # FIVES (800) would otherwise dominate
+  infant:                   # HVDROPDB vessel masks (80 % part), ImageNet encoder
+    epochs: 60
+    samples_per_epoch: 640
+  adult2infant:             # infant fine-tuning from the adult checkpoint
+    init: models/runs/vessel_adult/best.pt
+    epochs: 60
+    samples_per_epoch: 640
+    lr: 1.0e-4
+  pseudo:                   # + Frangi pseudo-labels (round r: --pseudo-root data/processed/pseudo_r{r})
+    init: models/runs/vessel_adult2infant/best.pt
+    epochs: 30
+    samples_per_epoch: 1600
+    lr: 1.0e-4
+
+data:
+  infant_dataset: hvdropdb
+  infant_subset: vessel_seg
+  holdout_frac: 0.2         # 20 % patient-level hold-out = vessel test set (never trained on; asserted)
+  val_frac: 0.15            # validation carve-out of the 80 % part (model selection / early stopping)
+  adult_datasets: [drive, stare, chase, hrf, fives]
+  adult_val_frac: 0.1
+  use_cache: true
+
+pseudo:                     # Frangi pseudo-labels (ropnet.train.pseudo_label), exactly B5.2
+  root: data/processed/pseudo_r1
+  sigmas: [1, 2, 3, 4, 5]
+  hi_quantile: 0.92
+  lo_quantile: 0.60
+  model_threshold: 0.5      # stage-2 model vessel probability threshold for the agreement rule
+  max_images: 2000          # unlabelled infant TRAIN-split images, spread equally over datasets
+  datasets: null            # null -> every infant dataset
+  real_fraction: 0.5        # share of real HVDROPDB masks in each epoch's draws
+  stop_metric: val_dice     # round N+1 only if this did not drop (never decided on the infant test set)
+
+loss:
+  dice_weight: 0.5          # Dice + BCE (ignore: outside FOV, pseudo-label uncertain band / disagreement)
+
+eval:
+  threshold: 0.5
+  batch: 2
+
+mlflow:
+  enabled: true
+  experiment: seg_vessel

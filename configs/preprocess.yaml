@@ -1,0 +1,94 @@
+# Image preprocessing and augmentation (CLAUDE.md B4).
+# Read by ml/ropnet/preprocess/{fov,pipeline,augment}.py. The SAME pipeline runs in training and serving,
+# so changing anything in `fov`, `pipeline` or `sizes` requires rebuilding data/processed/ and re-exporting models.
+
+seed: 42
+
+sizes:                      # default output sizes; the laptop GPU profile (configs/gpu_profile.yaml) may lower them
+  severity: 512             # B4.3: 512 for severity
+  seg: 768                  # B4.3: 768 for vessel, disc and ridge models
+  disc_ridge: 512
+
+# B4.1 field-of-view mask: red-channel threshold (+ hysteresis) + morphology + largest connected component
+# + convex hull + hole filling.
+fov:
+  work_max_side: 512        # the FOV is detected on a copy downscaled to this longest side (speed); mask resized back
+  median_ksize: 5           # median blur of the red channel before thresholding (JPEG noise, text anti-aliasing)
+  otsu_scale: 0.5           # threshold = clip(otsu_scale * Otsu(red), red_floor, red_ceiling)
+  red_floor: 10             # never threshold below this (dark infant RetCam images still separate from black)
+  red_ceiling: 45           # never above this (full-frame images: Otsu would otherwise split the retina itself)
+  open_frac: 0.01           # opening kernel = open_frac * min(H, W) of the work image: removes text overlays / specks
+  close_frac: 0.03          # closing kernel: bridges dark vessels / notches along the rim
+  min_fraction: 0.10        # component covering < 10% of the image -> found=False and mask = whole image
+  hysteresis: true          # keep darker retina (> low threshold) connected to the bright (> Otsu-based) region
+  low_margin: 6             # low threshold = clip(background + low_margin, low_floor, high threshold)
+  low_floor: 4              # background = smallest median of the four image corners (corner_frac of each side)
+  corner_frac: 0.06
+  convex_hull: true         # fill the largest component with its convex hull (aperture is convex): dark retina,
+                            # even a crescent touching the rim (dim Phoenix ICON images), stays inside the FOV
+
+# B4.2-B4.5
+pipeline:
+  pad_value: 0              # square padding value (outside the FOV is always 0)
+  illumination:
+    alpha: 2.0              # out = clip(alpha*img - alpha*blur + 128); blur = FOV-masked Gaussian blur
+    sigma_frac: 0.0333333   # sigma = size * sigma_frac (= size / 30)
+  clahe:                    # B4.5 CLAHE on the L channel of LAB
+    clip: 2.0
+    tiles: 8
+  green_clahe:              # vessel model also gets the CLAHE'd green channel (of the un-corrected resized image)
+    clip: 2.0
+    tiles: 8
+
+# B4.6 training augmentation strength (albumentations 2.x). Geometric transforms are applied identically to
+# images, green channel and masks; photometric transforms only touch the RGB image.
+augment:
+  severity:
+    hflip_p: 0.5
+    vflip_p: 0.5
+    affine_p: 0.8
+    rotate_deg: 25          # rotation +-25 deg
+    scale: [0.85, 1.15]
+    translate: 0.05         # fraction of the image size
+    brightness: 0.2
+    contrast: 0.2
+    brightness_contrast_p: 0.5
+    gamma: [80, 120]        # percent
+    gamma_p: 0.3
+    hue_shift: 5            # "slight hue"
+    sat_shift: 10
+    val_shift: 0
+    hue_p: 0.3
+    rgb_shift: 10           # camera-style colour jitter (per-channel offsets)
+    rgb_shift_p: 0.3
+    blur_limit: [3, 5]
+    blur_p: 0.15
+    jpeg_quality: [50, 100]
+    jpeg_p: 0.3
+  seg:
+    hflip_p: 0.5
+    vflip_p: 0.5
+    affine_p: 0.7
+    rotate_deg: 25
+    scale: [0.85, 1.15]
+    translate: 0.05
+    brightness: 0.15
+    contrast: 0.15
+    brightness_contrast_p: 0.4
+    gamma: [85, 115]
+    gamma_p: 0.3
+    hue_shift: 3
+    sat_shift: 8
+    val_shift: 0
+    hue_p: 0.2
+    rgb_shift: 8
+    rgb_shift_p: 0.2
+    blur_limit: [3, 3]
+    blur_p: 0.1
+    jpeg_quality: [60, 100]
+    jpeg_p: 0.2
+
+# B4.7 cache of preprocessed images
+cache:
+  root: data/processed      # PNGs under data/processed/{kind}_{size}/ (image_id '/' -> '__')
+  png_compression: 3
