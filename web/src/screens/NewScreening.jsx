@@ -219,9 +219,9 @@ function VisitStep({ baby, value, onChange, onBack, onNext }) {
       <Field label="Post-menstrual age today (weeks)" optional hint="Gestational age at birth plus weeks since birth." error={errors.pmaWeeks}>
         <input className="field-input" inputMode="decimal" value={value.pmaWeeks} onChange={(e) => onChange({ ...value, pmaWeeks: e.target.value })} />
       </Field>
-      <Field label="Camera" error={errors.camera}>
-        <select className="field-input" value={value.camera} onChange={(e) => onChange({ ...value, camera: e.target.value })} required>
-          <option value="">Choose camera…</option>
+      <Field label="Camera" optional hint="The AI reads the photo alone; the camera is kept for the report and per-camera checks." error={errors.camera}>
+        <select className="field-input" value={value.camera} onChange={(e) => onChange({ ...value, camera: e.target.value })}>
+          <option value="">Not known</option>
           {CAMERAS.map((c) => (
             <option key={c.code} value={c.code}>
               {c.label}

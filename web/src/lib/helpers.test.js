@@ -57,10 +57,9 @@ describe('validation', () => {
   it('validates the visit form', () => {
     const today = '2026-10-25';
     expect(validateVisit({ pmaWeeks: '34', camera: 'neo', date: '2026-10-25' }, today, 28)).toEqual({});
-    expect(validateVisit({ pmaWeeks: '', camera: '', date: '' }, today)).toEqual({
-      camera: 'Choose the camera used.',
-      date: 'Enter the visit date.',
-    });
+    // PMA and camera are optional; only the date is needed.
+    expect(validateVisit({ pmaWeeks: '', camera: '', date: '' }, today)).toEqual({ date: 'Enter the visit date.' });
+    expect(validateVisit({ pmaWeeks: '', camera: '', date: '2026-10-25' }, today)).toEqual({});
     expect(validateVisit({ pmaWeeks: '27', camera: 'neo', date: '2026-10-26' }, today, 28)).toEqual({
       pmaWeeks: 'PMA cannot be less than the gestational age at birth (28 weeks).',
       date: 'The visit date cannot be in the future.',

@@ -98,9 +98,13 @@ describe('routing and screens (mock API)', () => {
     await user.click(continueBtn);
 
     expect(await screen.findByRole('heading', { name: 'About this visit' })).toBeInTheDocument();
+    // Camera and PMA are optional: the camera starts as "Not known" and Continue works without them.
+    expect(screen.getByLabelText(/Camera/)).toHaveDisplayValue('Not known');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByText('Choose the camera used.')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Camera'), 'neo');
+    expect(await screen.findByRole('heading', { name: 'Add photos' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('heading', { name: 'About this visit' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/Camera/), 'neo');
     await user.type(screen.getByLabelText(/Post-menstrual age/), '34');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 

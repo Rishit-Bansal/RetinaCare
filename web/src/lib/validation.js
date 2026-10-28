@@ -35,7 +35,8 @@ export function validateBaby(v) {
 }
 
 /**
- * `v`: { pmaWeeks, camera, date } as typed. `today` is yyyy-mm-dd (local).
+ * `v`: { pmaWeeks, camera, date } as typed. `today` is yyyy-mm-dd (local). PMA and camera are optional (the AI reads
+ * the photo alone; both are recorded for the report, the history chart and per-camera checks).
  * `gaWeeks` (if known) is a lower bound for the PMA.
  */
 export function validateVisit(v, today, gaWeeks) {
@@ -46,7 +47,6 @@ export function validateVisit(v, today, gaWeeks) {
   else if (pma !== undefined && gaWeeks !== null && gaWeeks !== undefined && pma < gaWeeks) {
     errors.pmaWeeks = `PMA cannot be less than the gestational age at birth (${gaWeeks} weeks).`;
   }
-  if (!v.camera) errors.camera = 'Choose the camera used.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) errors.date = 'Enter the visit date.';
   else if (v.date > today) errors.date = 'The visit date cannot be in the future.';
   return errors;
