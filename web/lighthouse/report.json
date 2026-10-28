@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-10-26T06:38:54.034Z",
+  "generatedAt": "2026-10-28T17:25:05.224Z",
   "lighthouseVersion": "12",
-  "build": "mock (VITE_MOCK_API=true, MSW answers /api; stub results labelled \"Demo mode — not trained\")",
+  "build": "mock (VITE_MOCK_API=true, the in-memory mock API (src/mocks/mockApi.js) answers /api; stub results labelled \"Demo mode — not trained\")",
   "targets": {
     "performance": 90,
     "accessibility": 95
@@ -14,15 +14,15 @@
       "title": "Sign in · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.95,
+        "performance": 0.99,
         "accessibility": 1,
-        "best-practices": 0.96
+        "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2181.91,
-        "lcpMs": 2558.292,
-        "tbtMs": 9.5,
-        "cls": 0.03208451521071051
+        "fcpMs": 1591.1975000000002,
+        "lcpMs": 1669.4370000000001,
+        "tbtMs": 0,
+        "cls": 0.030354424120976504
       },
       "passed": true,
       "failed": []
@@ -34,15 +34,15 @@
       "title": "Home · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.95,
+        "performance": 0.99,
         "accessibility": 1,
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2182.1282499999998,
-        "lcpMs": 2558.5539,
-        "tbtMs": 0,
-        "cls": 0
+        "fcpMs": 1601.4993749999999,
+        "lcpMs": 1681.79925,
+        "tbtMs": 0.5,
+        "cls": 0.01999914369530907
       },
       "passed": true,
       "failed": []
@@ -54,15 +54,15 @@
       "title": "New screening · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.95,
+        "performance": 0.99,
         "accessibility": 1,
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2191.9455,
-        "lcpMs": 2570.3346,
-        "tbtMs": 10.5,
-        "cls": 0.016734492811548596
+        "fcpMs": 1594.714125,
+        "lcpMs": 1673.65695,
+        "tbtMs": 0,
+        "cls": 0.016752840150088683
       },
       "passed": true,
       "failed": []
@@ -74,14 +74,14 @@
       "title": "Result · BABY-001 · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.92,
+        "performance": 0.99,
         "accessibility": 1,
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2194.172125,
-        "lcpMs": 2958.6754,
-        "tbtMs": 13,
+        "fcpMs": 1604.9833749999998,
+        "lcpMs": 1860.98005,
+        "tbtMs": 4,
         "cls": 0
       },
       "passed": true,
@@ -94,14 +94,14 @@
       "title": "History · BABY-001 · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.93,
+        "performance": 0.99,
         "accessibility": 1,
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2191.0724999999998,
-        "lcpMs": 2879.716,
-        "tbtMs": 0.5,
+        "fcpMs": 1607.4262500000002,
+        "lcpMs": 1861.9115000000002,
+        "tbtMs": 2,
         "cls": 0
       },
       "passed": true,
@@ -114,14 +114,14 @@
       "title": "About the model · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.92,
+        "performance": 0.99,
         "accessibility": 1,
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2182.68825,
-        "lcpMs": 2866.3012,
-        "tbtMs": 8,
+        "fcpMs": 1295.41775,
+        "lcpMs": 1692.5013,
+        "tbtMs": 4,
         "cls": 0.06661755217922162
       },
       "passed": true,
@@ -134,14 +134,14 @@
       "title": "Settings · ROP Screening",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.95,
+        "performance": 0.99,
         "accessibility": 1,
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 2181.3671249999998,
-        "lcpMs": 2557.64055,
-        "tbtMs": 7.5,
+        "fcpMs": 1586.5715,
+        "lcpMs": 1663.8858,
+        "tbtMs": 1.5,
         "cls": 0
       },
       "passed": true,
@@ -156,13 +156,13 @@
       "scores": {
         "performance": 1,
         "accessibility": 1,
-        "best-practices": 0.96
+        "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 485.81775000000005,
-        "lcpMs": 566.9813,
+        "fcpMs": 396.53274999999996,
+        "lcpMs": 425.8393,
         "tbtMs": 0,
-        "cls": 0.009956565756063391
+        "cls": 0.009581857980912354
       },
       "passed": true,
       "failed": []
@@ -179,8 +179,8 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 480.067875,
-        "lcpMs": 544.08145,
+        "fcpMs": 400.249875,
+        "lcpMs": 424.29985,
         "tbtMs": 0,
         "cls": 0.009581857980912354
       },
@@ -199,10 +199,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 478.27812500000005,
-        "lcpMs": 541.93375,
+        "fcpMs": 423.22925,
+        "lcpMs": 453.8751,
         "tbtMs": 0,
-        "cls": 0.01931642656196228
+        "cls": 0.010203991365084823
       },
       "passed": true,
       "failed": []
@@ -219,10 +219,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 476.46187499999996,
-        "lcpMs": 707.3389999999999,
+        "fcpMs": 418.22299999999996,
+        "lcpMs": 491.8676,
         "tbtMs": 0,
-        "cls": 0
+        "cls": 0.0001340994985051855
       },
       "passed": true,
       "failed": []
@@ -239,8 +239,8 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 473.598375,
-        "lcpMs": 662.7574,
+        "fcpMs": 424.05075,
+        "lcpMs": 470.86089999999996,
         "tbtMs": 0,
         "cls": 0
       },
@@ -259,10 +259,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 466.337125,
-        "lcpMs": 651.1394,
+        "fcpMs": 419.22637499999996,
+        "lcpMs": 465.07165,
         "tbtMs": 0,
-        "cls": 0.009581857980912354
+        "cls": 0.012692254618684878
       },
       "passed": true,
       "failed": []
@@ -279,10 +279,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 468.62350000000004,
-        "lcpMs": 530.3482,
+        "fcpMs": 391.93325000000004,
+        "lcpMs": 414.3199,
         "tbtMs": 0,
-        "cls": 0.009581857980912354
+        "cls": 0.009859106798879257
       },
       "passed": true,
       "failed": []

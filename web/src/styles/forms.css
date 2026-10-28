@@ -1,0 +1,271 @@
+/* Forms and the remaining screens: new screening wizard, quality feedback, settings, report, about. */
+
+.heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.form-grid {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Wizard step indicator */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.step {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.step.is-done {
+  color: var(--text);
+}
+.step.is-current {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+  color: var(--text);
+}
+.step-number {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Baby search */
+.search-field {
+  position: relative;
+}
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search-field .field-input {
+  padding-left: 2.5rem;
+}
+
+/* Choice cards with a native radio (baby list, theme, text size) */
+.radio-cards {
+  display: grid;
+  gap: 0.5rem;
+}
+@media (min-width: 640px) {
+  .radio-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.radio-card {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+.radio-card:hover {
+  border-color: var(--line-strong);
+}
+.radio-card.is-checked {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+}
+.radio-card:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.radio-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+/* "Add a new baby" */
+.add-baby {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
+.add-baby-form {
+  border-top: 1px solid var(--line);
+  padding: 1rem;
+}
+
+/* Photo picker: the tile lifts while photos are dragged over it. */
+.dropzone-lift {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 250ms var(--spring),
+    box-shadow 250ms;
+}
+.dropzone-lift.is-drag {
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-6px) scale(1.01);
+}
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+  text-align: center;
+}
+.dropzone.is-drag {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+}
+
+/* Selected photos */
+.photo-grid {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.photo-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+}
+.photo-card-body {
+  min-width: 0;
+}
+.segmented-eye {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.125rem;
+}
+.segmented-eye .segmented-item {
+  color: var(--muted);
+}
+.segmented-eye .segmented-item[aria-checked='true'] {
+  color: var(--on-primary);
+}
+.thumb {
+  width: 6rem;
+  height: 6rem;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  background-color: #000;
+  object-fit: cover;
+}
+
+/* Quality feedback */
+.retake-head {
+  display: flex;
+  gap: 1rem;
+}
+.retake-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Settings */
+.fieldset-title {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.setting-label {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+/* Report preview */
+.report {
+  padding: 1rem;
+}
+.report > * + * {
+  margin-top: 1.5rem;
+}
+@media (min-width: 640px) {
+  .report {
+    padding: 2rem;
+  }
+}
+.report-header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.report-title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+.report-columns {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .report-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.report-item {
+  display: flex;
+  gap: 0.5rem;
+}
+.report-footer {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+/* About the model */
+.key-values {
+  display: grid;
+  gap: 0.25rem 1rem;
+}
+@media (min-width: 640px) {
+  .key-values {
+    grid-template-columns: minmax(10rem, auto) 1fr;
+  }
+}
+.key-value {
+  display: contents;
+}
+.card-json {
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}

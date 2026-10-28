@@ -42,7 +42,7 @@ eval: ## LODO, soft-label ablation, explainability, adult-data study, safety
 export: ## ONNX release bundle + model cards
 	$(RUN) export $(ARGS)
 
-serve: ## docker compose up (db, ml-service, api, web), or the same stack natively
+serve: ## docker compose up (ml-service, api, web), or the same stack natively
 	$(RUN) serve $(ARGS)
 
 serve-bg: ## start the stack in the background (pid file data/run/stack.json)

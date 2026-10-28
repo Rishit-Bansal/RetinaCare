@@ -1,7 +1,7 @@
 """Choose demo images for the app seed (CLAUDE.md B9: "demo users and patients that use external-test images only").
 
 Only images from the TEST split of the base patient-level split are eligible - the production model never
-trained or tuned on them. Writes data/interim/demo_images.json in the format read by api/prisma/seed.ts:
+trained or tuned on them. Writes data/interim/demo_images.json in the format read by api/scripts/seed.js:
     [{"path", "babyCode", "eye", "pmaWeeks", "camera", "gaWeeks", "bwGrams", "source"}]
 Several visits per demo baby are kept (when the dataset has them) so the VSI trend screen has data.
 Images are not copied into git; the seed reads them from data/ at run time.

@@ -1,46 +1,44 @@
-// ESLint 9 flat config: TypeScript, React hooks, React Refresh and jsx-a11y (accessibility) rules.
+// ESLint 9 flat config for plain JavaScript + JSX: recommended JS rules, React hooks rules, JSX variable tracking
+// and jsx-a11y (accessibility) rules.
 import js from '@eslint/js';
 import globals from 'globals';
+import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
-import reactRefresh from 'eslint-plugin-react-refresh';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
-import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
+export default [
+  { ignores: ['dist', 'dist-mock', 'coverage', 'playwright-report', 'test-results', 'lighthouse', 'node_modules'] },
+  js.configs.recommended,
   {
-    ignores: [
-      'dist',
-      'dist-mock',
-      'coverage',
-      'playwright-report',
-      'test-results',
-      'lighthouse',
-      'node_modules',
-      'public/mockServiceWorker.js',
-    ],
-  },
-  {
-    files: ['src/**/*.{ts,tsx}'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended, jsxA11y.flatConfigs.recommended],
-    languageOptions: { ecmaVersion: 2022, globals: globals.browser },
-    plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    files: ['src/**/*.{js,jsx}'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    settings: { react: { version: '18.3' } },
+    plugins: { react, 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // Count variables used in JSX (<Button />) as used, and catch undefined components and missing keys.
+      'react/jsx-uses-vars': 'error',
+      'react/jsx-no-undef': 'error',
+      'react/jsx-key': 'error',
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
       // Labels wrap or reference their controls via htmlFor/useId; the rule cannot follow cloned ids.
       'jsx-a11y/label-has-associated-control': ['error', { assert: 'either', depth: 3 }],
-      // Scrollable regions (role=region + label) must be keyboard-focusable (WCAG 2.1.1).
+      // Scrollable regions and tab panels (role + label) must be keyboard-focusable (WCAG 2.1.1).
       'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'], allowExpressionValues: true }],
     },
   },
   {
-    files: ['src/**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
-    rules: { 'react-refresh/only-export-components': 'off' },
+    files: ['src/**/*.test.{js,jsx}', 'src/test/**/*.{js,jsx}'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
   {
-    files: ['scripts/**/*.mjs', 'e2e/**/*.ts', '*.config.{ts,js}'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    languageOptions: { ecmaVersion: 2022, globals: globals.node },
+    files: ['scripts/**/*.mjs', 'e2e/**/*.js', '*.config.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
   },
-);
+];

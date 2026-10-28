@@ -1,7 +1,7 @@
 # Continuous integration for the ROP screening project (CLAUDE.md C3: "Tests pass in CI").
 #
 #   python  ml/ unit tests on CPU (CPU torch wheels; CPU onnxruntime instead of onnxruntime-gpu)
-#   api     Node 22: prisma generate, type-check, build, migrations on PostgreSQL 16, Jest + Supertest
+#   api     Node 22: Vitest + Supertest on a throw-away SQLite database (plain JavaScript, no build step)
 #   web     Node 22: build, bundle-size budget, Vitest, Playwright e2e:mock with axe, Lighthouse (optional)
 #   infra   static validation of docker-compose.yml and nginx.conf, runner self-test
 #
@@ -74,22 +74,6 @@ jobs:
     defaults:
       run:
         working-directory: api
-    services:
-      # Real PostgreSQL 16 (same major version as infra/docker-compose.yml) to verify the migrations.
-      # The Jest suite itself starts a throw-away embedded PostgreSQL (api/jest.config.js).
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: rop
-          POSTGRES_PASSWORD: rop
-          POSTGRES_DB: rop
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U rop -d rop"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     env:
       NODE_ENV: test
       JWT_SECRET: ci-only-test-secret-not-for-production
@@ -105,21 +89,10 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Prisma client
-        run: npx prisma generate
-
-      - name: Type-check (lint)
+      - name: Lint (node --check syntax check of every file)
         run: npm run lint
 
-      - name: Build
-        run: npm run build
-
-      - name: Apply migrations to PostgreSQL 16
-        env:
-          DATABASE_URL: postgresql://rop:rop@localhost:5432/rop
-        run: npx prisma migrate deploy
-
-      - name: Tests (Jest + Supertest)
+      - name: Tests (Vitest + Supertest, SQLite)
         run: npm test
 
   web:

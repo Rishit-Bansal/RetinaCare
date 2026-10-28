@@ -2,13 +2,13 @@
 /**
  * Lighthouse check (CLAUDE.md B10 targets: performance >= 90, accessibility >= 95).
  *
- * 1. Builds the app in mock mode (`npm run build:mock`, MSW answers /api, so no backend is needed);
+ * 1. Builds the app in mock mode (`npm run build:mock`, the in-memory mock API answers /api, so no backend is needed);
  *    pass --no-build to reuse dist-mock/.
  * 2. Serves it with `vite preview --mode mock` on port 4175 (override with LIGHTHOUSE_PORT).
  * 3. Runs Lighthouse (npm `lighthouse` + `chrome-launcher`) with the mobile (default Lighthouse config, simulated
  *    throttling) and desktop presets on the sign-in page and the main signed-in screens: home, new screening, a
  *    result, a baby history, about and settings. Lighthouse opens each page in a fresh tab with cleared storage, so
- *    the signed-in pages carry `?mock-session=1`, which makes the mock API (src/mocks/browser.ts, mock builds only)
+ *    the signed-in pages carry `?mock-session=1`, which makes the mock API (src/mocks/browser.js, mock builds only)
  *    start signed in as the demo worker. Before auditing, Playwright checks that every page reaches its loaded
  *    screen (document title, no redirect); Lighthouse's final URL is checked again.
  * 4. Writes web/lighthouse/report.json (summary) and lighthouse/lhr-<formFactor>-<page>.json (full reports), and
@@ -34,7 +34,7 @@ const formFactors = ffArg === 'both' ? ['mobile', 'desktop'] : [ffArg];
 const PORT = Number(process.env.LIGHTHOUSE_PORT ?? 4175);
 const BASE = `http://localhost:${PORT}`;
 const SIGNED_IN = 'mock-session=1';
-/** Mock-database ids (src/mocks/db.ts): screening s-1 belongs to baby p-1. `title`: start of the loaded screen's title. */
+/** Mock-database ids (src/mocks/db.js): screening s-1 belongs to baby p-1. `title`: start of the loaded screen's title. */
 const PAGES = [
   { name: 'signin', path: '/signin', title: 'Sign in' },
   { name: 'home', path: `/?${SIGNED_IN}`, title: 'Home' },
@@ -204,7 +204,7 @@ async function main() {
   const report = {
     generatedAt: new Date().toISOString(),
     lighthouseVersion: '12',
-    build: 'mock (VITE_MOCK_API=true, MSW answers /api; stub results labelled "Demo mode — not trained")',
+    build: 'mock (VITE_MOCK_API=true, the in-memory mock API (src/mocks/mockApi.js) answers /api; stub results labelled "Demo mode — not trained")',
     targets: { performance: TARGETS.performance * 100, accessibility: TARGETS.accessibility * 100 },
     pages,
     passed,

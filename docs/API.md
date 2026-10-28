@@ -1,6 +1,7 @@
 # Backend API (`api/`)
 
-Node.js 22 + Express 5 + TypeScript (strict) + Prisma 6 + PostgreSQL. Module 4 (M4.3) of `CLAUDE.md`;
+Node.js 22 + Express 5, plain JavaScript (ES modules), SQLite through Node's built-in `node:sqlite` (one database
+file, no database server, no ORM). Module 4 (M4.3) of `CLAUDE.md`;
 the binding contract is `docs/INTERFACES.md` §7–§8.
 
 > **Screening support only. Not a diagnosis.** Every response that carries results includes
@@ -9,40 +10,38 @@ the binding contract is `docs/INTERFACES.md` §7–§8.
 > marked "DEMO MODE — NOT TRAINED". The API never computes or invents metrics; the only numbers it shows are stored
 > per-image model outputs and the model card written by the evaluation scripts (`models/model_card.json`).
 > Every response (including errors, 404s, health and PDFs) also carries the header
-> `X-Disclaimer: Screening support only. Not a diagnosis.` (one middleware in `src/app.ts`), and error bodies,
+> `X-Disclaimer: Screening support only. Not a diagnosis.` (one middleware in `src/app.js`), and error bodies,
 > `POST /api/auth/login` and `GET /api/me` include the `"disclaimer"` field.
 
-## Run locally (no Docker, no system PostgreSQL)
+## Run locally (no Docker, no database server)
 
 All commands run inside `api/` (quote the repository path: it contains spaces).
 
 ```bash
-npm install                 # also installs the embedded PostgreSQL binaries (embedded-postgres, windows-x64)
-npx prisma generate
-npm run db:start            # terminal 1: PostgreSQL on :5433, data in ../data/pg (Ctrl+C stops it cleanly)
-npm run db:migrate          # terminal 2: prisma migrate deploy (applies api/prisma/migrations)
+npm install                 # Express, multer, helmet, rate limiting, jsonwebtoken, bcryptjs, pdfkit
+npm run db:migrate          # creates the SQLite tables in ../data/app.sqlite if missing (also done on start-up)
 npm run db:seed             # demo users + patients (+ demo screenings, see below)
-npm run dev                 # API on http://localhost:4000/api (tsx watch)
+npm run dev                 # API on http://localhost:4000/api (node --watch restarts on changes)
 ```
 
-Production-style: `npm run build && npm start` (runs `dist/index.js`).
+Production-style: `npm start` (plain JavaScript: there is no build step).
 
 | Script | What it does |
 |---|---|
-| `dev` | `tsx watch src/index.ts` |
-| `build` | `tsc -p tsconfig.build.json` → `dist/` |
-| `start` | `node dist/index.js` |
-| `test` | Jest + Supertest (starts its own throw-away PostgreSQL, see "Tests") |
-| `db:start` | Embedded PostgreSQL in the foreground on port 5433, data dir `../data/pg`. First run: `initdb`. Every run: creates role/password `rop`/`rop` and databases `rop` and `rop_test` if missing. Idempotent (adopts a server already running on that data dir). Ctrl+C / SIGINT / SIGTERM / SIGBREAK → `pg_ctl stop -m fast`. Options: `-- --port N --data-dir DIR --no-foreground` |
-| `db:stop` | Cleanly stops the server running on `../data/pg` (e.g. from another terminal or a supervisor such as `scripts/run.py`; on Windows a supervisor can also send CTRL_BREAK) |
-| `db:migrate` | `prisma migrate deploy` with the validated `DATABASE_URL` (works without a `.env`) |
-| `db:seed` | `prisma/seed.ts` (idempotent) |
-| `db:clean-test` | `scripts/clean-test.ts`: deletes test leftovers from the dev database: patients whose `babyCode` starts with `E2E-` (Playwright real-stack flow) or `REVIEW-` (manual review runs), with their screenings and stored photo / overlay files. Demo babies are never touched |
-| `lint` | `tsc --noEmit` over `src/`, `scripts/`, `prisma/` and `tests/` |
+| `dev` | `node --watch src/index.js` |
+| `start` | `node src/index.js` |
+| `test` | Vitest + Supertest (each test file gets its own throw-away SQLite database, see "Tests") |
+| `db:migrate` | `scripts/migrate.js`: applies `src/schema.sql` (`CREATE TABLE IF NOT EXISTS`, idempotent) to `DATABASE_FILE` |
+| `db:seed` | `scripts/seed.js` (idempotent) |
+| `db:clean-test` | `scripts/clean-test.js`: deletes test leftovers from the dev database: patients whose `babyCode` starts with `E2E-` (Playwright real-stack flow) or `REVIEW-` (manual review runs), with their screenings and stored photo / overlay files. Demo babies are never touched |
+| `db:reset` | `scripts/reset.js`: drops and recreates every table (local development only) |
+| `lint` | `scripts/check-syntax.js`: `node --check` over `src/`, `scripts/` and `tests/` |
 
-PostgreSQL superuser of the embedded cluster: `postgres` / `postgres` (localhost only, local development only).
+The database is a single file (`data/app.sqlite` by default); delete it, or run `npm run db:reset`, to start empty.
+`node:sqlite` is built into Node 22.13+; the scripts pass `--disable-warning=ExperimentalWarning` to hide Node's
+"experimental" notice.
 
-## Configuration (environment, validated with zod)
+## Configuration (environment, validated in `src/config.js`)
 
 Copy `api/.env.example` to `api/.env` if you need to change anything; all values have local defaults. Relative paths are
 resolved against the **repository root**.
@@ -51,7 +50,7 @@ resolved against the **repository root**.
 |---|---|---|
 | `NODE_ENV` | `development` | `production` requires `JWT_SECRET` and turns on secure cookies |
 | `PORT` | `4000` | |
-| `DATABASE_URL` | `postgresql://rop:rop@localhost:5433/rop` | |
+| `DATABASE_FILE` | `data/app.sqlite` | SQLite file (created on first start); `:memory:` for a throw-away database |
 | `ML_URL` | `http://127.0.0.1:8000` | FastAPI ML service (127.0.0.1 rather than localhost avoids a ~2 s IPv6-first lookup on Windows) |
 | `ML_TIMEOUT_MS` | `120000` | per image |
 | `JWT_SECRET` | dev-only default + warning | ≥ 16 characters |
@@ -61,7 +60,7 @@ resolved against the **repository root**.
 | `DEMO_IMAGES_PATH` | `data/interim/demo_images.json` | seed input |
 | `CORS_ORIGIN` | `http://localhost:5173` | comma-separated list; credentials allowed |
 | `COOKIE_SECURE` | `true` only in production | |
-| `LOG_LEVEL` | `info` (`silent` in tests) | pino |
+| `LOG_LEVEL` | `info` (`silent` in tests) | `src/logger.js`: plain-text console lines (method, path, status, duration per request; never headers, cookies or bodies); `fatal` / `trace` are aliases of `error` / `debug` |
 | `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` | 15 min / 1000 | general limit per IP |
 | `LOGIN_RATE_LIMIT_MAX` | `10` | failed sign-ins per IP per window → `429 RATE_LIMITED` |
 | `TRUST_PROXY` | unset (false) | Express `trust proxy`; the client IP for rate limits/audit is the TCP peer unless set. Set `1` behind one reverse proxy that appends `X-Forwarded-For` (nginx); never trust it when clients can reach the API directly or through the Vite proxy (which forwards client headers unchanged) |
@@ -94,7 +93,7 @@ Entries with the same baby, PMA, camera (and optional `date`) form one screening
 visits are spaced one week per PMA week, the latest PMA being "today". If the file or the ML service is missing, the
 seed creates users and patients only and prints why. Re-running skips images already seeded (same MD5 for the same baby).
 Whenever demo screenings are replaced (`SEED_RESET_DEMO=1`, or STUB results once the ML service runs real models), their
-stored photo and overlay files are deleted with the rows (`deleteScreeningsWithFiles` in `prisma/seed.ts`), so no files
+stored photo and overlay files are deleted with the rows (`deleteScreeningsWithFiles` in `scripts/seed.js`), so no files
 are orphaned.
 
 ## Conventions
@@ -236,7 +235,7 @@ Response `201`:
   the summary decision badge.
 - One block per photo: decision badge in words + colour + symbol (▲ refer urgently, ● refer for review, ? not sure,
   ↻ retake, ✓ no referral; white text on fills that all reach WCAG AA ≥ 4.5:1, amber is #975A16, checked in
-  `tests/unit.test.ts`), VSI 1–9 gauge with normal (1–3) / pre-plus (3–7) / plus (7–9) display zones (the zones of the
+  `tests/unit.test.js`), VSI 1–9 gauge with normal (1–3) / pre-plus (3–7) / plus (7–9) display zones (the zones of the
   nearest grade anchor 1 / 5 / 9; referral decisions come from the ML policy, not from these zones), class probabilities,
   confidence (calibrated or not), photo quality with reasons, unusual-image flag with distance and threshold, bleeding
   probability (or "probe not available — covered by the unusual-image flag"), "why this result" reasons, vessel
@@ -246,23 +245,22 @@ Response `201`:
 
 ## Storage
 
-`src/storage` defines a small S3-compatible interface (`put`, `get`, `stream`, `delete`, `exists`). `LocalStorage`
-(complete) stores objects under `STORAGE_DIR` with keys like `screenings/<screeningId>/<imageId>/original.png` and
-`…/overlay-vessels.png` (atomic writes, traversal-safe keys). `S3Storage` is a placeholder behind the same interface.
+`src/storage/local.js` (`LocalStorage`: `put`, `get`, `stream`, `delete`, `exists`) stores objects under `STORAGE_DIR` with keys like
+`screenings/<screeningId>/<imageId>/original.png` and `…/overlay-vessels.png` (atomic writes, traversal-safe keys).
 
 ## Database
 
-Prisma schema `api/prisma/schema.prisma`, initial migration `api/prisma/migrations/20261025000000_init`:
+Plain SQL schema `api/src/schema.sql` (applied idempotently by `src/db.js` on start-up and by `npm run db:migrate`;
+foreign keys on, JSON values stored as TEXT and parsed in `src/services/records.js`):
 `User`, `Patient`, `Screening`, `Image` (with `slot` and `replacedAt` for retakes), `Result` (one per image: `vsi`,
 `probs`, `decision`, `reasons`, `evidence` (vessel features, disc, overlay storage keys), `quality`, `ood`, `bleeding`,
 `severity`, `modelVersion`, `rawResponse` with overlays replaced by `storage:<key>`), `AuditLog`.
 
 ## Tests
 
-`npm test` (Jest + Supertest + ts-jest). `tests/globalSetup.ts` starts a throw-away embedded PostgreSQL on port 5434
-(or a free port) in a temporary directory, applies the migrations with `prisma migrate deploy`, and
-`tests/globalTeardown.ts` stops it and deletes the directory. The ML service is replaced by a tiny Express server
-(`tests/helpers/fakeMl.ts`) returning a fixture B8 response, HTTP 500, a contract-breaking body, or failing on the N-th
+`npm test` (Vitest + Supertest). `tests/helpers/context.js` gives every test file its own throw-away SQLite
+database in a temporary directory, deleted afterwards. The ML service is replaced by a tiny Express server
+(`tests/helpers/fakeMl.js`) returning a fixture B8 response, HTTP 500, a contract-breaking body, or failing on the N-th
 call. Test images are generated in memory (no dataset images). Covered: login success/failure and cookie flags, auth
 required on every protected route, roles, patient create/list/search/detail with VSI trend, screenings with 1 and 4
 images, rejection of 0 / 5 images, wrong MIME, disguised content and > 10 MB, ML failures → 502 with nothing stored,

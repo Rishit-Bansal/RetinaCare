@@ -74,7 +74,7 @@ equivalent. Use the right-hand column on machines without GNU make.
 
 | `make` | Without make | What it does |
 |---|---|---|
-| `make setup` | `python scripts/run.py setup` | `.venv` (uv if available), CUDA 12.8 torch when an NVIDIA GPU is present (else CPU wheels), `ml/requirements.txt`, `pip install -e ml`, `npm ci` in `api/` and `web/`, `prisma generate`, Playwright Chromium |
+| `make setup` | `python scripts/run.py setup` | `.venv` (uv if available), CUDA 12.8 torch when an NVIDIA GPU is present (else CPU wheels), `ml/requirements.txt`, `pip install -e ml`, `npm ci` in `api/` and `web/`, Playwright Chromium |
 | `make gpu-check` | `python scripts/run.py gpu-check` | GPU, VRAM, driver, CUDA; writes `configs/gpu_profile.yaml`; short speed test |
 | `make data` | `python scripts/run.py data` | download -> inspect -> manifest -> preprocess cache (missing datasets are skipped and logged in `data/DATASETS_FOUND.md`) |
 | `make train` | `python scripts/run.py train` | all training on the local GPU, one model at a time, resumable |
@@ -123,9 +123,9 @@ python scripts/run.py demo
 | # | Task | Why |
 |---|---|---|
 | H1 | Free Kaggle account, accept the dataset terms, place `kaggle.json` in `~/.kaggle/` | The Czech ROP set is hosted on Kaggle (data only; no Kaggle GPU) |
-| H2 | (Optional) Accept the APTOS 2019 competition rules (sign in on kaggle.com, open the competition, "Join Competition") | Adult images for self-supervised pretraining and the adult OOD set. Until then the other adult sets (DRIVE, STARE, CHASE_DB1, HRF, FIVES) are used. After accepting, `python scripts/run.py data` downloads APTOS and `python scripts/run.py train` re-runs the four SimCLR (S4) pretrainings and their fine-tunes automatically (finished runs whose adult pool lacks APTOS are moved to `models/runs/_superseded/`) |
-| H3 | Register on the DRIVE challenge site (drive.grand-challenge.org: sign in, join the challenge) and put DRIVE into `data/raw/adult/drive/` | Registration required; a public Kaggle mirror is used as a fallback. The checker reports DONE only for an official copy (a human-provided folder without the downloader's `archives/` marker) and PARTIAL for the mirror |
-| H4 | (Optional) Request the RETFound weights: sign in on huggingface.co, accept the access form of `YukunZhou/RETFound_mae_natureCFP` (linked from the official RETFound_MAE GitHub), download `RETFound_mae_natureCFP.pth`, then run `python scripts/fetch_retfound.py` (or set `RETFOUND_WEIGHTS`) | Adult-data strategy S2. `make train` then runs 8 extra LODO fine-tunes (ViT-L/16 at 224 px, first 12 blocks frozen to fit 8 GB, about 4-5 h): RETFound vs the same ViT-L with MAE ImageNet weights. Without the weights S1, S3 and S4 still run |
+| H2 | (Optional) Accept the APTOS 2019 competition rules (sign in on kaggle.com, open the competition, "Join Competition") | Adult images for self-supervised pretraining and the adult OOD set. **Done** (rules accepted 2026-10-26; Kaggle asks for phone verification first). Without it the other adult sets (DRIVE, STARE, CHASE_DB1, HRF, FIVES) are used. After accepting, `python scripts/run.py data` downloads APTOS and `python scripts/run.py train` re-runs the four SimCLR (S4) pretrainings and their fine-tunes automatically (finished runs whose adult pool lacks APTOS are moved to `models/runs/_superseded/`) |
+| H3 | Register on the DRIVE challenge site (drive.grand-challenge.org: sign in, join the challenge) and put DRIVE into `data/raw/adult/drive/` | Registration required. **Done:** the official copy (identical to the public Kaggle mirror used before, byte for byte) is in place; without it `make data` falls back to the mirror. The checker reports DONE only for an official copy (a human-provided folder without the downloader's `archives/` marker) and PARTIAL for the mirror |
+| H4 | (Optional) Request the RETFound weights: sign in on huggingface.co, accept the access form of `YukunZhou/RETFound_mae_natureCFP` (linked from the official RETFound_MAE GitHub), download `RETFound_mae_natureCFP.pth`, then run `python scripts/fetch_retfound.py` (or set `RETFOUND_WEIGHTS`) | Adult-data strategy S2. **Done** (access granted 2026-10-26; the 3.95 GB file is the MAE pretraining checkpoint, encoder + decoder + optimizer state; `models/pretrained/RETFound_mae_natureCFP.json` records its SHA-256). `make train` then runs 8 extra LODO fine-tunes (ViT-L/16 at 224 px, first 12 blocks frozen to fit 8 GB, about 4-5 h): RETFound vs the same ViT-L with MAE ImageNet weights. Without the weights S1, S3 and S4 still run |
 | H5 | (Optional) Arrange Macretina access -> `data/raw/macretina/` | Second Indian test set. **Done:** the paper's Data Availability statement links a figshare item (CC BY 4.0) whose server rejects scripted downloads; download `Macretina.zip` in a browser into `data/raw/macretina/archives/` and run `python scripts/run.py data` |
 | H6 | Install the NVIDIA driver, then run `make gpu-check` | All training runs on the laptop GPU |
 
@@ -179,8 +179,8 @@ Only public datasets are used; formats were inspected, not assumed, and are docu
 make serve        # = docker compose -f infra/docker-compose.yml up --build
 ```
 
-Services: `db` (PostgreSQL 16, host port 5433), `ml-service` (FastAPI + ONNX Runtime CPU, 8000), `api`
-(Node/Express, 4000) and `web` (nginx serving the SPA and proxying `/api`, http://localhost:5173). `models/` is
+Services: `ml-service` (FastAPI + ONNX Runtime CPU, 8000), `api` (Node/Express with a SQLite database file on
+the `db` volume, 4000) and `web` (nginx serving the SPA and proxying `/api`, http://localhost:5173). `models/` is
 mounted read-only, so a newly exported release bundle needs no image rebuild. `python scripts/run.py serve` sets
 `JWT_SECRET` automatically; when calling `docker compose` yourself, export `JWT_SECRET` first.
 
@@ -189,15 +189,16 @@ mounted read-only, so a newly exported release bundle needs no image rebuild. `p
 When Docker is not installed, `python scripts/run.py serve` starts the same stack natively
 (`docs/INTERFACES.md` section 8):
 
-1. embedded PostgreSQL via `npm --prefix api run db:start` (data in `data/pg/`, port 5433), then `db:migrate`;
-2. the ML service: `uvicorn ropnet.serve.app:app --host 127.0.0.1 --port 8000`;
-3. the API: `npm --prefix api run build && npm --prefix api run start` (port 4000);
+1. `npm --prefix api run db:migrate` creates the SQLite database `data/app.sqlite` if needed (no database server);
+2. the ML service: `uvicorn ropnet.serve.app:app --host 127.0.0.1 --port 8000` (set `ROP_DEVICE=cpu` to keep it
+   off the GPU, e.g. while training);
+3. the API: `npm --prefix api run start` (port 4000; plain JavaScript, no build step);
 4. the web app: `npm --prefix web run build && npm --prefix web run preview` (port 5173, proxies `/api`).
 
-It waits for each health check, prints the URLs, streams logs prefixed with `[db]`, `[ml]`, `[api]`, `[web]`
+It waits for each health check, prints the URLs, streams logs prefixed with `[ml]`, `[api]`, `[web]`
 (also written to `data/run/logs/`) and stops everything cleanly on Ctrl+C (process trees on Windows, process
 groups on Linux/macOS). Use `--background` / `--stop` to detach, `--no-build` to skip the builds and `status`
-to see which services are up. Environment: `DATABASE_URL=postgresql://rop:rop@localhost:5433/rop`,
+to see which services are up. Environment: `DATABASE_FILE=data/app.sqlite`,
 `ML_URL=http://127.0.0.1:8000`, `STORAGE_DIR=data/uploads`, `JWT_SECRET` (generated once into
 `data/run/jwt_secret` if not set). The ML service URL is deliberately `127.0.0.1`, not `localhost`: on Windows
 `localhost` is tried over IPv6 (`::1`) first, which adds about 2 s to every request to a service bound to IPv4.
@@ -227,13 +228,13 @@ rop-screening/
 ├── Makefile             B11 targets -> scripts/run.py
 ├── configs/             YAML configs (datasets, preprocessing, splits, explainability, label maps, GPU profile)
 ├── scripts/             run.py (task runner), check_human_steps.py, data / train / eval / export entry points
-├── data/                (gitignored) raw/ interim/ processed/ run/ pg/ uploads/
+├── data/                (gitignored) raw/ interim/ processed/ run/ uploads/ app.sqlite
 ├── ml/ropnet/           data/ preprocess/ models/ losses/ train/ eval/ explain/ safety/ serve/
 ├── ml/tests/            pytest unit tests (synthetic data only)
 ├── models/              (gitignored) checkpoints, release bundle, model_card.json
 ├── reports/             generated reports (no hand-typed numbers)
-├── api/                 Node 22 + Express + TypeScript + Prisma (PostgreSQL)
-├── web/                 React 18 + Vite + TypeScript + Tailwind
+├── api/                 Node 22 + Express, plain JavaScript, SQLite (node:sqlite)
+├── web/                 React 18 + Vite, plain JavaScript (JSX) + plain CSS
 ├── infra/               Dockerfiles, docker-compose.yml, nginx.conf
 └── .github/workflows/   CI (Python CPU tests, API, web + Playwright/axe, infra checks)
 ```

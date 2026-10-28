@@ -1,0 +1,180 @@
+/**
+ * Screenings:
+ * - POST /api/screenings (multipart: patientId, pmaWeeks?, camera?, date?, eyes (JSON array aligned with
+ *   the files), images: 1-4 JPEG/PNG <= 10 MB) -> ML analysis per image -> Screening + Image + Result rows.
+ * - GET  /api/screenings?limit=&patientId=      recent screenings, newest first
+ * - GET  /api/screenings/:id
+ * - POST /api/screenings/:id/images/:imageId/retake (multipart: image, eye?) one-tap retake
+ * - GET  /api/screenings/:id/report.pdf[?inline=1]
+ */
+import { Router } from 'express';
+import { currentUser, requireRole } from '../auth.js';
+import { MAX_IMAGES_PER_SCREENING, MIN_IMAGES_PER_SCREENING, SCREENING_ROLES } from '../constants.js';
+import { badRequest, HttpError, notFound } from '../errors.js';
+import { clientIp, writeAudit } from '../services/audit.js';
+import { findScreening, findScreenings } from '../services/records.js';
+import { renderScreeningReport } from '../services/report.js';
+import { createScreening, retakeImage, safeOriginalName } from '../services/screenings.js';
+import { resultEnvelope, screeningModelVersions, serializeScreening } from '../services/serialize.js';
+import { screeningUpload, singleImageUpload, verifiedMime } from '../upload.js';
+import {
+  anything,
+  limitQuery,
+  normaliseEye,
+  optionalCode,
+  optionalDate,
+  optionalNumber,
+  parseEyes,
+  parseId,
+  string,
+  validate,
+} from '../validation.js';
+
+const createFields = {
+  patientId: string({
+    min: 1,
+    max: 64,
+    typeMessage: 'patientId is required',
+    minMessage: 'patientId is required',
+  }),
+  pmaWeeks: optionalNumber(22, 70, 'pmaWeeks'),
+  camera: optionalCode,
+  date: optionalDate,
+  eyes: anything,
+};
+
+const listFields = {
+  limit: limitQuery(20, 100),
+  patientId: string({ optional: true, min: 1, max: 64 }),
+};
+
+/** Safe file name for the PDF download (ASCII only). */
+function reportFileName(babyCode, isoDate) {
+  const code = babyCode.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60) || 'baby';
+  return `rop-report-${code}-${isoDate.slice(0, 10)}.pdf`;
+}
+
+export function screeningsRouter(deps) {
+  const { db, storage, ml, logger } = deps;
+  const router = Router();
+
+  router.post('/', requireRole(...SCREENING_ROLES), screeningUpload, async (req, res) => {
+    const user = currentUser(res);
+    const files = req.files ?? [];
+    if (files.length < MIN_IMAGES_PER_SCREENING || files.length > MAX_IMAGES_PER_SCREENING) {
+      throw new HttpError(400, 'IMAGE_COUNT', 'Upload between 1 and 4 images per screening.');
+    }
+    const body = validate(req.body, createFields);
+    const eyes = parseEyes(body.eyes, files.length);
+    const images = files.map((f, i) => ({
+      buffer: f.buffer,
+      originalName: safeOriginalName(f.originalname, `photo-${i + 1}`),
+      mime: verifiedMime(f),
+      eye: eyes[i],
+    }));
+    const screening = await createScreening(
+      { db, storage, ml, logger },
+      { patientId: body.patientId, pmaWeeks: body.pmaWeeks, camera: body.camera, operatorId: user.id, date: body.date },
+      images,
+    );
+    writeAudit(db, logger, {
+      userId: user.id,
+      action: 'screening.create',
+      entity: 'Screening',
+      entityId: screening.id,
+      meta: {
+        patientId: screening.patientId,
+        images: screening.images.map((i) => ({ id: i.id, eye: i.eye, md5: i.md5, decision: i.result?.decision ?? null })),
+        summaryDecision: screening.summaryDecision,
+        modelVersion: screeningModelVersions(screening)[0] ?? null,
+      },
+      ip: clientIp(req),
+    });
+    res.status(201).json({ screening: serializeScreening(screening), ...resultEnvelope(screeningModelVersions(screening)) });
+  });
+
+  router.get('/', (req, res) => {
+    const q = validate(req.query, listFields);
+    const screenings = q.patientId
+      ? findScreenings(db, { where: 'patientId = ?', params: [q.patientId], limit: q.limit })
+      : findScreenings(db, { limit: q.limit });
+    res.json({
+      screenings: screenings.map(serializeScreening),
+      ...resultEnvelope(screenings.flatMap(screeningModelVersions)),
+    });
+  });
+
+  router.get('/:id', (req, res) => {
+    const screening = findScreening(db, parseId(req.params.id));
+    if (!screening) throw notFound('Screening');
+    res.json({ screening: serializeScreening(screening), ...resultEnvelope(screeningModelVersions(screening)) });
+  });
+
+  router.post('/:id/images/:imageId/retake', requireRole(...SCREENING_ROLES), singleImageUpload, async (req, res) => {
+    const user = currentUser(res);
+    const screeningId = parseId(req.params.id);
+    const imageId = parseId(req.params.imageId);
+    const file = req.file;
+    if (!file) throw new HttpError(400, 'IMAGE_REQUIRED', 'Attach the new photo in the "image" field.');
+    const rawEye = req.body?.eye;
+    let eye;
+    if (rawEye !== undefined && rawEye !== '') {
+      eye = normaliseEye(rawEye);
+      if (!eye) throw badRequest('"eye" must be OD, OS or unknown.');
+    }
+    const outcome = await retakeImage({ db, storage, ml, logger }, screeningId, imageId, {
+      buffer: file.buffer,
+      originalName: safeOriginalName(file.originalname, 'retake'),
+      mime: verifiedMime(file),
+      eye,
+    });
+    const newImage = outcome.screening.images.find((i) => i.id === outcome.newImageId);
+    writeAudit(db, logger, {
+      userId: user.id,
+      action: 'screening.retake',
+      entity: 'Image',
+      entityId: outcome.newImageId,
+      meta: {
+        screeningId,
+        replacedImageId: outcome.replacedImageId,
+        newImageId: outcome.newImageId,
+        decision: newImage?.result?.decision ?? null,
+        summaryDecision: outcome.screening.summaryDecision,
+      },
+      ip: clientIp(req),
+    });
+    res.json({
+      screening: serializeScreening(outcome.screening),
+      replacedImageId: outcome.replacedImageId,
+      newImageId: outcome.newImageId,
+      ...resultEnvelope(screeningModelVersions(outcome.screening)),
+    });
+  });
+
+  router.get('/:id/report.pdf', async (req, res) => {
+    const user = currentUser(res);
+    const screening = findScreening(db, parseId(req.params.id));
+    if (!screening) throw notFound('Screening');
+    const pdf = await renderScreeningReport([screening], storage);
+    writeAudit(db, logger, {
+      userId: user.id,
+      action: 'report.download',
+      entity: 'Screening',
+      entityId: screening.id,
+      meta: { bytes: pdf.length, modelVersion: screeningModelVersions(screening)[0] ?? null },
+      ip: clientIp(req),
+    });
+    const env = resultEnvelope(screeningModelVersions(screening));
+    res.setHeader('Content-Type', 'application/pdf');
+    // ?inline=1 lets the web app preview the PDF in the browser; the default is a download.
+    const disposition = req.query.inline === '1' || req.query.inline === 'true' ? 'inline' : 'attachment';
+    res.setHeader('Content-Disposition', `${disposition}; filename="${reportFileName(screening.patient.babyCode, screening.date)}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Disclaimer', env.disclaimer);
+    res.setHeader('X-Model-Version', env.modelVersion ?? 'n/a');
+    if (env.demoMode) res.setHeader('X-Demo-Mode', 'true');
+    res.send(pdf);
+  });
+
+  return router;
+}

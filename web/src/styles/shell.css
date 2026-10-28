@@ -1,0 +1,255 @@
+/* App shell: skip link, demo banner, header with navigation, main area, footer, phone bottom navigation. */
+
+.app {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* Hidden until it receives keyboard focus. */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 60;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  font-weight: 600;
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+}
+.skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* "Demo mode — not trained" */
+.demo-banner {
+  border-bottom: 2px solid var(--warn);
+  background-color: var(--warn-soft);
+}
+.demo-banner-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.demo-banner-inner > .icon {
+  margin-top: 0.125rem;
+}
+@media (min-width: 640px) {
+  .demo-banner-inner {
+    align-items: center;
+  }
+  .demo-banner-inner > .icon {
+    margin-top: 0;
+  }
+}
+
+/* Header */
+.app-header {
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface);
+}
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.brand {
+  display: inline-flex;
+  min-height: var(--touch);
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.brand-mark {
+  width: 2rem;
+  height: 2rem;
+}
+.brand-mark-bg {
+  fill: var(--primary);
+}
+.brand-mark-ring {
+  stroke: var(--on-primary);
+}
+.brand-mark-dot {
+  fill: var(--on-primary);
+}
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Header navigation: from 768 px; phones use the bottom bar. */
+.header-nav {
+  display: none;
+}
+.header-nav ul {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+@media (min-width: 768px) {
+  .header-nav {
+    display: block;
+  }
+}
+.nav-link,
+.signout {
+  display: inline-flex;
+  min-height: var(--touch);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  color: var(--muted);
+}
+.signout {
+  min-width: var(--touch);
+  justify-content: center;
+}
+.nav-link:hover,
+.signout:hover {
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+.nav-link.is-active {
+  background-color: var(--primary-soft);
+  color: var(--text);
+}
+.signout-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .signout-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+}
+
+/* Main area: room for the fixed bottom bar on phones when signed in. */
+.app-main {
+  flex: 1;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+@media (min-width: 640px) {
+  .app-main {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+}
+.is-signed-in .app-main {
+  padding-bottom: 7rem;
+}
+@media (min-width: 768px) {
+  .is-signed-in .app-main {
+    padding-bottom: 2rem;
+  }
+}
+
+/* Footer with the disclaimer (every screen). */
+.app-footer {
+  border-top: 1px solid var(--line);
+  background-color: var(--surface);
+}
+.is-signed-in .app-footer {
+  margin-bottom: 4.5rem;
+}
+@media (min-width: 768px) {
+  .is-signed-in .app-footer {
+    margin-bottom: 0;
+  }
+}
+.app-footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+@media (min-width: 640px) {
+  .app-footer-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.app-footer-disclaimer {
+  font-weight: 600;
+}
+.app-footer-model {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Bottom navigation (phones). */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  border-top: 1px solid var(--line);
+  background-color: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-nav ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 768px) {
+  .bottom-nav {
+    display: none;
+  }
+}
+.bottom-nav-link {
+  display: flex;
+  min-height: 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.bottom-nav-link.is-active {
+  color: var(--primary);
+}
+.bottom-nav-link.is-active svg {
+  stroke-width: 2.5;
+}

@@ -207,7 +207,11 @@ def render(res: dict) -> list[str]:
         L += ["## S2 — RETFound vs the same ViT-L with MAE ImageNet weights, on the unseen dataset", "",
               "Both arms: ViT-L/16 at 224 px, the main recipe (sampler, schedule, budget, early stopping) and the same "
               "LODO split; only the MAE pretraining data differ (adult colour fundus photographs vs ImageNet). The "
-              "EfficientNet-B3 S1 rows above use a different architecture, so S2 is compared with its own control.", "",
+              "EfficientNet-B3 S1 rows above use a different architecture, so S2 is compared with its own control. "
+              "To fit the 8 GB GPU the patch embedding and the first 12 of 24 transformer blocks stay frozen in both "
+              "arms. Both arms see the project's preprocessed inputs (FOV crop, illumination correction, CLAHE; "
+              "ImageNet mean/std), not the raw photographs RETFound was pretrained on; this input gap may "
+              "disadvantage the RETFound arm.", "",
               md_table(rows, ["Unseen dataset", "Task (metric)", "ViT-L MAE ImageNet", "ViT-L RETFound",
                               "RETFound − ImageNet (paired bootstrap 95% CI)"]), ""]
         s2m = res.get("s2_macretina") or {}

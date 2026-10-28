@@ -1,9 +1,33 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Global styles: self-hosted font, theme tokens, a small reset, motion rules, layout and text helpers, and the
+ * shared components (cards, buttons, form fields, badges, callouts, tables, segmented control, switch, ...).
+ * Area styles live next to this file: shell.css (header, navigation, footer), result.css, forms.css.
+ */
+
+/* ------------------------------------------------------------------ font (Inter, self-hosted in public/fonts) */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations'),
+    url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations'),
+    url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /*
- * Theme tokens (CLAUDE.md B10). Values mirror src/theme/tokens.ts; tokens.test.ts keeps them in sync.
+ * Theme tokens (CLAUDE.md B10). Values mirror src/theme/tokens.js; tokens.test.js keeps them in sync.
  * Light is the default; dark applies with data-theme="dark", or with the OS preference when no
  * explicit light theme was chosen.
  */
@@ -72,9 +96,30 @@
   }
 }
 
+/* Non-colour design values: 8-pt spacing grid, 16 px card corners, two shadows, the 44 px touch target. */
+:root {
+  --radius-card: 1rem;
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
+  --shadow-lift: 0 8px 24px rgb(0 0 0 / 0.12);
+  --touch: 2.75rem;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ------------------------------------------------------------------ reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border: 0 solid var(--line);
+}
+
 /* Text size setting (Settings screen): everything is sized in rem, so the whole UI scales. */
 html {
   font-size: 100%;
+  line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   /* Reserve the scrollbar's space so the centred layout does not jump sideways (layout shift) when a page grows
      taller than the window, e.g. when a result replaces its loading skeleton. */
@@ -88,14 +133,92 @@ html[data-text-size='x-large'] {
 }
 
 body {
+  margin: 0;
   background-color: var(--bg);
   color: var(--text);
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font);
   font-feature-settings: 'cv11', 'ss01';
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+pre {
   margin: 0;
+}
+h1,
+h2,
+h3,
+h4,
+h5 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+b,
+strong {
+  font-weight: 700;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+button {
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+table {
+  border-collapse: collapse;
+  text-indent: 0;
+}
+th {
+  text-align: inherit;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+[hidden] {
+  display: none !important;
 }
 
 /* Visible focus ring on every interactive element (keyboard users). */
@@ -105,52 +228,853 @@ body {
   border-radius: 6px;
 }
 main:focus,
-h1:focus {
+h1:focus,
+h2:focus {
   outline: none;
 }
-h1:focus-visible {
+h1:focus-visible,
+h2:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 
-/* All motion off under prefers-reduced-motion (Framer Motion is also set to reducedMotion="user"). */
+/* ------------------------------------------------------------------ motion */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+/* The result slides up... */
+.slide-up {
+  animation: slide-up 450ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+/* ...and the decision badge appears last (delay set per badge with --appear-delay). */
+.appear-late {
+  animation: appear 400ms var(--spring) both;
+  animation-delay: var(--appear-delay, 0s);
+}
+
+/* Everything is off under prefers-reduced-motion: no animations, no transitions, no press/lift movement. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
-}
-
-@layer components {
-  .card {
-    @apply rounded-card border border-line bg-surface shadow-card;
-  }
-  .field-input {
-    @apply block min-h-[2.75rem] w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-muted;
-  }
-  .field-label {
-    @apply mb-1 block text-sm font-medium text-ink;
-  }
-  .field-hint {
-    @apply mt-1 text-sm text-muted;
-  }
-  .field-error {
-    @apply mt-1 text-sm font-medium text-danger;
-  }
-  .link {
-    @apply font-medium text-primary underline decoration-2 underline-offset-2;
-  }
-  .skeleton {
-    @apply animate-pulse rounded-lg bg-surface-2;
+  .btn:active,
+  .dropzone-lift.is-drag,
+  .progress-step.is-active .progress-dot {
+    transform: none !important;
   }
 }
 
-/* Recharts text should follow the theme. */
-.recharts-text,
-.recharts-cartesian-axis-tick-value {
-  fill: var(--muted);
+/* ------------------------------------------------------------------ layout helpers */
+.container {
+  width: 100%;
+  max-width: 64rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.page-sm {
+  max-width: 28rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+.page-md {
+  max-width: 48rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Vertical rhythm: space between the direct children (8-pt grid). */
+.stack-xs > * + * {
+  margin-top: 0.25rem;
+}
+.stack-sm > * + * {
+  margin-top: 0.5rem;
+}
+.stack-md > * + * {
+  margin-top: 0.75rem;
+}
+.stack > * + * {
+  margin-top: 1rem;
+}
+.stack-lg > * + * {
+  margin-top: 1.5rem;
+}
+.stack-xl > * + * {
+  margin-top: 2rem;
+}
+
+.actions-end {
+  display: flex;
+  justify-content: flex-end;
+}
+.actions-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.actions-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.actions-row-reverse {
+  flex-direction: column-reverse;
+}
+@media (min-width: 640px) {
+  .actions-row,
+  .actions-row-reverse {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+.hide-on-phone {
+  display: none;
+}
+@media (min-width: 640px) {
+  .hide-on-phone {
+    display: revert;
+  }
+}
+
+/* ------------------------------------------------------------------ text helpers */
+.text-xs {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.text-base {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.text-lg {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+.text-xl {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.muted {
+  color: var(--muted);
+}
+.ink {
+  color: var(--text);
+}
+.strong {
+  font-weight: 600;
+}
+.medium {
+  font-weight: 500;
+}
+.normal-weight {
+  font-weight: 400;
+}
+.emphasis {
+  font-weight: 500;
+  color: var(--text);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.center {
+  text-align: center;
+}
+.block {
+  display: block;
+}
+.grow {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pre-line {
+  white-space: pre-line;
+}
+.mt-1 {
+  margin-top: 0.25rem;
+}
+.mt-2 {
+  margin-top: 0.5rem;
+}
+.mt-3 {
+  margin-top: 0.75rem;
+}
+.mb-2 {
+  margin-bottom: 0.5rem;
+}
+.ml-2 {
+  margin-left: 0.5rem;
+}
+.primary-icon {
+  color: var(--primary);
+}
+
+.page-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+@media (min-width: 640px) {
+  .page-title {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+}
+.page-subtitle {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+.section-heading {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+.section-title {
+  font-weight: 600;
+}
+.eyebrow {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--muted);
+}
+.bullets {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.bullets > li + li {
+  margin-top: 0.25rem;
+}
+.link {
+  font-weight: 500;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.link-touch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--touch);
+}
+.model-version {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ icons */
+.icon,
+.icon-sm,
+.icon-md,
+.icon-lg,
+.icon-xl {
+  flex-shrink: 0;
+}
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.icon-sm {
+  width: 1rem;
+  height: 1rem;
+}
+.icon-md {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.icon-lg {
+  width: 2rem;
+  height: 2rem;
+}
+.icon-xl {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* Status colours: a tone class sets --tone / --tone-soft for an element and its children. Words stay in --text;
+   the status colour goes on borders and icons only (WCAG AA, see theme/tokens.js). */
+.tone-ok {
+  --tone: var(--ok);
+  --tone-soft: var(--ok-soft);
+}
+.tone-warn {
+  --tone: var(--warn);
+  --tone-soft: var(--warn-soft);
+}
+.tone-danger {
+  --tone: var(--danger);
+  --tone-soft: var(--danger-soft);
+}
+.tone-icon {
+  color: var(--tone);
+}
+
+/* ------------------------------------------------------------------ cards */
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.card-pad {
+  padding: 1rem;
+}
+.card-pad-lg {
+  padding: 1.5rem;
+}
+@media (min-width: 640px) {
+  .card-pad {
+    padding: 1.5rem;
+  }
+}
+
+/* ------------------------------------------------------------------ buttons */
+/* Buttons press in: scale 0.97 with a 120 ms spring. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  user-select: none;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms,
+    filter 150ms,
+    transform 120ms var(--spring);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-card);
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.btn-secondary {
+  border-color: var(--line-strong);
+  background-color: var(--surface);
+  color: var(--text);
+}
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-2);
+}
+.btn-ghost {
+  color: var(--primary);
+}
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--primary-soft);
+}
+.btn-danger {
+  border-color: var(--danger);
+  background-color: var(--surface);
+  color: var(--danger);
+}
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--danger-soft);
+}
+.btn-lg {
+  min-height: 3.5rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+.btn-block {
+  width: 100%;
+}
+
+/* Square 44 px button with just an icon (dismiss, remove photo). */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  margin: -0.5rem;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+.icon-button:hover:not(:disabled) {
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+.icon-button-danger:hover:not(:disabled) {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+}
+.icon-button:disabled {
+  opacity: 0.5;
+}
+
+/* ------------------------------------------------------------------ form fields */
+.field-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.field-optional {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.field-input {
+  display: block;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--text);
+}
+.field-input::placeholder {
+  color: var(--muted);
+}
+.field-hint {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--muted);
+}
+.field-error {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ loading, empty, notices */
+.skeleton {
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.skeleton-card {
+  border-radius: var(--radius-card);
+}
+.page-skeleton {
+  min-height: 100vh;
+}
+.empty-state {
+  padding: 1.5rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+.empty-state > * + * {
+  margin-top: 0.25rem;
+}
+
+.disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface-2);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.disclaimer-icon {
+  margin-top: 0.125rem;
+  color: var(--primary);
+}
+
+.status-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.status-line > .icon {
+  margin-top: 0.125rem;
+}
+
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 2px solid var(--tone);
+  border-radius: var(--radius-card);
+  background-color: var(--tone-soft);
+  color: var(--text);
+}
+.callout > .icon-md {
+  margin-top: 0.125rem;
+}
+.callout-body {
+  flex: 1;
+  min-width: 0;
+}
+.callout-title {
+  font-weight: 600;
+}
+.callout-text {
+  margin-top: 0.25rem;
+}
+
+/* Decision badges: pill (lists) and block (result, report). */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--tone);
+  border-radius: 9999px;
+  background-color: var(--tone-soft);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.badge-lg {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  border: 2px solid var(--tone);
+  border-radius: var(--radius-card);
+  background-color: var(--tone-soft);
+}
+.badge-lg > .icon-lg {
+  margin-top: 0.125rem;
+}
+.badge-lg-title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+.badge-lg-advice {
+  margin-top: 0.25rem;
+}
+
+.demo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--warn);
+  border-radius: 9999px;
+  background-color: var(--warn-soft);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* ------------------------------------------------------------------ tables */
+.scroll-region {
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+}
+.table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.table th,
+.table td {
+  padding: 0.5rem 1rem 0.5rem 0;
+  color: var(--text);
+}
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+.table thead th {
+  font-weight: 500;
+  color: var(--muted);
+}
+.table tbody th {
+  font-weight: 500;
+}
+.table tr {
+  border-bottom: 1px solid var(--line);
+}
+.table tbody tr:last-child {
+  border-bottom: 0;
+}
+.table .muted {
+  color: var(--muted);
+}
+.table .strong {
+  font-weight: 600;
+}
+.table .align-top > * {
+  vertical-align: top;
+}
+.table-caption {
+  caption-side: top;
+  margin-bottom: 0.5rem;
+  text-align: left;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.table-wide {
+  min-width: 32rem;
+}
+
+/* ------------------------------------------------------------------ segmented control (one choice of a few) */
+.segmented {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+}
+.segmented-item {
+  min-height: var(--touch);
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.segmented-item:hover:not(:disabled):not([aria-checked='true']) {
+  background-color: var(--surface-2);
+}
+.segmented-item[aria-checked='true'] {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+.segmented-item:disabled {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* ------------------------------------------------------------------ show/hide section */
+.disclosure-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-card);
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+.disclosure-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.disclosure-chevron {
+  color: var(--muted);
+  transition: transform 200ms ease;
+}
+.disclosure-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* ------------------------------------------------------------------ switch (native checkbox with role="switch") */
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: var(--touch);
+}
+.switch-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--line-strong);
+  border-radius: 9999px;
+  background-color: var(--surface-2);
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.switch-thumb {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background-color: var(--muted);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transform: translateX(0.25rem);
+  transition: transform 150ms var(--spring);
+}
+.switch-input:checked + .switch-track {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+.switch-input:checked + .switch-track .switch-thumb {
+  background-color: var(--on-primary);
+  transform: translateX(2.1rem);
+}
+.switch-input:focus-visible + .switch-track {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ dialog and toasts */
+.dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  max-width: none;
+  padding: 1.5rem;
+  color: var(--text);
+}
+.dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.5);
+}
+.dialog[open] {
+  animation: appear 200ms ease-out;
+}
+.dialog-title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+.dialog-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+@media (min-width: 640px) {
+  .dialog-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+
+.toast-region {
+  position: fixed;
+  bottom: 6rem;
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(28rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .toast-region {
+    bottom: 1.5rem;
+  }
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  box-shadow: var(--shadow-lift);
+  pointer-events: auto;
+  animation: slide-up 250ms ease-out both;
+}
+.toast > .icon {
+  margin-top: 0.125rem;
+}
+.toast-body {
+  flex: 1;
+  min-width: 0;
 }

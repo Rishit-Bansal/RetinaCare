@@ -20,7 +20,7 @@ gpu-check / data (download_data.py) / train / eval / export / test (pytest) / e2
 / human-steps, e.g. ``python scripts/run.py train --only severity``.
 
 ``serve`` uses Docker Compose when Docker is installed, otherwise the NATIVE mode of
-docs/INTERFACES.md section 8: embedded PostgreSQL (:5433), ML service (:8000), API (:4000) and
+docs/INTERFACES.md section 8: ML service (:8000), API (:4000, SQLite file data/app.sqlite) and
 web app (:5173), with health checks, prefixed log streaming and clean shutdown on Ctrl+C.
 ``serve --background`` detaches (pid file ``data/run/stack.json``, logs ``data/run/logs/``) and
 ``serve --stop`` stops a background stack.
@@ -72,7 +72,6 @@ EXPORT_PIPELINE: tuple[str, ...] = ("scripts/export_onnx.py", "scripts/make_mode
 
 WEB_URL = "http://localhost:5173"
 #: Native stack environment (docs/INTERFACES.md section 8).
-DATABASE_URL = "postgresql://rop:rop@localhost:5433/rop"
 ML_URL = "http://127.0.0.1:8000"  # not localhost: Windows tries IPv6 first (~2 s/request)
 COMPOSE_FILE_REL = "infra/docker-compose.yml"
 
@@ -342,10 +341,15 @@ def jwt_secret(ctx: Ctx) -> str:
     return value
 
 
+def database_file() -> Path:
+    """SQLite database of the API (created on first start)."""
+    return ROOT / "data" / "app.sqlite"
+
+
 def stack_env(ctx: Ctx) -> dict[str, str]:
-    """Environment shared by the native API / DB / seed commands (docs/INTERFACES.md section 8)."""
+    """Environment shared by the native API / database / seed commands (docs/INTERFACES.md section 8)."""
     return {
-        "DATABASE_URL": DATABASE_URL,
+        "DATABASE_FILE": str(database_file()),
         "ML_URL": ML_URL,
         "JWT_SECRET": jwt_secret(ctx),
         "STORAGE_DIR": str(ROOT / "data" / "uploads"),
@@ -616,7 +620,6 @@ class Service:
 
 
 SERVICES: tuple[Service, ...] = (
-    Service("db", 5433, None, 180.0, "PostgreSQL"),
     Service("ml", 8000, ML_URL + "/health", 240.0, "ML service"),
     Service("api", 4000, "http://localhost:4000/api/health", 120.0, "API"),
     Service("web", 5173, WEB_URL + "/", 90.0, "Web app"),
@@ -665,7 +668,7 @@ def wait_for(ctx: Ctx, svc: Service, proc: subprocess.Popen, timeout: float, log
 class LogMux:
     """Streams each foreground service's output with a coloured ``[name]`` prefix and tees to a log file."""
 
-    COLORS = {"db": "35", "ml": "36", "api": "33", "web": "32"}
+    COLORS = {"ml": "36", "api": "33", "web": "32"}
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
@@ -848,8 +851,6 @@ def _setup_node(ctx: Ctx) -> None:
             continue
         pkg_dir = ROOT / pkg
         run(ctx, npm("ci" if (pkg_dir / "package-lock.json").is_file() else "install", cwd=pkg_dir))
-    if has_package("api") and (ROOT / "api" / "prisma").is_dir():
-        run(ctx, npx("prisma", "generate", cwd=ROOT / "api"))
     if has_package("web"):
         run(ctx, npx("playwright", "install", "chromium", cwd=ROOT / "web"))
 
@@ -902,14 +903,13 @@ def native_plan(ctx: Ctx, build: bool = True) -> list[Step]:
     """Ordered native start-up plan (docs/INTERFACES.md section 8)."""
     env = stack_env(ctx)
     ml_env = {"ROP_ROOT": str(ROOT)}
+    if os.environ.get("ROP_DEVICE"):  # e.g. ROP_DEVICE=cpu keeps the ML service off a GPU busy with training
+        ml_env["ROP_DEVICE"] = os.environ["ROP_DEVICE"]
     steps = [
-        Step("spawn", npm("--prefix", "api", "run", "db:start", env=env), SERVICE_BY_NAME["db"]),
         Step("run", npm("--prefix", "api", "run", "db:migrate", env=env)),
         Step("spawn", Cmd([project_python(ctx), "-m", "uvicorn", "ropnet.serve.app:app", "--host", "127.0.0.1",
                            "--port", "8000"], env=ml_env), SERVICE_BY_NAME["ml"]),
     ]
-    if build:
-        steps.append(Step("run", npm("--prefix", "api", "run", "build", env=env)))
     steps.append(Step("spawn", npm("--prefix", "api", "run", "start", env=env), SERVICE_BY_NAME["api"]))
     if build:
         steps.append(Step("run", npm("--prefix", "web", "run", "build")))
@@ -922,34 +922,8 @@ def print_urls(ctx: Ctx) -> None:
     ctx.note(f"Web app     {WEB_URL}")
     ctx.note("API         http://localhost:4000/api/health")
     ctx.note(f"ML service  {ML_URL}/health   (OpenAPI docs: {ML_URL}/docs)")
-    ctx.note("PostgreSQL  localhost:5433 (database rop)")
+    ctx.note(f"Database    {rel(database_file())} (SQLite file, no server)")
     ctx.note(DISCLAIMER)
-
-
-def _pg_ctl() -> Path | None:
-    base = ROOT / "api" / "node_modules" / "@embedded-postgres"
-    if not base.is_dir():
-        return None
-    for exe in ("pg_ctl.exe", "pg_ctl"):
-        for cand in base.glob(f"*/native/bin/{exe}"):
-            return cand
-    return None
-
-
-def graceful_db_stop(ctx: Ctx) -> None:
-    """Fast-shutdown the embedded PostgreSQL with pg_ctl before killing its process tree (best effort)."""
-    data_dir = ROOT / "data" / "pg"
-    pg_ctl = _pg_ctl()
-    if pg_ctl is None or not (data_dir / "postmaster.pid").is_file():
-        return
-    cmd = Cmd([str(pg_ctl), "stop", "-D", str(data_dir), "-m", "fast", "-w", "-t", "30"])
-    ctx.echo(cmd)
-    if ctx.dry_run:
-        return
-    try:
-        subprocess.run(cmd.argv, capture_output=True, timeout=45)
-    except (OSError, subprocess.SubprocessError):
-        pass
 
 
 def shutdown(ctx: Ctx, procs: list[tuple[Service, subprocess.Popen]], graceful: bool) -> None:
@@ -957,8 +931,6 @@ def shutdown(ctx: Ctx, procs: list[tuple[Service, subprocess.Popen]], graceful: 
         if proc.poll() is not None:
             continue
         ctx.note(f"stopping {svc.label} (pid {proc.pid})")
-        if svc.name == "db":
-            graceful_db_stop(ctx)
         kill_tree(proc.pid, popen=proc, graceful=graceful)
 
 
@@ -1088,8 +1060,6 @@ def serve_stop(ctx: Ctx) -> None:
                 ctx.warn(f"{svc.label}: pid {pid} now belongs to another process - not touching it")
                 continue
             ctx.note(f"stopping {svc.label} (pid {pid})")
-            if svc.name == "db":
-                graceful_db_stop(ctx)
             if not ctx.dry_run:
                 kill_tree(pid, graceful=False)
     if not ctx.dry_run:
@@ -1123,7 +1093,7 @@ def task_serve(ctx: Ctx, args: argparse.Namespace, extra: list[str]) -> None:
         serve_native(ctx, background=args.background, build=not args.no_build, timeout=args.timeout)
 
 
-def stack_running(names: Sequence[str] = ("db", "ml", "api", "web")) -> bool:
+def stack_running(names: Sequence[str] = ("ml", "api", "web")) -> bool:
     """True when every named service answers (probed in parallel)."""
     with ThreadPoolExecutor(max_workers=len(names)) as pool:
         return all(pool.map(service_up, [SERVICE_BY_NAME[n] for n in names]))
@@ -1383,7 +1353,7 @@ def _cfg_setup(p: argparse.ArgumentParser) -> None:
     p.add_argument("--cpu", action="store_true", help="force CPU torch wheels even if an NVIDIA GPU is present")
     p.add_argument("--reinstall-torch", action="store_true", help="reinstall torch even if a matching build exists")
     p.add_argument("--skip-python", action="store_true", help="skip the Python environment")
-    p.add_argument("--skip-node", action="store_true", help="skip npm / prisma / playwright")
+    p.add_argument("--skip-node", action="store_true", help="skip npm / playwright")
 
 
 def _cfg_data(p: argparse.ArgumentParser) -> None:
@@ -1400,7 +1370,7 @@ def _cfg_serve(p: argparse.ArgumentParser) -> None:
     group = p.add_mutually_exclusive_group()
     group.add_argument("--native", action="store_true", help="force native mode even if Docker exists")
     group.add_argument("--docker", action="store_true", help="force Docker Compose")
-    p.add_argument("--no-build", action="store_true", help="skip `npm run build` for api and web")
+    p.add_argument("--no-build", action="store_true", help="skip `npm run build` for the web app")
     p.add_argument("--timeout", type=float, default=None, help="health-check timeout per service (s)")
 
 
@@ -1445,7 +1415,7 @@ TASK_LIST: tuple[Task, ...] = (
     Task("train", "all training on the local GPU (resumable)", task_train, _cfg_train, passthrough=True),
     Task("eval", "LODO, soft-label ablation, explainability, adult-data study, safety", task_eval, passthrough=True),
     Task("export", "ONNX release bundle + model cards", task_export, passthrough=True),
-    Task("serve", "docker compose up, or native db + ml-service + api + web", task_serve, _cfg_serve),
+    Task("serve", "docker compose up, or native ml-service + api + web", task_serve, _cfg_serve),
     Task("e2e", "Playwright on the running stack", task_e2e, _cfg_e2e, passthrough=True),
     Task("demo", "seed demo data and open the app", task_demo, _cfg_demo),
     Task("test", "python + api + web unit tests", task_test, _cfg_components, passthrough=True),

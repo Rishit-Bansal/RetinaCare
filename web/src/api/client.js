@@ -1,0 +1,220 @@
+/**
+ * Small fetch client for the Node API (docs/INTERFACES.md §7). Base path `/api`, cookie auth (`rop_token`, httpOnly,
+ * sent automatically with `credentials: 'same-origin'`), JSON errors `{ "error": { "code", "message" } }`.
+ * Every response passes through ./normalize so screens only see the normalised objects described in ./constants.
+ *
+ * In mock mode (`vite --mode mock`) and in unit tests, `setFetch()` swaps the network for the in-memory mock API
+ * (src/mocks/mockApi.js); nothing else changes.
+ */
+import {
+  isRecord,
+  normalizeHealth,
+  normalizeModelCard,
+  normalizePatient,
+  normalizePatientDetail,
+  normalizePatientList,
+  normalizeScreening,
+  normalizeScreeningList,
+  normalizeUser,
+  unwrap,
+} from './normalize';
+import { reportDemoSignal } from '../lib/demoStore';
+
+export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
+export const MOCK_API = import.meta.env.VITE_MOCK_API === 'true';
+
+export class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export function isApiError(e) {
+  return e instanceof ApiError;
+}
+
+/* The function used for every request: the browser's fetch, or the mock API's fetch in mock mode and tests. */
+const networkFetch = (url, init) => window.fetch(url, init);
+let fetchImpl = networkFetch;
+export function setFetch(fn) {
+  fetchImpl = fn ?? networkFetch;
+}
+
+/* Requests wait for this promise (the mock API set-up in mock builds); resolved immediately otherwise. */
+let ready = Promise.resolve();
+export function setApiReady(p) {
+  ready = p.catch(() => undefined);
+}
+
+export function apiUrl(path) {
+  const p = path.startsWith('/') ? path : `/${path}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+  return new URL(`${API_BASE}${p}`, origin).toString();
+}
+
+const FRIENDLY = {
+  400: 'Some details were not accepted. Please check and try again.',
+  401: 'Please sign in to continue.',
+  403: 'Your account cannot do this.',
+  404: 'We could not find that record.',
+  413: 'A photo is too large (10 MB maximum).',
+  415: 'Only JPEG or PNG photos can be used.',
+  429: 'Too many attempts. Please wait a moment and try again.',
+};
+
+async function toApiError(res) {
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  const code = body?.error?.code ?? `HTTP_${res.status}`;
+  const message =
+    body?.error?.message ??
+    body?.message ??
+    FRIENDLY[res.status] ??
+    (res.status >= 500 ? 'The service is not responding. Please try again shortly.' : 'Something went wrong.');
+  return new ApiError(res.status, code, message);
+}
+
+/** Sends a request and returns the raw Response; throws ApiError for network failures and non-2xx replies. */
+export async function requestRaw(path, { method, json, form } = {}) {
+  await ready;
+  const headers = { Accept: 'application/json' };
+  let body;
+  if (json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(json);
+  } else if (form) {
+    body = form;
+  }
+  let res;
+  try {
+    res = await fetchImpl(apiUrl(path), {
+      method: method ?? (body ? 'POST' : 'GET'),
+      credentials: 'same-origin',
+      headers,
+      body,
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'We could not reach the server. Check the connection and try again.');
+  }
+  if (!res.ok) throw await toApiError(res);
+  return res;
+}
+
+/** Sends a request and returns the parsed JSON body (undefined for empty replies). */
+export async function request(path, opts = {}) {
+  const res = await requestRaw(path, opts);
+  if (res.status === 204) return undefined;
+  const text = await res.text();
+  if (!text) return undefined;
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ApiError(res.status, 'BAD_JSON', 'The server sent an unexpected reply.');
+  }
+  reportDemoSignal(json);
+  return json;
+}
+
+/* ------------------------------------------------------------------ endpoints */
+
+export async function login({ email, password }) {
+  const user = normalizeUser(await request('/auth/login', { method: 'POST', json: { email, password } }));
+  if (!user) throw new ApiError(500, 'BAD_USER', 'The server sent an unexpected reply.');
+  return user;
+}
+
+export async function logout() {
+  await request('/auth/logout', { method: 'POST' });
+}
+
+/** Current user, or null when not signed in (401). */
+export async function getMe() {
+  try {
+    return normalizeUser(await request('/me'));
+  } catch (e) {
+    if (isApiError(e) && e.status === 401) return null;
+    throw e;
+  }
+}
+
+export async function getHealth() {
+  return normalizeHealth(await request('/health'), MOCK_API);
+}
+
+export async function listPatients(query) {
+  const q = query.trim();
+  return normalizePatientList(await request(`/patients${q ? `?query=${encodeURIComponent(q)}` : ''}`));
+}
+
+export async function createPatient({ babyCode, gaWeeks, bwGrams }) {
+  const raw = await request('/patients', { method: 'POST', json: { babyCode, gaWeeks, bwGrams } });
+  return normalizePatient(unwrap(raw, 'patient'));
+}
+
+export async function getPatient(id) {
+  return normalizePatientDetail(await request(`/patients/${encodeURIComponent(id)}`));
+}
+
+export async function listScreenings(limit = 10) {
+  return normalizeScreeningList(await request(`/screenings?limit=${limit}`));
+}
+
+export async function getScreening(id) {
+  return normalizeScreening(await request(`/screenings/${encodeURIComponent(id)}`));
+}
+
+/**
+ * Multipart body for POST /screenings: patientId, pmaWeeks?, camera?, date? (yyyy-mm-dd), eyes (JSON array aligned
+ * with the files) and images (1-4 files). `photos` is a list of `{ file, eye: 'OD' | 'OS' }`.
+ */
+export function buildScreeningForm({ patientId, pmaWeeks, camera, date, photos }) {
+  const form = new FormData();
+  form.append('patientId', patientId);
+  if (pmaWeeks !== undefined) form.append('pmaWeeks', String(pmaWeeks));
+  if (camera) form.append('camera', camera);
+  if (date) form.append('date', date);
+  form.append('eyes', JSON.stringify(photos.map((p) => p.eye)));
+  for (const p of photos) form.append('images', p.file, p.file.name);
+  return form;
+}
+
+export async function createScreening(input) {
+  if (input.photos.length < 1 || input.photos.length > 4) {
+    throw new ApiError(400, 'PHOTO_COUNT', 'Add between 1 and 4 photos.');
+  }
+  return normalizeScreening(await request('/screenings', { method: 'POST', form: buildScreeningForm(input) }));
+}
+
+/** One-tap retake: replaces the image and re-analyses it. Returns the updated screening when the API sends it. */
+export async function retakeImage(screeningId, imageId, file) {
+  const form = new FormData();
+  form.append('image', file, file.name);
+  const raw = await request(
+    `/screenings/${encodeURIComponent(screeningId)}/images/${encodeURIComponent(imageId)}/retake`,
+    { method: 'POST', form },
+  );
+  const s = unwrap(raw, 'screening');
+  return isRecord(s) && Array.isArray(s.images) ? normalizeScreening(raw) : null;
+}
+
+export function reportPdfPath(screeningId) {
+  return `${API_BASE}/screenings/${encodeURIComponent(screeningId)}/report.pdf`;
+}
+
+/** Downloads the PDF report as a Blob (sent with the auth cookie). */
+export async function fetchReportPdf(screeningId) {
+  const res = await requestRaw(`/screenings/${encodeURIComponent(screeningId)}/report.pdf`);
+  return res.blob();
+}
+
+export async function getModelCard() {
+  return normalizeModelCard(await request('/model-card'));
+}

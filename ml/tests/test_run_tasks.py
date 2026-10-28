@@ -93,7 +93,6 @@ def fake_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         (root / pkg).mkdir(parents=True)
         (root / pkg / "package.json").write_text("{}", encoding="utf-8")
     (root / "api" / "package-lock.json").write_text("{}", encoding="utf-8")
-    (root / "api" / "prisma").mkdir()
     (root / "ml").mkdir()
     (root / "ml" / "requirements.txt").write_text('onnxruntime-gpu>=1.20 ; platform_system != "Darwin"\n')
     monkeypatch.setattr(run, "ROOT", root)
@@ -157,10 +156,10 @@ def test_setup_cpu_plan(fake_root: Path, capsys) -> None:
     assert "-e ml" in out
     assert "(cd api) $ npm ci" in out.replace("[dry-run] ", "") or "npm ci" in out
     assert "(cd web) " in out and "npm install" in out  # web has no lock file
-    assert "npx prisma generate" in out
+    assert "prisma" not in out
     assert "npx playwright install chromium" in out
     order = [lines_with(out, s)[0] for s in ("-m venv", "torch torchvision", "-r data/run", "-e ml", "npm ci",
-                                              "prisma generate", "playwright install")]
+                                              "playwright install")]
     assert order == sorted(order)
 
 
@@ -209,10 +208,8 @@ def test_serve_native_plan(fake_root: Path, capsys) -> None:
     out = dry(capsys, "serve")
     assert "Docker not found -> NATIVE mode" in out
     steps = [
-        "npm --prefix api run db:start",
         "npm --prefix api run db:migrate",
         "-m uvicorn ropnet.serve.app:app --host 127.0.0.1 --port 8000",
-        "npm --prefix api run build",
         "npm --prefix api run start",
         "npm --prefix web run build",
         "npm --prefix web run preview",
@@ -227,15 +224,15 @@ def test_serve_native_plan(fake_root: Path, capsys) -> None:
 def test_native_plan_environment(fake_root: Path) -> None:
     ctx = run.Ctx(dry_run=True)
     plan = run.native_plan(ctx)
-    db = plan[0]
-    assert db.service is not None and db.service.port == 5433
-    env = db.cmd.env or {}
-    assert env["DATABASE_URL"] == "postgresql://rop:rop@localhost:5433/rop"
+    migrate = plan[0]
+    assert migrate.kind == "run" and "db:migrate" in " ".join(migrate.cmd.shown)
+    env = migrate.cmd.env or {}
+    assert env["DATABASE_FILE"].replace("\\", "/").endswith("data/app.sqlite")
     assert env["ML_URL"] == "http://127.0.0.1:8000"
     assert env["STORAGE_DIR"].replace("\\", "/").endswith("data/uploads")
     assert env["JWT_SECRET"]
     ports = [s.service.port for s in plan if s.kind == "spawn"]
-    assert ports == [5433, 8000, 4000, 5173]
+    assert ports == [8000, 4000, 5173]
 
 
 def test_serve_docker_plans(fake_root: Path, capsys, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -245,7 +242,7 @@ def test_serve_docker_plans(fake_root: Path, capsys, monkeypatch: pytest.MonkeyP
     out_bg = dry(capsys, "serve", "--background")
     assert "docker compose -f infra/docker-compose.yml up --build -d --wait" in out_bg
     out_native = dry(capsys, "serve", "--native")
-    assert "db:start" in out_native and "$ docker compose" not in out_native
+    assert "db:migrate" in out_native and "$ docker compose" not in out_native
 
 
 def test_serve_stop_without_state(fake_root: Path, capsys) -> None:
@@ -267,7 +264,7 @@ def test_e2e_and_demo(fake_root: Path, capsys) -> None:
 
 def _add_clean_test_script(root: Path) -> None:
     (root / "api" / "package.json").write_text(
-        json.dumps({"scripts": {"db:seed": "tsx prisma/seed.ts", "db:clean-test": "tsx scripts/clean-test.ts"}}),
+        json.dumps({"scripts": {"db:seed": "node scripts/seed.js", "db:clean-test": "node scripts/clean-test.js"}}),
         encoding="utf-8")
 
 
@@ -370,9 +367,9 @@ def test_safe_to_delete(fake_root: Path, tmp_path: Path) -> None:
 def test_status_table(fake_root: Path, capsys) -> None:
     assert run.main(["status"]) == 0
     out = capsys.readouterr().out
-    for label in ("PostgreSQL", "ML service", "API", "Web app"):
+    for label in ("ML service", "API", "Web app"):
         assert label in out
-    assert out.count(" down ") == 4
+    assert out.count(" down ") == 3
 
 
 def test_unknown_argument_for_non_passthrough_target(fake_root: Path) -> None:
@@ -622,9 +619,7 @@ def test_docker_compose_is_valid_and_wired() -> None:
     yaml = pytest.importorskip("yaml")
     compose = yaml.safe_load((REPO / "infra" / "docker-compose.yml").read_text(encoding="utf-8"))
     services = compose["services"]
-    assert set(services) == {"db", "ml-service", "api", "web"}
-    assert services["db"]["image"].startswith("postgres:16")
-    assert "healthcheck" in services["db"]
+    assert set(services) == {"ml-service", "api", "web"}
     for name, dockerfile in (("ml-service", "infra/ml.Dockerfile"), ("api", "infra/api.Dockerfile"),
                              ("web", "infra/web.Dockerfile")):
         build = services[name]["build"]
@@ -632,13 +627,13 @@ def test_docker_compose_is_valid_and_wired() -> None:
         assert (REPO / dockerfile).is_file()
         assert (REPO / f"{dockerfile}.dockerignore").is_file()
     api_env = services["api"]["environment"]
-    assert api_env["DATABASE_URL"] == "postgresql://rop:rop@db:5432/rop"
+    assert api_env["DATABASE_FILE"] == "/repo/data/db/app.sqlite"
     assert api_env["ML_URL"] == "http://ml-service:8000"
     assert api_env["STORAGE_DIR"] == "/repo/data/uploads"
     assert "5173:80" in services["web"]["ports"]
     assert any(v.endswith(":ro") and v.startswith("../models:") for v in services["ml-service"]["volumes"])
-    assert {"pgdata", "uploads"} <= set(compose["volumes"])
-    assert services["api"]["depends_on"]["db"]["condition"] == "service_healthy"
+    assert {"db", "uploads"} <= set(compose["volumes"])
+    assert services["api"]["depends_on"]["ml-service"]["condition"] == "service_healthy"
 
 
 def test_dockerfiles_and_nginx_static_checks() -> None:
@@ -647,7 +642,7 @@ def test_dockerfiles_and_nginx_static_checks() -> None:
     assert "uvicorn" in ml and "ropnet.serve.app:app" in ml
     assert "onnxruntime" in ml and "whl/cpu" in ml
     api = (REPO / "infra" / "api.Dockerfile").read_text(encoding="utf-8")
-    assert api.count("FROM node:22-slim") == 2 and "prisma generate" in api and "migrate deploy" in api
+    assert api.count("FROM node:22-slim") == 1 and "prisma" not in api and "db:migrate" in api
     assert "EXPOSE 4000" in api
     web = (REPO / "infra" / "web.Dockerfile").read_text(encoding="utf-8")
     assert "nginx" in web and "infra/nginx.conf" in web and "/usr/share/nginx/html" in web
@@ -669,5 +664,6 @@ def test_ci_workflow_structure() -> None:
     lighthouse = next(s for s in jobs["web"]["steps"] if "lighthouse" in json.dumps(s))
     assert lighthouse.get("continue-on-error") is True
     api_steps = json.dumps(jobs["api"]["steps"])
-    for cmd in ("npm ci", "prisma generate", "npm run build", "npm test"):
+    for cmd in ("npm ci", "npm test"):
         assert cmd in api_steps, cmd
+    assert "prisma" not in api_steps and "postgres" not in json.dumps(jobs["api"])

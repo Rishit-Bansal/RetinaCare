@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ropnet.config import DISCLAIMER, INTERIM, MODELS, RELEASE, REPORTS, RUNS, git_hash, load_json, save_json
+from ropnet.config import DISCLAIMER, INTERIM, MODELS, RELEASE, REPORTS, ROOT, RUNS, git_hash, load_json, save_json
 from ropnet.eval.report_utils import fmt, fmt_ci, md_table, write_report
 
 GAPS = {
@@ -170,7 +170,8 @@ def build() -> dict[str, Any]:
             "monitor is noisy (training curves are in each run's metrics.json).",
             "Disc and ridge U-Nets run at 512 px on every GPU profile (about 100 masks each; the disc is a compact blob), "
             "not at the B12 U-Net size.",
-            "DRIVE comes from a public Kaggle mirror (official registration, human step H3, not done).",
+            *(["DRIVE comes from a public Kaggle mirror (official registration, human step H3, not done)."]
+              if (ROOT / "data" / "raw" / "adult" / "drive" / "archives").exists() else []),
             "Two Czech patient IDs (040, 041) share identical photographs; one copy of each duplicate was dropped, but the "
             "two IDs fall in different splits (train/validation; the test split is not affected).",
             "Each model's policy, OOD and calibration thresholds were fitted on validation data only; the reports print "

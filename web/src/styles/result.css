@@ -1,0 +1,398 @@
+/* Result screen pieces: per-photo layout, photo tabs, VSI gauge, overlay viewer, "Why this result?", charts,
+   screening list, analysis progress. */
+
+.result-grid {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 1024px) {
+  .result-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Photo tabs */
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+.tab {
+  display: inline-flex;
+  min-height: var(--touch);
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tab[aria-selected='true'] {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+  color: var(--text);
+}
+.tab-panel {
+  border-radius: var(--radius-card);
+}
+
+/* VSI gauge: three zone arcs; the needle sweeps from 1 to the value. */
+.gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.gauge-svg {
+  width: 100%;
+  max-width: 18rem;
+  overflow: visible;
+}
+.gauge-arc {
+  stroke: var(--tone);
+}
+.gauge-arc.is-dimmed {
+  opacity: 0.35;
+}
+.gauge-label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+@keyframes needle-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+}
+.gauge-needle {
+  stroke: var(--text);
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+  transform: rotate(var(--needle-angle, 0deg));
+  animation: needle-sweep 800ms cubic-bezier(0.34, 1.25, 0.64, 1) both;
+}
+.gauge-hub {
+  fill: var(--text);
+}
+.gauge-marker {
+  fill: var(--surface);
+  stroke: var(--text);
+}
+.gauge-readout {
+  margin-top: -1rem;
+  text-align: center;
+}
+.gauge-value {
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gauge-max {
+  margin-left: 0.25rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.gauge-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+.gauge-empty {
+  padding: 1.5rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  text-align: center;
+  font-weight: 500;
+}
+
+/* Overlay viewer: the new view fades in over the previous one (crossfade). */
+.overlay-viewer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background-color: #000;
+}
+.overlay-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.overlay-img.is-entering {
+  animation: fade-in 220ms ease-out both;
+}
+.overlay-img.is-leaving {
+  animation: fade-out 220ms ease-out both;
+}
+.segmented-overlay {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 640px) {
+  .segmented-overlay {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* "Why this result?" */
+.why-trigger {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+.why-content {
+  border-top: 1px solid var(--line);
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .why-trigger {
+    padding: 0 1.5rem;
+  }
+  .why-content {
+    padding: 1rem 1.5rem;
+  }
+}
+
+.facts {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+@media (min-width: 640px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  background-color: var(--surface-2);
+}
+.fact-tight {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.fact-term {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* "?" explanation bubble: shown below its fact box, never wider than the box. */
+.info-tip {
+  display: inline-flex;
+}
+.info-tip-button {
+  display: inline-flex;
+  width: var(--touch);
+  height: var(--touch);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--muted);
+}
+.info-tip-button:hover {
+  background-color: var(--bg);
+}
+.info-tip-bubble {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--text);
+  color: var(--bg);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  box-shadow: var(--shadow-lift);
+}
+
+/* Class probabilities as bars (the table carries the same numbers). */
+.prob-bars {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+.prob-bar {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.prob-bar-label {
+  color: var(--muted);
+}
+.prob-bar-track {
+  height: 1.25rem;
+  overflow: hidden;
+  border-left: 1px solid var(--line-strong);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background-color: var(--surface-2);
+}
+.prob-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background-color: var(--tone);
+}
+.prob-bar-value {
+  text-align: right;
+}
+
+/* VSI trend chart (baby history) */
+.trend-chart {
+  width: 100%;
+  overflow: hidden;
+}
+.trend-chart svg {
+  max-width: none;
+}
+.trend-band {
+  fill: var(--tone-soft);
+}
+.trend-grid {
+  stroke: var(--line);
+  stroke-dasharray: 3 3;
+}
+.trend-axis {
+  stroke: var(--line-strong);
+}
+.trend-tick,
+.trend-axis-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.trend-axis-label {
+  font-weight: 500;
+}
+.trend-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.trend-dot {
+  fill: var(--surface);
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+
+/* Screening list (home, baby history) */
+.screening-list > li + li {
+  margin-top: 0.5rem;
+}
+.screening-row {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  transition: box-shadow 150ms;
+}
+.screening-row:hover {
+  box-shadow: var(--shadow-lift);
+}
+.screening-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.screening-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.screening-row-status {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+/* Stepped analysis progress */
+.progress-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.progress-dot {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line-strong);
+  border-radius: 9999px;
+  background-color: var(--surface);
+  color: var(--muted);
+  transition: transform 300ms var(--spring);
+}
+.progress-step.is-done .progress-dot {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+.progress-step.is-active .progress-dot {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+  color: var(--text);
+  transform: scale(1.08);
+}
+.progress-label {
+  color: var(--muted);
+}
+.progress-step.is-done .progress-label {
+  color: var(--text);
+}
+.progress-step.is-active .progress-label {
+  font-weight: 600;
+  color: var(--text);
+}
+.progress-line {
+  display: none;
+  height: 2px;
+  flex: 1;
+  background-color: var(--line);
+}
+@media (min-width: 640px) {
+  .progress-steps {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .progress-step {
+    flex: 1;
+  }
+  .progress-line {
+    display: block;
+  }
+}

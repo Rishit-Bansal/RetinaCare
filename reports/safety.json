@@ -2586,6 +2586,14 @@
       "detected": 0.0
     }
   },
+  "adult_ood_datasets": [
+    "aptos",
+    "chase",
+    "drive",
+    "fives",
+    "hrf",
+    "stare"
+  ],
   "ood_rare_lodo": {
     "model": "sev_soft_lodo_czech (never trained on Czech)",
     "rare_vs_physiological": {
@@ -2605,15 +2613,15 @@
     "q": 95.0,
     "n_train": 5721,
     "sets": {
-      "adult fundus (FIVES, HRF, DRIVE, STARE, CHASE)": {
-        "auroc": 0.8864782529945641,
-        "fpr_at_95_tpr": 0.7357065803667745,
+      "adult fundus (APTOS, CHASE, DRIVE, FIVES, HRF, STARE)": {
+        "auroc": 0.9277073212465629,
+        "fpr_at_95_tpr": 0.5001120824927147,
         "threshold_95_tpr": 25.454868146453684,
         "threshold": 27.561951415839765,
         "in_flag_rate": 0.01820633850303439,
-        "ood_flag_rate": 0.12944983818770225,
+        "ood_flag_rate": 0.25778973324366733,
         "n_in": 1483,
-        "n_ood": 927
+        "n_ood": 4461
       },
       "non-fundus images": {
         "auroc": 0.99409979770735,

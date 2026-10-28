@@ -15,7 +15,7 @@ Anything not pinned here is the owning module's choice. Change this file first i
   EfficientNet ~5x slower (23 vs 104 img/s at 384 px, batch 8). Use the default contiguous NCHW memory format with fp16
   autocast + GradScaler (or channels_last only together with bf16). EfficientNet-B3 384 px: ~104 img/s training;
   ConvNeXt-Tiny 448 px: ~90 img/s; U-Net(EffB3) 384 px crops: measure with NCHW.
-- Node 22 + npm 11. **No Docker, no make, no system PostgreSQL** on this machine (native fallbacks are required; see §8).
+- Node 22 + npm 11. **No Docker and no make** on this machine (native fallbacks are required; see §8). The API stores its data in a SQLite file (`node:sqlite`), so no database server is needed.
 - Constants: `ropnet.config.DISCLAIMER == "Screening support only. Not a diagnosis."`, paths in `ropnet.config`
   (`ROOT, CONFIGS, DATA, RAW, INTERIM, PROCESSED, MODELS, RUNS, RELEASE, REPORTS, MANIFEST_PATH`), helpers
   `load_config, gpu_profile, set_seed, save_json, load_json, save_run_metadata`.
@@ -166,13 +166,13 @@ Base path `/api`. Cookie `rop_token` (httpOnly, sameSite=lax). JSON errors `{ "e
 ## 8. Running without Docker
 
 `docker-compose.yml` (infra/) is provided for machines with Docker. On this machine the native runner
-`python scripts/run.py serve` starts: an embedded PostgreSQL (npm `embedded-postgres`, data in `data/pg/`, port 5433),
-the ML service (uvicorn :8000), the API (:4000) and the web app (vite preview :5173, proxying `/api` → :4000).
-Environment: `DATABASE_URL=postgresql://rop:rop@localhost:5433/rop`, `ML_URL=http://127.0.0.1:8000`, `JWT_SECRET`, `STORAGE_DIR=data/uploads`.
+`python scripts/run.py serve` creates the SQLite database `data/app.sqlite` if needed (`npm --prefix api run db:migrate`),
+then starts the ML service (uvicorn :8000), the API (:4000) and the web app (vite preview :5173, proxying `/api` → :4000).
+Environment: `DATABASE_FILE=data/app.sqlite`, `ML_URL=http://127.0.0.1:8000`, `JWT_SECRET`, `STORAGE_DIR=data/uploads`.
 
 ### npm script names (fixed, used by scripts/run.py and the Makefile)
-- `api/package.json`: `dev`, `build`, `start`, `test`, `db:start` (embedded PostgreSQL in the foreground on :5433, creates role/db
-  `rop` if missing, data dir `data/pg`), `db:migrate` (prisma migrate deploy), `db:seed`, `lint`.
+- `api/package.json`: `dev`, `start`, `test`, `lint` (node --check syntax check), `db:migrate` (creates the SQLite tables
+  if missing), `db:seed`, `db:clean-test`, `db:reset`.
 - `web/package.json`: `dev`, `build`, `preview` (port 5173, proxies `/api` → `http://localhost:4000`), `test` (vitest run),
   `e2e` (Playwright against the running stack, base URL `E2E_BASE_URL` default `http://localhost:5173`), `e2e:mock`
   (Playwright against a mocked API, no backend needed), `lighthouse`, `lint`.
