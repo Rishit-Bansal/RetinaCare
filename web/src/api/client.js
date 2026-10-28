@@ -24,11 +24,13 @@ export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
 export const MOCK_API = import.meta.env.VITE_MOCK_API === 'true';
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  /** `details`: per-field problems from a 400 VALIDATION_ERROR reply (`[{ path, message }]`), else []. */
+  constructor(status, code, message, details = []) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -78,7 +80,8 @@ async function toApiError(res) {
     body?.message ??
     FRIENDLY[res.status] ??
     (res.status >= 500 ? 'The service is not responding. Please try again shortly.' : 'Something went wrong.');
-  return new ApiError(res.status, code, message);
+  const details = Array.isArray(body?.error?.details) ? body.error.details.filter((d) => d && typeof d.path === 'string') : [];
+  return new ApiError(res.status, code, message, details);
 }
 
 /** Sends a request and returns the raw Response; throws ApiError for network failures and non-2xx replies. */
@@ -127,6 +130,13 @@ export async function request(path, opts = {}) {
 
 export async function login({ email, password }) {
   const user = normalizeUser(await request('/auth/login', { method: 'POST', json: { email, password } }));
+  if (!user) throw new ApiError(500, 'BAD_USER', 'The server sent an unexpected reply.');
+  return user;
+}
+
+/** Create an account (health-worker role) and sign in with it. */
+export async function register({ name, email, password }) {
+  const user = normalizeUser(await request('/auth/register', { method: 'POST', json: { name, email, password } }));
   if (!user) throw new ApiError(500, 'BAD_USER', 'The server sent an unexpected reply.');
   return user;
 }

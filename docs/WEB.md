@@ -24,7 +24,7 @@ All commands run inside `web/` (`npm install` first; Playwright also needs `npx 
 | `npm test` | Vitest + Testing Library unit tests (jsdom, the same in-memory mock API). |
 | `npm run e2e` | Playwright against the running stack (`E2E_BASE_URL`, default http://localhost:5173). |
 | `npm run e2e:mock` | Playwright against the mock build (builds `dist-mock`, serves it on port 4174). No backend needed. |
-| `npm run lighthouse` | Builds the mock app, serves it, runs Lighthouse (mobile + desktop) on sign in, home, new screening, a result, a baby history, about and settings, and writes `lighthouse/report.json`; fails below performance 90 / accessibility 95 or when a page is not reached. `--no-build` reuses `dist-mock/`. |
+| `npm run lighthouse` | Builds the mock app, serves it, runs Lighthouse (mobile + desktop) on sign in, create account, home, new screening, a result, a baby history, about and settings, and writes `lighthouse/report.json`; fails below performance 90 / accessibility 95 or when a page is not reached. `--no-build` reuses `dist-mock/`. |
 | `npm run lint` | ESLint (JavaScript/JSX, react-hooks, jsx-a11y) with zero warnings. |
 
 ### Mock mode
@@ -60,7 +60,8 @@ npm --prefix api run db:clean-test
 
 | # | Route | Screen | Primary action |
 |---|---|---|---|
-| 1 | `/signin` | Sign in (email, password; errors announced) | Sign in |
+| 1 | `/signin` | Sign in (email, password; errors announced); link to "Create an account" | Sign in |
+| 1b | `/signup` | Create account (name, email, password ≥ 8 characters, confirm password; each problem shown on its field; an e-mail that already has an account links to sign in). New accounts are health workers and are signed in straight away. Hidden when the API reports `signupEnabled: false` | Create account |
 | 2 | `/` | Home: greeting, recent screenings with decision badges ("Demo — not trained" tag next to the badge for STUB results) | New screening |
 | 3 | `/screenings/new` (`?patient=<id>` preselects) | Wizard: baby (search or add: code, GA weeks, BW grams) → visit (PMA weeks, camera, date) → photos (drag-and-drop area or file picker, 1–4 JPEG/PNG, eye OD/OS per photo, previews). Stepped progress while analysing. | Continue / Analyse photos |
 | 4 | `/screenings/:id/quality` | Quality feedback: each RETAKE photo with its reasons and a one-tap **Retake photo** (`<input type="file" capture="environment">` → `POST /api/screenings/:id/images/:imageId/retake`) | Retake photo / See result |
@@ -180,11 +181,12 @@ mock API start signed in as the demo worker (`src/mocks/browser.js`); there is n
 the flag does not exist in normal builds (the mock layer is never bundled there). Before auditing, the script opens each
 page with Playwright in a fresh context and waits for the loaded screen's document title (loading and error states have
 different titles) and checks there was no redirect to `/signin`; it checks Lighthouse's final URL again. Mock ids:
-result = screening `s-1`, history = baby `p-1` (`src/mocks/db.js`). All seven pages were reached.
+result = screening `s-1`, history = baby `p-1` (`src/mocks/db.js`). All eight pages were reached.
 
 | Page | Mobile perf. | Mobile a11y | Desktop perf. | Desktop a11y | Best practices (m / d) |
 |---|---|---|---|---|---|
 | `/signin` | 99 | 100 | 100 | 100 | 100 / 100 |
+| `/signup` | 99 | 100 | 100 | 100 | 100 / 100 |
 | `/` (home) | 99 | 100 | 100 | 100 | 100 / 100 |
 | `/screenings/new` | 99 | 100 | 100 | 100 | 100 / 100 |
 | `/screenings/s-1` (result) | 99 | 100 | 100 | 100 | 100 / 100 |

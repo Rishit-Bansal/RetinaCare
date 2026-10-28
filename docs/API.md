@@ -11,7 +11,7 @@ the binding contract is `docs/INTERFACES.md` §7–§8.
 > per-image model outputs and the model card written by the evaluation scripts (`models/model_card.json`).
 > Every response (including errors, 404s, health and PDFs) also carries the header
 > `X-Disclaimer: Screening support only. Not a diagnosis.` (one middleware in `src/app.js`), and error bodies,
-> `POST /api/auth/login` and `GET /api/me` include the `"disclaimer"` field.
+> `POST /api/auth/register`, `POST /api/auth/login` and `GET /api/me` include the `"disclaimer"` field.
 
 ## Run locally (no Docker, no database server)
 
@@ -62,10 +62,18 @@ resolved against the **repository root**.
 | `COOKIE_SECURE` | `true` only in production | |
 | `LOG_LEVEL` | `info` (`silent` in tests) | `src/logger.js`: plain-text console lines (method, path, status, duration per request; never headers, cookies or bodies); `fatal` / `trace` are aliases of `error` / `debug` |
 | `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` | 15 min / 1000 | general limit per IP |
-| `LOGIN_RATE_LIMIT_MAX` | `10` | failed sign-ins per IP per window → `429 RATE_LIMITED` |
+| `LOGIN_RATE_LIMIT_MAX` | `10` | failed sign-ins per IP per window → `429 RATE_LIMITED`; also every sign-up attempt (successful or not) per IP per window |
+| `ALLOW_SIGNUP` | `true` | self-service sign-up (`POST /api/auth/register`, "Create account" in the web app); `false` → `403 SIGNUP_DISABLED` and the web app hides the link |
 | `TRUST_PROXY` | unset (false) | Express `trust proxy`; the client IP for rate limits/audit is the TCP peer unless set. Set `1` behind one reverse proxy that appends `X-Forwarded-For` (nginx); never trust it when clients can reach the API directly or through the Vite proxy (which forwards client headers unchanged) |
 
-## Demo accounts (DEMO ONLY)
+## Accounts
+
+Anyone can create a health-worker (WORKER) account with "Create account" in the web app (`POST /api/auth/register`,
+unless `ALLOW_SIGNUP=false`). Passwords need at least 8 characters and are stored as bcrypt hashes. Specialist and admin
+accounts are never created by sign-up (the role in a request body is ignored); they come from the seed or an
+administrator. `npm run db:clean-test` also removes test accounts whose e-mail ends in `@e2e.test`.
+
+### Demo accounts (DEMO ONLY)
 
 Created by `npm run db:seed`. **For local demos only — never deploy these accounts.** The password is re-set on every
 seed run.
@@ -106,7 +114,7 @@ are orphaned.
   `BABY_CODE_EXISTS` / `IMAGE_REPLACED` (409), `FILE_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415),
   `IMAGE_REJECTED` (422), `RATE_LIMITED` (429), `ML_ERROR` / `ML_BAD_RESPONSE` / `ML_UNAVAILABLE` / `ML_TIMEOUT` (502).
 - Roles: `WORKER` and `SPECIALIST` can register babies and screen; `ADMIN` can do everything (including `/api/audit`).
-  All routes except `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/health` require a session.
+  All routes except `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/health` require a session.
 - Security: helmet headers, CORS restricted to `CORS_ORIGIN`, rate limits (stricter on failed sign-ins), uploads checked
   by declared MIME **and** magic bytes, storage keys validated against path traversal, secrets redacted from logs.
 - Audit log (`AuditLog` table): `auth.login`, `auth.login_failed`, `auth.logout`, `patient.create`, `screening.create`,
@@ -127,6 +135,7 @@ when any included result has `modelVersion` `"STUB"`.
 
 | Method & path | Body | Response |
 |---|---|---|
+| `POST /api/auth/register` | `{ "name", "email", "password" }` (password ≥ 8 characters) | `201 { "user", "disclaimer" }` + `Set-Cookie: rop_token=…` (signed in; role always WORKER); `400 VALIDATION_ERROR` with `details` per field; `409 EMAIL_TAKEN`; `403 SIGNUP_DISABLED`; `429 RATE_LIMITED` |
 | `POST /api/auth/login` | `{ "email", "password" }` | `200 { "user", "disclaimer" }` + `Set-Cookie: rop_token=…`; `401 INVALID_CREDENTIALS`; `429 RATE_LIMITED` |
 | `POST /api/auth/logout` | — | `200 { "ok": true }`, clears the cookie (idempotent; works with an expired session) |
 | `GET /api/me` (alias `GET /api/auth/me`) | — | `200 { "user", "disclaimer" }` / `401` |
@@ -223,7 +232,7 @@ Response `201`:
 | Method & path | Notes |
 |---|---|
 | `GET /api/model-card` | Proxies `GET {ML_URL}/model-card`. If the ML service is unreachable or has no card (`trained: false`), reads `models/model_card.json`; otherwise `{ "trained": false, "message": "not trained yet" }`. Adds `disclaimer`; header `X-Model-Card-Source: ml \| file \| none` |
-| `GET /api/health` | Public. `{ status: "ok" \| "degraded" \| "error", db: { ok }, ml: { reachable, mode, model_version, components }, mode, modelVersion, demoMode, disclaimer, time }`. `503` when the database is down; `degraded` (200) when the ML service is unreachable |
+| `GET /api/health` | Public. `{ status: "ok" \| "degraded" \| "error", db: { ok }, ml: { reachable, mode, model_version, components }, mode, modelVersion, demoMode, signupEnabled, disclaimer, time }`. `503` when the database is down; `degraded` (200) when the ML service is unreachable |
 | `GET /api/audit?limit=100&action=` | ADMIN only: recent audit entries |
 
 ## PDF report

@@ -37,6 +37,7 @@ const SIGNED_IN = 'mock-session=1';
 /** Mock-database ids (src/mocks/db.js): screening s-1 belongs to baby p-1. `title`: start of the loaded screen's title. */
 const PAGES = [
   { name: 'signin', path: '/signin', title: 'Sign in' },
+  { name: 'signup', path: '/signup', title: 'Create account' },
   { name: 'home', path: `/?${SIGNED_IN}`, title: 'Home' },
   { name: 'new-screening', path: `/screenings/new?${SIGNED_IN}`, title: 'New screening' },
   { name: 'result', path: `/screenings/s-1?${SIGNED_IN}`, title: 'Result · BABY-001' },

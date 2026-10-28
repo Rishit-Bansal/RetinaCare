@@ -95,3 +95,22 @@ test('the result keeps working with the keyboard: tabs, image view and "Why this
   await expect(why).toHaveAttribute('aria-expanded', 'true');
   await expect(panel.getByTestId('vessel-table')).toBeVisible();
 });
+
+test('create account: sign-in link → form checks → new account lands on Home', async ({ page }, testInfo) => {
+  await page.goto('/signin');
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible();
+  await expectNoSeriousA11yViolations(page, 'create account');
+
+  // Empty form: every field gets its own message, nothing is sent.
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('Enter your name.')).toBeVisible();
+  await expectNoSeriousA11yViolations(page, 'create account with errors');
+
+  await page.getByLabel('Name').fill('E2E Nurse');
+  await page.getByLabel('Email').fill(`e2e-${testInfo.project.name}@example.org`);
+  await page.getByLabel('Password', { exact: true }).fill('longenough1');
+  await page.getByLabel('Confirm password').fill('longenough1');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hello, E2E' })).toBeVisible();
+});

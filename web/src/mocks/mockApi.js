@@ -127,15 +127,41 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
   const route = (method, pattern, handler, list = routes) => list.push({ method, match: compile(pattern), handler });
   const authed = (handler) => (ctx) => (session.isSignedIn() ? handler(ctx) : apiError(401, 'UNAUTHENTICATED', 'Please sign in to continue.'));
 
-  route('GET', '/api/health', () => jsonResponse({ status: 'ok', mode: 'stub', modelVersion: 'STUB', demoMode: true, mock: true, disclaimer: MOCK_DISCLAIMER }));
+  route('GET', '/api/health', () => jsonResponse({ status: 'ok', mode: 'stub', modelVersion: 'STUB', demoMode: true, mock: true, signupEnabled: true, disclaimer: MOCK_DISCLAIMER }));
+
+  // Accounts created with "Create account" in this page (the seed worker is always there).
+  const accounts = new Map([[MOCK_USER.email, { user: MOCK_USER, password: MOCK_PASSWORD }]]);
+  let currentUser = MOCK_USER;
 
   route('POST', '/api/auth/login', ({ init }) => {
     const body = readJson(init);
-    if (String(body.email ?? '').trim().toLowerCase() !== MOCK_USER.email || body.password !== MOCK_PASSWORD) {
+    const account = accounts.get(String(body.email ?? '').trim().toLowerCase());
+    if (!account || body.password !== account.password) {
       return apiError(401, 'INVALID_CREDENTIALS', 'Email or password is not correct.');
     }
+    currentUser = account.user;
     session.setSignedIn(true);
-    return jsonResponse({ user: MOCK_USER, disclaimer: MOCK_DISCLAIMER });
+    return jsonResponse({ user: currentUser, disclaimer: MOCK_DISCLAIMER });
+  });
+
+  route('POST', '/api/auth/register', ({ init }) => {
+    const body = readJson(init);
+    const name = String(body.name ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const password = typeof body.password === 'string' ? body.password : '';
+    const details = [];
+    if (!name) details.push({ path: 'name', message: 'Enter your name' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) details.push({ path: 'email', message: 'Enter a valid e-mail address' });
+    if (password.length < 8) details.push({ path: 'password', message: 'Use at least 8 characters' });
+    if (details.length) {
+      return jsonResponse({ error: { code: 'VALIDATION_ERROR', message: 'Some details were not accepted.', details }, disclaimer: MOCK_DISCLAIMER }, 400);
+    }
+    if (accounts.has(email)) return apiError(409, 'EMAIL_TAKEN', 'An account with this e-mail already exists. Sign in instead.');
+    const user = { id: `u-${accounts.size + 1}`, email, name, role: 'WORKER', createdAt: new Date().toISOString() };
+    accounts.set(email, { user, password });
+    currentUser = user;
+    session.setSignedIn(true);
+    return jsonResponse({ user, disclaimer: MOCK_DISCLAIMER }, 201);
   });
 
   route('POST', '/api/auth/logout', () => {
@@ -143,7 +169,7 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
     return new Response(null, { status: 204 });
   });
 
-  route('GET', '/api/me', authed(() => jsonResponse({ user: MOCK_USER, disclaimer: MOCK_DISCLAIMER })));
+  route('GET', '/api/me', authed(() => jsonResponse({ user: currentUser, disclaimer: MOCK_DISCLAIMER })));
 
   route('GET', '/api/model-card', authed(() => jsonResponse({ ...card, disclaimer: MOCK_DISCLAIMER })));
 

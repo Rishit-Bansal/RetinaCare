@@ -9,6 +9,7 @@ import { ToastProvider } from './components/Toast';
 
 /* Route-level code splitting: every screen is its own chunk. */
 const SignIn = lazy(() => import('./screens/SignIn'));
+const SignUp = lazy(() => import('./screens/SignUp'));
 const Home = lazy(() => import('./screens/Home'));
 const NewScreening = lazy(() => import('./screens/NewScreening'));
 const QualityFeedback = lazy(() => import('./screens/QualityFeedback'));
@@ -42,6 +43,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route path="/signin" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
         <Route element={<RequireAuth />}>
           <Route index element={<Home />} />
           <Route path="/screenings/new" element={<NewScreening />} />

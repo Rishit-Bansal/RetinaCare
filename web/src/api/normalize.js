@@ -354,6 +354,8 @@ export function normalizeHealth(input, mock) {
     modelVersion,
     demoMode: h.demoMode === true || mode === 'stub' || isStubVersion(modelVersion) || mock,
     mock,
+    /** Self-service sign-up offered (the API's ALLOW_SIGNUP); assumed on when an older API does not say. */
+    signupEnabled: h.signupEnabled !== false,
   };
 }
 

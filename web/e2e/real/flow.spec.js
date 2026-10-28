@@ -3,7 +3,8 @@
  * JPEG/PNG, e.g. one of the demo seed images); skipped with a clear message when it is not set.
  *
  * Each run creates a baby "E2E-<project>-<time>". The API has no delete endpoint, so the test cannot remove it: clean
- * test leftovers (E2E-* / REVIEW-* patients, their screenings and stored files) with `npm --prefix api run db:clean-test`.
+ * test leftovers (E2E-* / REVIEW-* patients, their screenings and stored files, and the @e2e.test accounts made by the
+ * sign-up test) with `npm --prefix api run db:clean-test`.
  */
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -41,4 +42,24 @@ test('real stack: sign in → new screening → upload → quality → result �
   const res = await page.request.get(`/api${screeningPath}/report.pdf`);
   expect(res.status()).toBe(200);
   expect(res.headers()['content-type']).toContain('application/pdf');
+});
+
+test('real stack: create account → signed in on Home → sign out → sign in with the new account', async ({ page }, testInfo) => {
+  const email = `signup-${testInfo.project.name}-${Date.now().toString(36)}@e2e.test`;
+  await page.goto('/signup');
+  await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible();
+  await page.getByLabel('Name').fill('Test Nurse');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('longenough1');
+  await page.getByLabel('Confirm password').fill('longenough1');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hello, Test' })).toBeVisible();
+
+  // The same e-mail cannot be registered twice.
+  const again = await page.request.post('/api/auth/register', { data: { name: 'Dup', email, password: 'longenough1' } });
+  expect(again.status()).toBe(409);
+
+  await page.getByRole('button', { name: /sign out/i }).first().click();
+  await signIn(page, email, 'longenough1', false);
+  await expect(page.getByRole('heading', { level: 1, name: 'Hello, Test' })).toBeVisible();
 });

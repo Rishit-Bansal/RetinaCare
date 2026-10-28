@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28T17:25:05.224Z",
+  "generatedAt": "2026-10-28T18:03:06.867Z",
   "lighthouseVersion": "12",
   "build": "mock (VITE_MOCK_API=true, the in-memory mock API (src/mocks/mockApi.js) answers /api; stub results labelled \"Demo mode — not trained\")",
   "targets": {
@@ -19,10 +19,30 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1591.1975000000002,
-        "lcpMs": 1669.4370000000001,
+        "fcpMs": 1670.7275,
+        "lcpMs": 1838.873,
         "tbtMs": 0,
-        "cls": 0.030354424120976504
+        "cls": 0.029557275710917444
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "signup",
+      "url": "/signup",
+      "finalUrl": "/signup",
+      "title": "Create account · ROP Screening",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.99,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 1670.4935,
+        "lcpMs": 1837.3922,
+        "tbtMs": 0,
+        "cls": 0
       },
       "passed": true,
       "failed": []
@@ -39,10 +59,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1601.4993749999999,
-        "lcpMs": 1681.79925,
-        "tbtMs": 0.5,
-        "cls": 0.01999914369530907
+        "fcpMs": 1671.3070000000002,
+        "lcpMs": 1827.9684000000002,
+        "tbtMs": 0,
+        "cls": 0
       },
       "passed": true,
       "failed": []
@@ -59,8 +79,8 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1594.714125,
-        "lcpMs": 1673.65695,
+        "fcpMs": 1588.3241249999999,
+        "lcpMs": 1665.98895,
         "tbtMs": 0,
         "cls": 0.016752840150088683
       },
@@ -79,9 +99,9 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1604.9833749999998,
-        "lcpMs": 1860.98005,
-        "tbtMs": 4,
+        "fcpMs": 1582.208,
+        "lcpMs": 1820.6496,
+        "tbtMs": 0,
         "cls": 0
       },
       "passed": true,
@@ -99,9 +119,9 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1607.4262500000002,
-        "lcpMs": 1861.9115000000002,
-        "tbtMs": 2,
+        "fcpMs": 1581.5687500000001,
+        "lcpMs": 1819.8825000000002,
+        "tbtMs": 0,
         "cls": 0
       },
       "passed": true,
@@ -119,10 +139,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1295.41775,
-        "lcpMs": 1692.5013,
-        "tbtMs": 4,
-        "cls": 0.06661755217922162
+        "fcpMs": 1661.976,
+        "lcpMs": 1819.1712,
+        "tbtMs": 0,
+        "cls": 0.037742367446248426
       },
       "passed": true,
       "failed": []
@@ -139,9 +159,9 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 1586.5715,
-        "lcpMs": 1663.8858,
-        "tbtMs": 1.5,
+        "fcpMs": 1578.9633749999998,
+        "lcpMs": 1654.75605,
+        "tbtMs": 0,
         "cls": 0
       },
       "passed": true,
@@ -159,10 +179,30 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 396.53274999999996,
-        "lcpMs": 425.8393,
+        "fcpMs": 408.23850000000004,
+        "lcpMs": 453.0862,
         "tbtMs": 0,
         "cls": 0.009581857980912354
+      },
+      "passed": true,
+      "failed": []
+    },
+    {
+      "name": "signup",
+      "url": "/signup",
+      "finalUrl": "/signup",
+      "title": "Create account · ROP Screening",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1
+      },
+      "metrics": {
+        "fcpMs": 409.53749999999997,
+        "lcpMs": 455.04499999999996,
+        "tbtMs": 0,
+        "cls": 0.001348314606741573
       },
       "passed": true,
       "failed": []
@@ -179,10 +219,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 400.249875,
-        "lcpMs": 424.29985,
+        "fcpMs": 409.758375,
+        "lcpMs": 452.51005000000004,
         "tbtMs": 0,
-        "cls": 0.009581857980912354
+        "cls": 0.012692254618684878
       },
       "passed": true,
       "failed": []
@@ -199,10 +239,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 423.22925,
-        "lcpMs": 453.8751,
+        "fcpMs": 407.72125,
+        "lcpMs": 450.8655,
         "tbtMs": 0,
-        "cls": 0.010203991365084823
+        "cls": 0.007187823730974579
       },
       "passed": true,
       "failed": []
@@ -219,8 +259,8 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 418.22299999999996,
-        "lcpMs": 491.8676,
+        "fcpMs": 415.86287500000003,
+        "lcpMs": 459.63545,
         "tbtMs": 0,
         "cls": 0.0001340994985051855
       },
@@ -239,8 +279,8 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 424.05075,
-        "lcpMs": 470.86089999999996,
+        "fcpMs": 409.61974999999995,
+        "lcpMs": 452.7437,
         "tbtMs": 0,
         "cls": 0
       },
@@ -259,10 +299,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 419.22637499999996,
-        "lcpMs": 465.07165,
+        "fcpMs": 405.945125,
+        "lcpMs": 448.33415,
         "tbtMs": 0,
-        "cls": 0.012692254618684878
+        "cls": 0.009581857980912354
       },
       "passed": true,
       "failed": []
@@ -279,10 +319,10 @@
         "best-practices": 1
       },
       "metrics": {
-        "fcpMs": 391.93325000000004,
-        "lcpMs": 414.3199,
+        "fcpMs": 383.566625,
+        "lcpMs": 404.27995,
         "tbtMs": 0,
-        "cls": 0.009859106798879257
+        "cls": 0.009581857980912354
       },
       "passed": true,
       "failed": []

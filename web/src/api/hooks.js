@@ -36,6 +36,12 @@ export function useLogin() {
   });
 }
 
+export function useRegister() {
+  return useMutation((input) => api.register(input), {
+    onSuccess: (user, _input, store) => store.setData(keys.me, user),
+  });
+}
+
 export function useLogout() {
   return useMutation(() => api.logout(), {
     onSettled: (store) => {

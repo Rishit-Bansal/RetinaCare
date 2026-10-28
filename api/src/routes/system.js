@@ -32,6 +32,7 @@ export function healthHandler(deps) {
       mode,
       modelVersion,
       demoMode: mode === 'stub' || modelVersion === STUB_MODEL_VERSION,
+      signupEnabled: deps.config.allowSignup !== false,
       disclaimer: DISCLAIMER,
       time: new Date().toISOString(),
     });

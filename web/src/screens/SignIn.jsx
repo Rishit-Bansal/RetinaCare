@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useLogin, useMe } from '../api/hooks';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useHealth, useLogin, useMe } from '../api/hooks';
 import { MOCK_API } from '../api/client';
 import { Button } from '../components/Button';
 import { LogIn } from '../components/Icons';
@@ -13,6 +13,7 @@ export default function SignIn() {
   const navigate = useNavigate();
   const me = useMe();
   const login = useLogin();
+  const health = useHealth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState(false);
@@ -96,6 +97,14 @@ export default function SignIn() {
           </p>
         )}
       </form>
+      {health.data?.signupEnabled !== false && (
+        <p className="text-center">
+          New here?{' '}
+          <Link to={next === '/' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`} className="link link-touch">
+            Create an account
+          </Link>
+        </p>
+      )}
       <Disclaimer />
     </div>
   );

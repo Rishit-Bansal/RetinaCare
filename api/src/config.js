@@ -122,6 +122,7 @@ export function loadConfig(env = process.env) {
     rateLimitMax: r.number('RATE_LIMIT_MAX', 1000, { int: true, positive: true }),
     loginRateLimitMax: r.number('LOGIN_RATE_LIMIT_MAX', 10, { int: true, positive: true }),
     trustProxy: r.string('TRUST_PROXY', undefined, { max: 200 }),
+    allowSignup: r.bool('ALLOW_SIGNUP'),
   };
   if (r.problems.length) throw new ConfigError(`Invalid environment configuration: ${r.problems.join('; ')}`);
   if (nodeEnv === 'production' && !config.jwtSecret) {
@@ -145,6 +146,8 @@ export function loadConfig(env = process.env) {
     rateLimitWindowMs: config.rateLimitWindowMs,
     rateLimitMax: config.rateLimitMax,
     loginRateLimitMax: config.loginRateLimitMax,
+    /** Self-service sign-up (POST /api/auth/register); on unless ALLOW_SIGNUP=false. */
+    allowSignup: config.allowSignup ?? true,
     /**
      * Express `trust proxy` setting. Default false: the client address (used for rate limiting and the audit
      * log) is the TCP peer, so a client cannot pick its own rate-limit key with an X-Forwarded-For header.

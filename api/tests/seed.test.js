@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { cleanTestPatients } from '../scripts/clean-test.js';
+import { cleanTestPatients, cleanTestUsers } from '../scripts/clean-test.js';
 import { resetDatabase } from '../scripts/reset.js';
 import { DEMO_PASSWORD, PLACEHOLDER_BABIES, runSeed } from '../scripts/seed.js';
 import { newId, nowIso, parseJson } from '../src/db.js';
 import { createLogger } from '../src/logger.js';
 import { HttpMlClient } from '../src/services/ml.js';
 import { overlayKeys } from '../src/services/serialize.js';
-import { count, createTestContext, resetDb } from './helpers/context.js';
+import { count, createTestContext, createUser, resetDb } from './helpers/context.js';
 import { makePng } from './helpers/fixtures.js';
 
 let ctx;
@@ -261,4 +261,14 @@ it('db:reset removes every screening file and leaves empty tables', async () => 
   for (const k of keys) expect(await ctx.storage.exists(k)).toBe(false);
   // The schema is back: seeding works again.
   expect((await runSeed(seedOpts())).screeningsCreated).toBe(4);
+});
+
+it('db:clean-test removes @e2e.test accounts without screenings and keeps every other account', async () => {
+  resetDb(ctx.db);
+  const kept = await createUser(ctx.db, 'WORKER', 'real.nurse@example.org');
+  const testUser = await createUser(ctx.db, 'WORKER', 'signup-1@e2e.test');
+  expect(cleanTestUsers(ctx.db)).toEqual(['signup-1@e2e.test']);
+  expect(ctx.db.prepare('SELECT email FROM "User" ORDER BY email').all().map((u) => u.email)).toEqual([kept.email]);
+  expect(testUser.id).toBeTruthy();
+  expect(cleanTestUsers(ctx.db)).toEqual([]); // idempotent
 });

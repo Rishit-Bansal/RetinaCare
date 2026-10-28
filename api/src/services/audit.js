@@ -1,6 +1,6 @@
 /**
  * Audit log writer. Failures to audit are logged but never break the user's request.
- * Actions: auth.login, auth.login_failed, auth.logout, patient.create, screening.create,
+ * Actions: auth.register, auth.login, auth.login_failed, auth.logout, patient.create, screening.create,
  * screening.retake, report.download, seed.screening.
  */
 import { newId, nowIso, toJson } from '../db.js';

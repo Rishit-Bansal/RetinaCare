@@ -507,6 +507,10 @@ h2:focus-visible {
 .bullets > li + li {
   margin-top: 0.25rem;
 }
+.text-center {
+  text-align: center;
+}
+
 .link {
   font-weight: 500;
   color: var(--primary);

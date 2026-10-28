@@ -75,10 +75,17 @@ export function createApp(deps) {
     true,
   );
 
+  // Every sign-up attempt counts (successful ones too), so accounts cannot be created in bulk.
+  const registerLimiter = limiter(
+    config.rateLimitWindowMs,
+    config.loginRateLimitMax,
+    'Too many sign-up attempts. Please wait a few minutes and try again.',
+  );
+
   const api = express.Router();
   api.get('/health', healthHandler(deps));
   api.use(generalLimiter);
-  api.use('/auth', authRouter(deps, loginLimiter));
+  api.use('/auth', authRouter(deps, loginLimiter, registerLimiter));
 
   const authed = requireAuth(db, config);
   api.get('/me', authed, meHandler);
