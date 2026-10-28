@@ -9,6 +9,10 @@ Usage:
     python scripts/download_data.py                # all datasets
     python scripts/download_data.py farfum szeh    # selected keys
     python scripts/download_data.py --no-extract
+    python scripts/download_data.py --force czech  # download again although already extracted
+
+Datasets downloaded and extracted by an earlier run are skipped, so the archives under data/raw/*/archives can be
+deleted after extraction to save space (label spreadsheets kept there are still read by the adapters).
 """
 from __future__ import annotations
 
@@ -209,10 +213,24 @@ def dataset_dir(key: str, spec: dict, raw_root: Path) -> Path:
     return raw_root / "adult" / key if spec.get("domain") == "adult" else raw_root / key
 
 
-def download_one(key: str, spec: dict, raw_root: Path, do_extract: bool) -> dict:
+def already_extracted(out: Path) -> bool:
+    """A previous run downloaded and extracted this dataset (its archives may have been deleted to save space)."""
+    prev = out / "_download.json"
+    try:
+        ok = prev.exists() and json.loads(prev.read_text()).get("ok")
+    except (OSError, ValueError):
+        ok = False
+    return bool(ok) and any((out / "extracted").glob(".extracted_*"))
+
+
+def download_one(key: str, spec: dict, raw_root: Path, do_extract: bool, force: bool = False) -> dict:
     out = dataset_dir(key, spec, raw_root)
     status = {"key": key, "status": spec.get("status"), "dir": str(out.relative_to(ROOT)), "ok": False,
               "files": [], "error": None, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+    if not force and already_extracted(out):
+        status.update(ok=True, files=json.loads((out / "_download.json").read_text()).get("files", []))
+        print(f"[{key}] already downloaded and extracted - skipping (--force downloads it again)")
+        return status
     if not spec.get("sources"):
         manual = sorted((out / "archives").glob("*")) if (out / "archives").exists() else []
         manual = [p for p in manual if p.suffix.lower() in (".zip", ".tar", ".rar", ".7z", ".tgz", ".gz")]
@@ -256,6 +274,7 @@ def main() -> None:
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--config", default=str(ROOT / "configs" / "datasets.yaml"))
     ap.add_argument("--no-extract", action="store_true")
+    ap.add_argument("--force", action="store_true", help="download again even if already extracted")
     args = ap.parse_args()
     cfg = load_yaml(Path(args.config))
     raw_root = ROOT / cfg.get("raw_root", "data/raw")
@@ -263,7 +282,7 @@ def main() -> None:
     summary_path = raw_root / "_download_summary.json"
     summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
     for key in keys:
-        summary[key] = download_one(key, cfg["datasets"][key], raw_root, not args.no_extract)
+        summary[key] = download_one(key, cfg["datasets"][key], raw_root, not args.no_extract, force=args.force)
         summary_path.parent.mkdir(parents=True, exist_ok=True)
         summary_path.write_text(json.dumps(summary, indent=1))
     print("\nSummary:")
