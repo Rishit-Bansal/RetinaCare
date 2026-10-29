@@ -4,6 +4,10 @@
 > This software is a research prototype. It has no clinical validation and must not be used to make
 > treatment decisions. Every result it shows is meant to support, never replace, referral to an ROP specialist.
 
+The screening application is called **RetinaCare** (ROP Screening & Clinical Review Platform): register or choose a baby,
+then add, run and review as many retinal photos as needed for that baby in one screening workspace (up to 12 per
+session), with a dashboard, baby records, screening history, a models page and PDF reports. See [`docs/WEB.md`](docs/WEB.md).
+
 The full build specification is [`CLAUDE.md`](CLAUDE.md); the binding module interfaces are in
 [`docs/INTERFACES.md`](docs/INTERFACES.md).
 

@@ -1,15 +1,27 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { eyeLabel, formatNumber, formatPercent, MISSING } from '../lib/format';
 import { DecisionBadge } from './DecisionBadge';
 import { Disclosure } from './Disclosure';
 import { HelpCircle } from './Icons';
 import { OverlayViewer } from './OverlayViewer';
 import { VsiGauge } from './VsiGauge';
-import { ScrollRegion, StatusLine } from './ui';
+import { DemoTag, Disclaimer, StatusLine } from './ui';
 
 function yesNo(v) {
   if (v === null || v === undefined) return MISSING;
   return v ? 'Yes' : 'No';
+}
+
+const PROB_ROWS = [
+  ['Normal', 'normal', 'tone-ok'],
+  ['Pre-plus', 'preplus', 'tone-warn'],
+  ['Plus', 'plus', 'tone-danger'],
+];
+
+function calibrationText(calibrated) {
+  if (calibrated === true) return 'calibrated';
+  if (calibrated === false) return 'not calibrated';
+  return 'calibration not reported';
 }
 
 /** Vessel measurements table (CLAUDE.md B5.4). Values are the ML service's measurements, shown as received. */
@@ -24,54 +36,35 @@ export function VesselTable({ result }) {
     ['Optic disc found', yesNo(f?.discFound ?? result.evidence.disc?.found ?? null), 'centre of the measured region'],
   ];
   return (
-    <ScrollRegion label="Vessel measurements">
-      <table className="table" data-testid="vessel-table">
-        <caption className="table-caption">Measured in a ring around the optic disc (2.5 disc diameters), excluding the disc.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Measurement</th>
-            <th scope="col">Value</th>
-            <th scope="col" className="hide-on-phone">
-              Meaning
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, value, meaning]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
-              <td className="strong tabular">{value}</td>
-              <td className="muted hide-on-phone">{meaning}</td>
+    <div className="stack-sm">
+      <p className="text-sm muted">Measured in a ring around the optic disc (2.5 disc diameters), excluding the disc.</p>
+      <div className="table-frame" role="region" aria-label="Vessel measurements" tabIndex={0}>
+        <table className="data-table" data-testid="vessel-table">
+          <caption className="sr-only">Vessel measurements</caption>
+          <thead>
+            <tr>
+              <th scope="col">Measurement</th>
+              <th scope="col" className="cell-num">
+                Value
+              </th>
+              <th scope="col" className="col-sm">
+                Meaning
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollRegion>
-  );
-}
-
-const PROB_ROWS = [
-  ['Normal', 'normal', 'tone-ok'],
-  ['Pre-plus', 'preplus', 'tone-warn'],
-  ['Plus', 'plus', 'tone-danger'],
-];
-
-/** Class probabilities as horizontal bars (decorative; the table below carries the same numbers). */
-function ProbabilityBars({ probs }) {
-  return (
-    <div className="prob-bars" aria-hidden="true" data-testid="probability-chart">
-      {PROB_ROWS.map(([label, key, tone]) => {
-        const pct = Math.round(Math.min(1, Math.max(0, probs[key])) * 1000) / 10;
-        return (
-          <div key={key} className={`prob-bar ${tone}`}>
-            <span className="prob-bar-label">{label}</span>
-            <span className="prob-bar-track">
-              <span className="prob-bar-fill" style={{ width: `${pct}%` }} />
-            </span>
-            <span className="prob-bar-value tabular">{pct}%</span>
-          </div>
-        );
-      })}
+          </thead>
+          <tbody>
+            {rows.map(([name, value, meaning]) => (
+              <tr key={name}>
+                <th scope="row" className="cell-label">
+                  {name}
+                </th>
+                <td className="cell-num cell-strong">{value}</td>
+                <td className="cell-muted col-sm">{meaning}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -79,23 +72,52 @@ function ProbabilityBars({ probs }) {
 function ProbabilityTable({ result }) {
   const p = result.probs;
   return (
-    <table className="table" data-testid="probability-table">
-      <caption className="sr-only">Class probabilities</caption>
-      <thead>
-        <tr>
-          <th scope="col">Plus status</th>
-          <th scope="col">Probability</th>
-        </tr>
-      </thead>
-      <tbody>
-        {PROB_ROWS.map(([label, key]) => (
-          <tr key={key}>
-            <th scope="row">{label}</th>
-            <td className="strong tabular">{formatPercent(p?.[key], 1)}</td>
+    <div className="table-frame" role="region" aria-label="Class probabilities" tabIndex={0}>
+      <table className="data-table" data-testid="probability-table">
+        <caption className="sr-only">Class probabilities</caption>
+        <thead>
+          <tr>
+            <th scope="col">Plus status</th>
+            <th scope="col" className="cell-num">
+              Probability
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {PROB_ROWS.map(([label, key]) => (
+            <tr key={key}>
+              <th scope="row" className="cell-label">
+                {label}
+              </th>
+              <td className="cell-num cell-strong">{formatPercent(p?.[key], 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Class probabilities as labelled values with a bar each (the bars are decorative; the numbers carry the meaning). */
+function ProbabilityList({ probs }) {
+  return (
+    <dl className="prob-list" data-testid="probability-chart">
+      {PROB_ROWS.map(([label, key, tone]) => {
+        const v = probs[key];
+        const pct = Math.round(Math.min(1, Math.max(0, v)) * 1000) / 10;
+        return (
+          <div key={key} className={`prob-row ${tone}`}>
+            <dt className="prob-label">{label}</dt>
+            <dd className="prob-value">
+              <span className="prob-track" aria-hidden="true">
+                <span className="prob-fill" style={{ width: `${pct}%` }} />
+              </span>
+              <span className="prob-number tabular">{formatPercent(v, 1)}</span>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
@@ -108,6 +130,15 @@ function InfoTip({ label, children }) {
   const [open, setOpen] = useState(false);
   const openAtPress = useRef(null);
   const id = useId();
+  // Escape dismisses the bubble wherever focus is, also when it was opened by hovering (WCAG 1.4.13).
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
   return (
     <span className="info-tip" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
@@ -130,7 +161,7 @@ function InfoTip({ label, children }) {
           if (e.key === 'Escape') setOpen(false);
         }}
       >
-        <HelpCircle className="icon" />
+        <HelpCircle className="icon-sm" />
       </button>
       {open && (
         <span role="tooltip" id={id} className="info-tip-bubble">
@@ -145,7 +176,7 @@ function InfoTip({ label, children }) {
 function Flags({ result }) {
   const q = result.quality;
   return (
-    <ul className="stack-md" data-testid="result-flags">
+    <ul className="check-list" data-testid="result-flags">
       <li>
         {q.ok ? (
           <StatusLine status="ok">Photo quality: good enough to read</StatusLine>
@@ -179,21 +210,21 @@ function Flags({ result }) {
   );
 }
 
-/** "Why this result?" disclosure: reasons, vessel measurements, probabilities, confidence, calibration and flags. */
+/** "Why this result?" disclosure: reasons, vessel measurements, probabilities, ROP signs, safety checks, model. */
 export function WhyThisResult({ result }) {
   const ids = useId();
   return (
     <Disclosure
       title="Why this result?"
-      className="card why"
+      className="why"
       triggerClassName="why-trigger"
-      contentClassName="why-content stack-lg"
+      contentClassName="why-content"
       contentTestId="why-content"
     >
-      <section aria-labelledby={`${ids}-reasons`} className="stack-sm">
-        <h3 id={`${ids}-reasons`} className="section-title">
+      <section aria-labelledby={`${ids}-reasons`} className="why-section">
+        <h4 id={`${ids}-reasons`} className="why-title">
           Decision reasons
-        </h3>
+        </h4>
         {result.decision.reasons.length ? (
           <ul className="bullets">
             {result.decision.reasons.map((r) => (
@@ -205,25 +236,24 @@ export function WhyThisResult({ result }) {
         )}
       </section>
 
-      <section aria-labelledby={`${ids}-vessels`} className="stack-sm">
-        <h3 id={`${ids}-vessels`} className="section-title">
+      <section aria-labelledby={`${ids}-vessels`} className="why-section">
+        <h4 id={`${ids}-vessels`} className="why-title">
           Vessel measurements
-        </h3>
+        </h4>
         <VesselTable result={result} />
       </section>
 
-      <section aria-labelledby={`${ids}-probs`} className="stack-sm">
-        <h3 id={`${ids}-probs`} className="section-title">
+      <section aria-labelledby={`${ids}-probs`} className="why-section">
+        <h4 id={`${ids}-probs`} className="why-title">
           Class probabilities
-        </h3>
-        {result.probs && <ProbabilityBars probs={result.probs} />}
+        </h4>
         <ProbabilityTable result={result} />
         <dl className="facts">
           <div className="fact">
             <dt className="muted">Confidence</dt>
             <dd className="strong tabular">{formatPercent(result.confidence, 0)}</dd>
           </div>
-          <div className="fact fact-tight">
+          <div className="fact">
             <dt className="muted fact-term">
               Calibrated
               <InfoTip label="What does calibrated mean?">
@@ -237,10 +267,10 @@ export function WhyThisResult({ result }) {
       </section>
 
       {(result.ropSigns.prob !== null || result.ropSigns.stageProbs) && (
-        <section aria-labelledby={`${ids}-rop`} className="stack-sm" data-testid="rop-signs">
-          <h3 id={`${ids}-rop`} className="section-title">
+        <section aria-labelledby={`${ids}-rop`} className="why-section" data-testid="rop-signs">
+          <h4 id={`${ids}-rop`} className="why-title">
             Signs of ROP (stage evidence)
-          </h3>
+          </h4>
           <dl className="facts">
             {result.ropSigns.prob !== null && (
               <div className="fact">
@@ -263,14 +293,14 @@ export function WhyThisResult({ result }) {
         </section>
       )}
 
-      <section aria-labelledby={`${ids}-flags`} className="stack-sm">
-        <h3 id={`${ids}-flags`} className="section-title">
+      <section aria-labelledby={`${ids}-flags`} className="why-section">
+        <h4 id={`${ids}-flags`} className="why-title">
           Safety checks
-        </h3>
+        </h4>
         <Flags result={result} />
       </section>
 
-      <p className="text-sm muted">
+      <p className="text-sm muted why-model">
         Model version: <span className="model-version">{result.modelVersion}</span>
         {result.stubComponents.length > 0 && ` · placeholder components: ${result.stubComponents.join(', ')}`}
       </p>
@@ -278,43 +308,101 @@ export function WhyThisResult({ result }) {
   );
 }
 
-/** One photo's result: slides up; decision badge, gauge, overlays and the "Why this result?" disclosure. */
-export function ImageResultView({ image, index, badgeDelay }) {
+/** Key measures: VSI gauge with its zones, class probabilities (calibration stated) and confidence as returned. */
+function KeyMeasures({ result, headingId }) {
+  const retake = result.decision.code === 'RETAKE';
+  return (
+    <section className="result-block" aria-labelledby={headingId}>
+      <h4 id={headingId} className="result-block-title">
+        Key measures
+      </h4>
+      <div className="measure">
+        <p className="measure-title">Vascular severity index (VSI)</p>
+        <VsiGauge value={retake ? null : result.vsi} emptyText="No score: the photo must be retaken first." />
+        <p className="text-sm muted">
+          The VSI runs from 1 (normal vessels) to 9 (plus disease). It is this project&apos;s own index, not a clinical
+          grade.
+        </p>
+      </div>
+      <div className="measure">
+        <p className="measure-title">
+          Class probabilities <span className="measure-note">({calibrationText(result.calibrated)})</span>
+        </p>
+        {retake ? (
+          <p className="text-sm muted">Not read: the photo must be retaken first.</p>
+        ) : result.probs ? (
+          <ProbabilityList probs={result.probs} />
+        ) : (
+          <p className="text-sm muted">No class probabilities were returned for this photo.</p>
+        )}
+        {!retake && (
+          <p className="text-sm muted">
+            Confidence: <span className="ink strong tabular">{formatPercent(result.confidence, 0)}</span>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One photo's AI result in a restrained clinical layout: (a) decision with what to do next, (b) key measures and
+ * (c) the retinal image with overlay views — side by side on wide panels, stacked on narrow ones — then (d) the
+ * "Why this result?" details and (e) a metadata line with the disclaimer. Pass `disclaimer={false}` only when the
+ * surrounding page already shows <Disclaimer /> right next to this result.
+ */
+export function ImageResultView({ image, index, badgeDelay, disclaimer = true }) {
+  const ids = useId();
   const r = image.result;
   const label = eyeLabel(image.eye);
+  const photoLabel = `Photo ${index + 1} · ${label}`;
 
   if (!r) {
     return (
-      <div className="card card-pad-lg">
-        <p className="strong">
-          Photo {index + 1} · {label}
-        </p>
-        <p className="muted mt-2">No result is stored for this photo.</p>
-      </div>
+      <section className="result-view" aria-label={`Photo ${index + 1}, ${label}`} data-testid="image-result">
+        <div className="result-empty">
+          <p className="strong">{photoLabel}</p>
+          <p className="muted">No result is stored for this photo.</p>
+        </div>
+      </section>
     );
   }
 
-  const retake = r.decision.code === 'RETAKE';
-
   return (
-    <section className="stack slide-up" aria-label={`Photo ${index + 1}, ${label}`} data-testid="image-result">
-      <div className="result-grid">
-        <div className="card card-pad stack">
-          <p className="text-sm muted medium">
-            Photo {index + 1} · {label}
-          </p>
-          <DecisionBadge code={r.decision.code} size="lg" showAdvice appearDelay={badgeDelay} />
-          <VsiGauge value={retake ? null : r.vsi} emptyText="No score: the photo must be retaken first." />
-          <p className="text-sm muted">
-            The vascular severity index (VSI) runs from 1 (normal vessels) to 9 (plus disease). It is this project&apos;s
-            own index, not a clinical grade.
-          </p>
+    <section className="result-view result-fade" aria-label={`Photo ${index + 1}, ${label}`} data-testid="image-result">
+      <header className="result-head">
+        <div className="result-head-row">
+          <h3 id={`${ids}-title`} className="result-title">
+            AI screening result
+          </h3>
+          <span className="result-photo">{photoLabel}</span>
         </div>
-        <div className="card card-pad">
+        <DecisionBadge code={r.decision.code} size="lg" showAdvice appearDelay={badgeDelay} />
+      </header>
+
+      <div className="result-body">
+        <KeyMeasures result={r} headingId={`${ids}-measures`} />
+        <section className="result-block" aria-labelledby={`${ids}-evidence`}>
+          <h4 id={`${ids}-evidence`} className="result-block-title">
+            Image evidence
+          </h4>
           <OverlayViewer overlays={r.evidence.overlays} eyeLabel={label} />
-        </div>
+        </section>
       </div>
+
       <WhyThisResult result={r} />
+
+      <footer className="result-meta">
+        <p className="result-meta-line">
+          <span>{photoLabel}</span>
+          {image.name && <span className="truncate">{image.name}</span>}
+          <span>
+            Model <span className="model-version">{r.modelVersion}</span>
+          </span>
+          {r.demo && <DemoTag />}
+        </p>
+        {disclaimer && <Disclaimer />}
+      </footer>
     </section>
   );
 }

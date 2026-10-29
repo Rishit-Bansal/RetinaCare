@@ -39,6 +39,22 @@ export function formatDate(iso) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/**
+ * True for the API's date-only convention: a visit date sent as yyyy-mm-dd is stored at 12:00 UTC, so its time of
+ * day carries no information and must not be shown (it would read as e.g. "17:30" in India).
+ */
+export function isDateOnly(iso) {
+  return typeof iso === 'string' && /T12:00:00(\.0+)?Z$/.test(iso);
+}
+
+/** "6 Oct 2026, 09:00" in the viewer's local time; just the date for date-only visits (see isDateOnly). */
+export function formatDateTime(iso) {
+  const day = formatDate(iso);
+  if (day === MISSING || isDateOnly(iso) || !/T\d{2}:\d{2}/.test(iso)) return day;
+  const d = new Date(iso);
+  return `${day}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 export function cameraLabel(code) {
   if (!code) return MISSING;
   return CAMERAS.find((c) => c.code === code)?.label ?? code;

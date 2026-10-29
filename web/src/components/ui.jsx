@@ -2,14 +2,16 @@
  * Small shared building blocks: page heading (focus on route change), disclaimer, demo notices, skeletons,
  * error and empty states, status line (icon + words + colour).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { DISCLAIMER } from '../api/constants';
 import { consumeRouteChange } from '../app/routeFocus';
 import { STATUS_ICON, toneClass } from '../lib/decision';
 import { Button } from './Button';
 import { Info } from './Icons';
 
-export const APP_NAME = 'ROP Screening';
+export const APP_NAME = 'RetinaCare';
+export const APP_SUBTITLE = 'ROP Screening & Clinical Review Platform';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
 
@@ -33,6 +35,63 @@ export function PageHeading({ children, title, subtitle, className }) {
       </h1>
       {subtitle && <p className="page-subtitle">{subtitle}</p>}
     </div>
+  );
+}
+
+/**
+ * Standard page header: optional breadcrumb trail, the page's <h1> (via PageHeading), a one-line subtitle and the
+ * page's actions (at most one primary button). `breadcrumbs`: [{ label, to? }] — the last item is the current page.
+ */
+export function PageHeader({ title, docTitle, subtitle, breadcrumbs, actions, meta, className }) {
+  return (
+    <header className={cx('page-header', className)}>
+      {breadcrumbs && breadcrumbs.length > 0 && (
+        <nav aria-label="Breadcrumb" className="breadcrumbs">
+          <ol>
+            {breadcrumbs.map((b, i) => (
+              <li key={`${b.label}-${i}`}>
+                {b.to && i < breadcrumbs.length - 1 ? (
+                  <Link to={b.to}>{b.label}</Link>
+                ) : (
+                  <span aria-current={i === breadcrumbs.length - 1 ? 'page' : undefined}>{b.label}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <div className="page-header-row">
+        <PageHeading title={docTitle ?? (typeof title === 'string' ? title : undefined)} subtitle={subtitle} className="page-header-text">
+          {title}
+        </PageHeading>
+        {actions && <div className="page-header-actions">{actions}</div>}
+      </div>
+      {meta && <div className="page-header-meta">{meta}</div>}
+    </header>
+  );
+}
+
+/**
+ * A titled section of a page (white surface with a subtle border). `title` renders an <h2>; `actions` sit on the
+ * right of the title row; `flush` removes the body padding (tables that run edge to edge).
+ */
+export function Panel({ title, titleId, actions, children, flush = false, className, as: Tag = 'section', ...rest }) {
+  const autoId = useId();
+  const headingId = titleId ?? `panel-${autoId.replace(/:/g, '')}`;
+  return (
+    <Tag className={cx('panel', className)} aria-labelledby={title ? headingId : undefined} {...rest}>
+      {(title || actions) && (
+        <div className="panel-header">
+          {title && (
+            <h2 id={headingId} className="panel-title">
+              {title}
+            </h2>
+          )}
+          {actions && <div className="panel-actions">{actions}</div>}
+        </div>
+      )}
+      <div className={flush ? 'panel-body-flush' : 'panel-body'}>{children}</div>
+    </Tag>
   );
 }
 
@@ -127,11 +186,14 @@ export function ErrorState({ title = 'Something went wrong', error, onRetry }) {
   );
 }
 
-export function EmptyState({ title, children }) {
+/** Empty state: what is missing, why, and (optionally) the one next step as `action`. */
+export function EmptyState({ title, children, icon, action, className }) {
   return (
-    <div className="empty-state">
+    <div className={cx('empty-state', className)}>
+      {icon && <span className="empty-state-icon">{icon}</span>}
       <p className="strong">{title}</p>
       {children && <div className="muted">{children}</div>}
+      {action && <div className="empty-state-action">{action}</div>}
     </div>
   );
 }

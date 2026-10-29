@@ -48,6 +48,8 @@ export function storageSession(key = 'rop.mock.session') {
 const ENVELOPE = { disclaimer: MOCK_DISCLAIMER, modelVersion: 'STUB', demoMode: true };
 const ALLOWED = ['image/jpeg', 'image/png'];
 const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_SESSION_IMAGES = 12;
+const PRIORITY_CODES = ['REFER_URGENT', 'REFER_REVIEW', 'NOT_SURE', 'RETAKE', 'NO_REFERRAL'];
 
 /** A JSON reply with the API's disclaimer header. */
 export function jsonResponse(body, status = 200) {
@@ -178,13 +180,20 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
     '/api/patients',
     authed(({ url }) => {
       const q = (url.searchParams.get('query') ?? '').trim().toLowerCase();
-      const patients = db.patients
+      const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 50) || 50));
+      const offset = Math.max(0, Number(url.searchParams.get('offset') ?? 0) || 0);
+      const all = db.patients
         .filter((p) => !q || p.babyCode.toLowerCase().includes(q))
         .map((p) => {
-          const latest = db.screeningsOf(p.id)[0];
-          return { ...p, latestScreening: latest ? db.serializeScreening(latest) : null };
+          const all = db.screeningsOf(p.id);
+          return { ...p, latestScreening: all[0] ? db.serializeScreening(all[0]) : null, ...db.countsOf(p.id) };
+        })
+        // Same order as the API: most recently screened first, never-screened babies last (newest registration first).
+        .sort((a, b) => {
+          const t = (p) => (p.latestScreening ? Date.parse(p.latestScreening.date) : -Infinity);
+          return t(b) - t(a) || Date.parse(b.createdAt) - Date.parse(a.createdAt);
         });
-      return jsonResponse({ patients, ...ENVELOPE });
+      return jsonResponse({ patients: all.slice(offset, offset + limit), total: all.length, offset, ...ENVELOPE });
     }),
   );
 
@@ -199,7 +208,7 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
         return apiError(409, 'DUPLICATE', 'A baby with this code already exists. Search for it instead.');
       }
       const patient = db.addPatient({ babyCode: code, gaWeeks: body.gaWeeks ?? null, bwGrams: body.bwGrams ?? null });
-      return jsonResponse({ patient, disclaimer: MOCK_DISCLAIMER }, 201);
+      return jsonResponse({ patient: { ...patient, latestScreening: null, screeningCount: 0, imageCount: 0 }, disclaimer: MOCK_DISCLAIMER }, 201);
     }),
   );
 
@@ -209,9 +218,10 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
     authed(({ params }) => {
       const p = db.findPatient(params.id);
       if (!p) return apiError(404, 'NOT_FOUND', 'Patient not found.');
+      const all = db.screeningsOf(p.id);
       return jsonResponse({
-        patient: p,
-        screenings: db.screeningsOf(p.id).map((s) => db.serializeScreening(s)),
+        patient: { ...p, latestScreening: all[0] ? db.serializeScreening(all[0]) : null, ...db.countsOf(p.id) },
+        screenings: all.map((s) => db.serializeScreening(s)),
         vsiTrend: db.vsiTrend(p.id),
         ...ENVELOPE,
       });
@@ -222,13 +232,25 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
     'GET',
     '/api/screenings',
     authed(({ url }) => {
-      const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? 10) || 10));
-      const list = db.screenings
-        .slice()
-        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-        .slice(0, limit)
-        .map((s) => db.serializeScreening(s));
-      return jsonResponse({ screenings: list, ...ENVELOPE });
+      const sp = url.searchParams;
+      const limit = Math.min(100, Math.max(1, Number(sp.get('limit') ?? 20) || 20));
+      const offset = Math.max(0, Number(sp.get('offset') ?? 0) || 0);
+      const query = (sp.get('query') ?? '').trim().toLowerCase();
+      const decision = sp.get('decision') ?? '';
+      const from = sp.get('from') ?? '';
+      const to = sp.get('to') ?? '';
+      const patientId = sp.get('patientId') ?? '';
+      if (decision && !PRIORITY_CODES.includes(decision)) return apiError(400, 'VALIDATION_ERROR', 'Unknown decision.');
+      const matches = db.screenings
+        .filter((s) => !patientId || s.patientId === patientId)
+        .filter((s) => !query || (db.findPatient(s.patientId)?.babyCode ?? '').toLowerCase().includes(query))
+        .filter((s) => !decision || db.summaryDecision(s) === decision)
+        // Same rule as the API: a yyyy-mm-dd day is a UTC day (inclusive); an ISO instant is exact (`to` exclusive).
+        .filter((s) => !from || (from.length === 10 ? s.date.slice(0, 10) >= from : Date.parse(s.date) >= Date.parse(from)))
+        .filter((s) => !to || (to.length === 10 ? s.date.slice(0, 10) <= to : Date.parse(s.date) < Date.parse(to)))
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      const list = matches.slice(offset, offset + limit).map((s) => db.serializeScreening(s));
+      return jsonResponse({ screenings: list, total: matches.length, offset, ...ENVELOPE });
     }),
   );
 
@@ -256,7 +278,8 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
       if (analyzeDelayMs) await sleep(analyzeDelayMs);
       const now = new Date().toISOString();
       const dateField = String(form.get('date') ?? '');
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(dateField) ? `${dateField}T${now.slice(11)}` : now;
+      // Same as the API: a date-only visit is stored at 12:00 UTC.
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(dateField) ? `${dateField}T12:00:00.000Z` : now;
       const id = db.nextId('s');
       const images = files.map((file, slot) => {
         const imageId = db.nextId('i');
@@ -285,6 +308,63 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
       };
       db.screenings.push(screening);
       return jsonResponse({ screening: db.serializeScreening(screening), ...ENVELOPE }, 201);
+    }),
+  );
+
+  route(
+    'POST',
+    '/api/screenings/:id/images',
+    authed(async ({ params, init }) => {
+      const s = db.findScreening(params.id);
+      if (!s) return apiError(404, 'NOT_FOUND', 'Screening not found.');
+      const form = readForm(init);
+      const file = form?.get('image');
+      if (!isFile(file)) return apiError(400, 'IMAGE_REQUIRED', 'Attach the photo in the "image" field.');
+      if (!ALLOWED.includes(file.type)) return apiError(415, 'UNSUPPORTED_MEDIA', 'Only JPEG or PNG photos can be used.');
+      if (file.size > MAX_BYTES) return apiError(413, 'TOO_LARGE', 'A photo is too large (10 MB maximum).');
+      if (s.images.length >= MAX_SESSION_IMAGES) {
+        return apiError(409, 'SESSION_FULL', `A screening session holds at most ${MAX_SESSION_IMAGES} photos. Start a new screening.`);
+      }
+      if (analyzeDelayMs) await sleep(analyzeDelayMs);
+      const imageId = db.nextId('i');
+      const slot = s.images.reduce((m, im) => Math.max(m, im.slot), -1) + 1;
+      const image = db.addImage({
+        id: imageId,
+        screeningId: s.id,
+        slot,
+        eye: normalizeEye(form.get('eye')),
+        originalName: file.name,
+        mime: file.type,
+        blob: file,
+        svg: null,
+        replacedAt: null,
+        result: analyse(file, imageId),
+      });
+      s.images = [...s.images, image];
+      return jsonResponse({ screening: db.serializeScreening(s), newImageId: imageId, ...ENVELOPE }, 201);
+    }),
+  );
+
+  route(
+    'GET',
+    '/api/stats',
+    authed(() => {
+      const byDecision = Object.fromEntries(PRIORITY_CODES.map((c) => [c, 0]));
+      for (const s of db.screenings) {
+        const code = db.summaryDecision(s);
+        if (code) byDecision[code] += 1;
+      }
+      const since = Date.now() - 7 * 24 * 3600 * 1000;
+      const dates = db.screenings.map((s) => s.date).sort();
+      return jsonResponse({
+        patients: db.patients.length,
+        screenings: db.screenings.length,
+        images: db.screenings.reduce((n, s) => n + s.images.length, 0),
+        screeningsLast7Days: db.screenings.filter((s) => Date.parse(s.date) >= since).length,
+        byDecision,
+        lastScreeningAt: dates.at(-1) ?? null,
+        disclaimer: MOCK_DISCLAIMER,
+      });
     }),
   );
 

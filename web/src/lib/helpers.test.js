@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatGrams, formatNumber, formatPercent, formatVsi, formatWeeks, humanizeKey, todayIso, cameraLabel } from './format';
+import {
+  cameraLabel,
+  formatDate,
+  formatDateTime,
+  formatGrams,
+  formatNumber,
+  formatPercent,
+  formatVsi,
+  formatWeeks,
+  humanizeKey,
+  isDateOnly,
+  todayIso,
+} from './format';
 import { parseOptionalNumber, validateBaby, validateVisit } from './validation';
-import { safeNext } from './nav';
+import { safeNext, sectionFor } from './nav';
 import { hasDemoMarker, resetDemoSignal, reportDemoSignal } from './demoStore';
 import { ANALYSIS_STEPS } from './progress';
 
@@ -95,5 +107,33 @@ describe('demo signal', () => {
 describe('stepped progress', () => {
   it('uses the three steps from the spec, in order', () => {
     expect(ANALYSIS_STEPS).toEqual(['Checking photo', 'Reading vessels', 'Scoring']);
+  });
+});
+
+describe('formatDateTime', () => {
+  it('shows the local time for real timestamps but never for date-only visit dates (stored at 12:00 UTC)', () => {
+    expect(isDateOnly('2026-10-29T12:00:00.000Z')).toBe(true);
+    expect(isDateOnly('2026-10-29T04:37:05.100Z')).toBe(false);
+    expect(formatDateTime('2026-10-29T12:00:00.000Z')).toBe(formatDate('2026-10-29T12:00:00.000Z'));
+    const d = new Date('2026-10-29T04:37:05.100Z');
+    const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    expect(formatDateTime('2026-10-29T04:37:05.100Z')).toBe(`${formatDate('2026-10-29T04:37:05.100Z')}, ${hhmm}`);
+    expect(formatDateTime(null)).toBe('—');
+  });
+});
+
+describe('sectionFor (sidebar highlight)', () => {
+  it('maps detail pages to their primary destination', () => {
+    expect(sectionFor('/')?.label).toBe('Dashboard');
+    expect(sectionFor('/patients')?.label).toBe('Babies');
+    expect(sectionFor('/patients/p-1')?.label).toBe('Babies');
+    expect(sectionFor('/patients/p-1/screen')?.label).toBe('New screening');
+    expect(sectionFor('/screenings/new')?.label).toBe('New screening');
+    expect(sectionFor('/screenings/s-1')?.label).toBe('Screening history');
+    expect(sectionFor('/screenings/s-1/report')?.label).toBe('Screening history');
+    expect(sectionFor('/history')?.label).toBe('Screening history');
+    expect(sectionFor('/models')?.label).toBe('Models');
+    expect(sectionFor('/settings')?.label).toBe('Settings');
+    expect(sectionFor('/nope')).toBeNull();
   });
 });

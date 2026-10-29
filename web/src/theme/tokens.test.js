@@ -16,18 +16,18 @@ function cssVars(selector) {
 }
 
 describe('design tokens', () => {
-  it('uses exactly the CLAUDE.md B10 values for the specified tokens', () => {
+  it('uses the RetinaCare palette of CLAUDE.md B10 (deep blue primary, muted teal secondary, cool grey background)', () => {
     expect(TOKENS.light).toMatchObject({
-      bg: '#F7F5F2',
+      bg: '#F3F5F8',
       surface: '#FFFFFF',
-      text: '#1F2933',
-      muted: '#5B6670',
-      primary: '#0F766E',
-      ok: '#2F855A',
-      warn: '#B7791F',
-      danger: '#C53030',
+      text: '#1B2733',
+      primary: '#1D4F86',
+      secondary: '#2A7472',
+      ok: '#2E7D4F',
+      warn: '#B26A00',
+      danger: '#B42318',
     });
-    expect(TOKENS.dark).toMatchObject({ bg: '#121417', surface: '#1B1F24', text: '#E6E8EB', primary: '#2DD4BF' });
+    expect(TOKENS.dark).toMatchObject({ bg: '#0E141B', surface: '#151D26', text: '#E3E8EE', primary: '#86B9EC' });
   });
 
   it('CSS custom properties mirror tokens.js in light, dark and system-dark blocks', () => {

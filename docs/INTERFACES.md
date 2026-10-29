@@ -156,12 +156,15 @@ FastAPI (`ropnet.serve.app:app`, port 8000): `GET /health` → `{"status":"ok","
 Base path `/api`. Cookie `rop_token` (httpOnly, sameSite=lax). JSON errors `{ "error": { "code", "message" } }`.
 - `POST /api/auth/register {name,email,password}` → `201 {user}` (signed in, role WORKER; `409 EMAIL_TAKEN`);
   `POST /api/auth/login {email,password}` → `{user}`; `POST /api/auth/logout`; `GET /api/me` → `{user}`.
-- `GET /api/patients?query=` → list with `latestScreening`; `POST /api/patients {babyCode, gaWeeks?, bwGrams?}`;
+- `GET /api/patients?query=` → list with `latestScreening`, `screeningCount`, `imageCount`; `POST /api/patients {babyCode, gaWeeks?, bwGrams?}`;
   `GET /api/patients/:id` → patient + `screenings[]` (each with results + summary decision) + `vsiTrend[] {date, pmaWeeks, vsi}`.
 - `POST /api/screenings` multipart: `patientId, pmaWeeks?, camera?, eyes` (JSON array aligned with files), files `images`
   (1–4, jpg/png, ≤10 MB each) → calls ML `POST {ML_URL}/v1/analyze` per image, stores Image + Result, returns screening.
+- `POST /api/screenings/:id/images` multipart `image`, `eye?` → adds one photo to an existing session (max 12 current photos;
+  `409 SESSION_FULL`), returns `{screening, newImageId}` (the screening workspace adds photos one at a time).
 - `POST /api/screenings/:id/images/:imageId/retake` multipart `image` → replaces that image and re-analyses (one-tap retake).
-- `GET /api/screenings?limit=` (recent), `GET /api/screenings/:id`, `GET /api/screenings/:id/report.pdf`,
+- `GET /api/screenings?limit=&offset=&query=&decision=&from=&to=&patientId=` (history, newest first, with `total`),
+  `GET /api/stats` (dashboard counts), `GET /api/screenings/:id`, `GET /api/screenings/:id/report.pdf`,
   `GET /api/images/:imageId` (auth, streams the stored file), `GET /api/model-card` (proxy to ML, fallback file), `GET /api/health`.
 - Screening summary decision = highest priority among its images: REFER_URGENT > REFER_REVIEW > NOT_SURE > RETAKE > NO_REFERRAL.
 - Every response that carries results includes `disclaimer: "Screening support only. Not a diagnosis."` and `modelVersion`.

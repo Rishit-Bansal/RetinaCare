@@ -110,12 +110,18 @@ function assemble(db, rows) {
  * Full screenings, newest first (visit date, then creation time).
  * `where` is an optional SQL condition on the Screening table with `?` placeholders for `params`.
  */
-export function findScreenings(db, { where = '', params = [], limit } = {}) {
+export function findScreenings(db, { where = '', params = [], limit, offset = 0 } = {}) {
   const sql =
     `SELECT * FROM "Screening" ${where ? `WHERE ${where}` : ''} ORDER BY date DESC, createdAt DESC, rowid DESC` +
-    (limit ? ' LIMIT ?' : '');
-  const rows = db.prepare(sql).all(...params, ...(limit ? [limit] : []));
+    (limit ? ' LIMIT ?' : '') +
+    (limit && offset ? ' OFFSET ?' : '');
+  const rows = db.prepare(sql).all(...params, ...(limit ? [limit] : []), ...(limit && offset ? [offset] : []));
   return assemble(db, rows);
+}
+
+/** Number of screenings matching `where` (same arguments as findScreenings). */
+export function countScreenings(db, { where = '', params = [] } = {}) {
+  return db.prepare(`SELECT COUNT(*) AS n FROM "Screening" ${where ? `WHERE ${where}` : ''}`).get(...params).n;
 }
 
 /** One full screening, or null. */

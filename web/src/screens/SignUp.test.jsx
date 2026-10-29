@@ -23,13 +23,13 @@ describe('create account', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('creates an account, signs in and lands on Home greeting the new user', async () => {
+  it('creates an account, signs in and lands on the Dashboard', async () => {
     const user = userEvent.setup();
     renderApp('/signup');
     await screen.findByRole('heading', { level: 1, name: 'Create account' });
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hello, Rishit' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('checks the form before sending and links each message to its field', async () => {
@@ -41,7 +41,7 @@ describe('create account', () => {
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Enter your name.');
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: /Hello/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Dashboard' })).not.toBeInTheDocument();
   });
 
   it('says when the e-mail already has an account and links to sign in', async () => {

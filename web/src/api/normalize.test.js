@@ -239,6 +239,37 @@ describe('misc normalisers', () => {
     expect(normalizeHealth({ status: 'ok', mode: 'real', modelVersion: 'severity-effb3-2026.10.01' }, false).demoMode).toBe(false);
   });
 
+  it('health: pipeline components, stub components, calibration and threshold notes only as reported', () => {
+    const h = normalizeHealth(
+      {
+        status: 'ok',
+        mode: 'real',
+        modelVersion: 'severity-effb3-2026.10.26',
+        ml: {
+          reachable: true,
+          components: { severity: true, vessel: true, disc: false, ridge: true, ood: true, bleeding: false, extra: true },
+          stub_components: ['disc', 'bleeding', 7],
+          calibrated: true,
+          thresholds: { quality_tuned_on: 'val-2026-10', policy_tuned_on: '' },
+        },
+      },
+      false,
+    );
+    expect(h.components).toEqual({ severity: true, vessel: true, disc: false, ridge: true, ood: true, bleeding: false });
+    expect(h.stubComponents).toEqual(['disc', 'bleeding']);
+    expect(h.calibrated).toBe(true);
+    expect(h.mlReachable).toBe(true);
+    expect(h.thresholds).toEqual({ qualityTunedOn: 'val-2026-10', policyTunedOn: null });
+
+    const bare = normalizeHealth({ status: 'ok', mode: 'stub' }, true);
+    expect(bare.components).toBeNull();
+    expect(bare.stubComponents).toBeNull();
+    expect(bare.calibrated).toBeNull();
+    expect(bare.mlReachable).toBeNull();
+    expect(bare.thresholds).toEqual({ qualityTunedOn: null, policyTunedOn: null });
+    expect(normalizeHealth({ components: { severity: 'yes' } }, false).components).toBeNull();
+  });
+
   it('model card: untrained when trained=false, STUB, or empty', () => {
     expect(normalizeModelCard({ trained: false, message: 'not trained yet' }).trained).toBe(false);
     expect(normalizeModelCard({ model_version: 'STUB', metrics: {} }).trained).toBe(false);

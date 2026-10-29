@@ -146,7 +146,7 @@ when any included result has `modelVersion` `"STUB"`.
 
 | Method & path | Notes |
 |---|---|
-| `GET /api/patients?query=&limit=50` | Case-insensitive search on `babyCode`. `{ patients: [{ id, babyCode, gaWeeks, bwGrams, createdAt, createdBy, latestScreening }], disclaimer, modelVersion }`; most recently screened first. `latestScreening` is a full screening object or `null`. |
+| `GET /api/patients?query=&limit=50&offset=0` | Case-insensitive search on `babyCode`, ordered and paged in SQL (most recently screened first, then never-screened babies, newest registration first). `{ total, offset, patients: [{ id, babyCode, gaWeeks, bwGrams, createdAt, createdBy, latestScreening, screeningCount, imageCount }], disclaimer, modelVersion }`; most recently screened first. `latestScreening` is a full screening object or `null`; `imageCount` counts current photos (a retaken photo counts once). |
 | `POST /api/patients` | `{ babyCode (1–64 chars: letters, digits, space . _ / -), gaWeeks? (20–45), bwGrams? (200–7000) }` → `201 { patient }`; duplicate code → `409 BABY_CODE_EXISTS` |
 | `GET /api/patients/:id` | `{ patient: {…, latestScreening}, screenings: [screening…] (newest first), vsiTrend: [{ screeningId, date, pmaWeeks, vsi, eye }] (oldest first), disclaimer, modelVersion, demoMode? }` |
 
@@ -215,7 +215,8 @@ Response `201`:
 
 | Method & path | Notes |
 |---|---|
-| `GET /api/screenings?limit=20&patientId=` | Recent screenings, newest first: `{ screenings: [...], disclaimer, modelVersion }` (limit 1–100) |
+| `GET /api/screenings?limit=20&offset=0&patientId=&query=&decision=&from=&to=` | Screening history, newest first: `{ screenings: [...], total, offset, disclaimer, modelVersion }` (limit 1–100). Filters: `query` = part of the baby code (case-insensitive), `decision` = summary decision code, `from` / `to` = either calendar days `yyyy-mm-dd` (UTC days, inclusive; impossible dates such as 2026-02-30 are rejected) or ISO date-times with a time zone (exact instants, `to` exclusive — the web app sends the viewer's local midnights). `offset` 0–999999999. `total` counts all matches (for paging). Invalid values → `400 VALIDATION_ERROR` |
+| `POST /api/screenings/:id/images` | multipart `image` (one JPEG/PNG ≤ 10 MB) + optional `eye` (`OD` / `OS` / `unknown`, default unknown). Adds one photo to an existing screening session (the screening workspace adds photos one at a time): the photo is analysed first (nothing is stored if the ML call fails, `502`), takes the next slot, and `summaryDecision` is recomputed. `201 { screening, newImageId, disclaimer, modelVersion }`; at most 12 current photos per session → `409 SESSION_FULL`; audit action `screening.add_image` |
 | `GET /api/screenings/:id` | `{ screening, disclaimer, modelVersion, demoMode? }` |
 | `POST /api/screenings/:id/images/:imageId/retake` | multipart `image` (+ optional `eye`). Re-analyses the new photo, keeps the slot (and eye unless given), marks the old image `replacedAt` (kept for the audit trail, still streamable) and recomputes `summaryDecision`. `200 { screening, replacedImageId, newImageId, disclaimer, modelVersion }`; ML failure → `502` and nothing changes; already replaced → `409 IMAGE_REPLACED` |
 | `GET /api/screenings/:id/report.pdf[?inline=1]` | A4 PDF, one page per screening (see below). `Content-Disposition: attachment` (or `inline`), headers `X-Model-Version`, `X-Disclaimer`, `X-Demo-Mode` |
@@ -232,6 +233,7 @@ Response `201`:
 | Method & path | Notes |
 |---|---|
 | `GET /api/model-card` | Proxies `GET {ML_URL}/model-card`. If the ML service is unreachable or has no card (`trained: false`), reads `models/model_card.json`; otherwise `{ "trained": false, "message": "not trained yet" }`. Adds `disclaimer`; header `X-Model-Card-Source: ml \| file \| none` |
+| `GET /api/stats` | Dashboard counts computed from the database on every request: `{ patients, screenings, images (current photos), screeningsLast7Days, byDecision: { REFER_URGENT, REFER_REVIEW, NOT_SURE, RETAKE, NO_REFERRAL } (screenings by summary decision), lastScreeningAt, disclaimer }` |
 | `GET /api/health` | Public. `{ status: "ok" \| "degraded" \| "error", db: { ok }, ml: { reachable, mode, model_version, components }, mode, modelVersion, demoMode, signupEnabled, disclaimer, time }`. `503` when the database is down; `degraded` (200) when the ML service is unreachable |
 | `GET /api/audit?limit=100&action=` | ADMIN only: recent audit entries |
 

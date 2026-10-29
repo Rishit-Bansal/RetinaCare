@@ -30,7 +30,7 @@ describe('POST /api/patients', () => {
       createdBy: worker.id,
       latestScreening: null,
     });
-    expect(Object.keys(res.body.patient).sort()).toEqual(['babyCode', 'bwGrams', 'createdAt', 'createdBy', 'gaWeeks', 'id', 'latestScreening']);
+    expect(Object.keys(res.body.patient).sort()).toEqual(['babyCode', 'bwGrams', 'createdAt', 'createdBy', 'gaWeeks', 'id', 'imageCount', 'latestScreening', 'screeningCount']);
     const [audit] = auditEntries(ctx.db, 'patient.create', 'entityId = ?', res.body.patient.id);
     expect(audit?.userId).toBe(worker.id);
     expect(audit?.meta).toEqual({ babyCode: 'PGI-0001' });

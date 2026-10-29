@@ -13,8 +13,11 @@ import {
   normalizePatient,
   normalizePatientDetail,
   normalizePatientList,
+  normalizePatientPage,
   normalizeScreening,
   normalizeScreeningList,
+  normalizeScreeningPage,
+  normalizeStats,
   normalizeUser,
   unwrap,
 } from './normalize';
@@ -164,6 +167,25 @@ export async function listPatients(query) {
   return normalizePatientList(await request(`/patients${q ? `?query=${encodeURIComponent(q)}` : ''}`));
 }
 
+/** Registry page: `{ query, limit, offset }` → `{ patients, total }`, most recently screened first (sorted by the API). */
+export async function searchPatients({ query = '', limit = 25, offset = 0 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (query.trim()) params.set('query', query.trim());
+  return normalizePatientPage(await request(`/patients?${params}`));
+}
+
+/**
+ * A history day filter as the viewer sees it: the local midnight that starts `day` (yyyy-mm-dd), or with `after` the
+ * local midnight that ends it, as an ISO instant. The API compares instants exactly (`to` exclusive), so the filter
+ * matches the dates the app shows in local time.
+ */
+export function localDayBoundary(day, after = false) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');
+  if (!m) return day;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + (after ? 1 : 0));
+  return d.toISOString();
+}
+
 export async function createPatient({ babyCode, gaWeeks, bwGrams }) {
   const raw = await request('/patients', { method: 'POST', json: { babyCode, gaWeeks, bwGrams } });
   return normalizePatient(unwrap(raw, 'patient'));
@@ -175,6 +197,25 @@ export async function getPatient(id) {
 
 export async function listScreenings(limit = 10) {
   return normalizeScreeningList(await request(`/screenings?limit=${limit}`));
+}
+
+/**
+ * Screening history with filters: `{ limit, offset, query (part of a baby code), decision (summary decision code),
+ * from, to (yyyy-mm-dd, inclusive), patientId }`. Returns `{ screenings, total }`.
+ */
+export async function searchScreenings(filters = {}) {
+  const params = new URLSearchParams();
+  const local = { ...filters, from: localDayBoundary(filters.from), to: localDayBoundary(filters.to, true) };
+  for (const [k, v] of Object.entries(local)) {
+    if (v !== undefined && v !== null && String(v).trim() !== '') params.set(k, String(v).trim());
+  }
+  const qs = params.toString();
+  return normalizeScreeningPage(await request(`/screenings${qs ? `?${qs}` : ''}`));
+}
+
+/** Dashboard counts (GET /stats), computed by the API from the database. */
+export async function getStats() {
+  return normalizeStats(await request('/stats'));
 }
 
 export async function getScreening(id) {
@@ -213,6 +254,22 @@ export async function retakeImage(screeningId, imageId, file) {
   );
   const s = unwrap(raw, 'screening');
   return isRecord(s) && Array.isArray(s.images) ? normalizeScreening(raw) : null;
+}
+
+/** Most photos one screening session can hold (API constant MAX_IMAGES_PER_SESSION). */
+export const MAX_SESSION_PHOTOS = 12;
+
+/**
+ * Add one photo to an existing screening session (POST /screenings/:id/images, multipart `image` + `eye`).
+ * The API analyses it and returns the updated screening and the new photo's id: `{ screening, newImageId }`.
+ */
+export async function addScreeningImage(screeningId, file, eye) {
+  const form = new FormData();
+  form.append('image', file, file.name);
+  if (eye) form.append('eye', eye);
+  const raw = await request(`/screenings/${encodeURIComponent(screeningId)}/images`, { method: 'POST', form });
+  const newImageId = isRecord(raw) && typeof raw.newImageId === 'string' ? raw.newImageId : null;
+  return { screening: normalizeScreening(raw), newImageId };
 }
 
 export function reportPdfPath(screeningId) {

@@ -8,7 +8,15 @@
  */
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { addPhotosAndAnalyse, checkHistory, checkReportAndPdf, checkResult, createBabyAndVisit, signIn } from '../support/flow.js';
+import {
+  addAndRunPhoto,
+  checkResult,
+  checkSavedSessionReportAndPdf,
+  completedItems,
+  finishAndCheckRecord,
+  registerBabyAndOpenWorkspace,
+  signIn,
+} from '../support/flow.js';
 
 const IMAGE = process.env.E2E_IMAGE;
 const EMAIL = process.env.E2E_EMAIL ?? 'worker@demo.local';
@@ -16,26 +24,23 @@ const PASSWORD = process.env.E2E_PASSWORD ?? 'Demo#2026';
 
 test.skip(!IMAGE, 'Set E2E_IMAGE=/path/to/fundus.jpg (and start the stack: python scripts/run.py serve) to run the real-stack e2e flow.');
 
-test('real stack: sign in → new screening → upload → quality → result → history → report/PDF', async ({ page }, testInfo) => {
+test('real stack: sign in → register baby → workspace: two photos analysed by the real models → record → report/PDF', async ({ page }, testInfo) => {
   expect(IMAGE && existsSync(IMAGE), `E2E_IMAGE does not exist: ${IMAGE}`).toBeTruthy();
   const babyCode = `E2E-${testInfo.project.name}-${Date.now().toString(36)}`.toUpperCase();
 
   await signIn(page, EMAIL, PASSWORD);
-  await createBabyAndVisit(page, babyCode, 'retcam3');
-  await addPhotosAndAnalyse(page, [IMAGE]);
+  await registerBabyAndOpenWorkspace(page, babyCode);
 
-  // Either the quality screen (photo needs a retake) or the result appears.
-  const quality = page.getByRole('heading', { level: 1, name: /needs? a retake/ });
-  const result = page.getByRole('heading', { level: 1, name: `Result for ${babyCode}` });
-  await expect(quality.or(result)).toBeVisible({ timeout: 120_000 });
-  if (await quality.isVisible()) {
-    await expect(page.getByTestId('retake-card').getByRole('button', { name: 'Retake photo' })).toBeVisible();
-    await page.getByRole('link', { name: /Skip and see the result/ }).click();
-  }
+  // First photo creates the session; the second is added to the same session without leaving the page.
+  await addAndRunPhoto(page, IMAGE, { first: true });
+  await checkResult(page);
+  await addAndRunPhoto(page, IMAGE);
+  await expect(completedItems(page)).toHaveCount(2);
+  await completedItems(page).first().getByRole('button').click();
+  await expect(page.getByTestId('saved-photo')).toContainText('Photo 1 of 2');
 
-  await checkResult(page, babyCode);
-  await checkHistory(page, babyCode);
-  await checkReportAndPdf(page);
+  await finishAndCheckRecord(page, babyCode, 1);
+  await checkSavedSessionReportAndPdf(page, babyCode);
 
   // The PDF endpoint itself (cookie-authenticated request in the same browser context).
   const screeningPath = new URL(page.url()).pathname.replace(/\/report$/, '');
@@ -44,7 +49,7 @@ test('real stack: sign in → new screening → upload → quality → result �
   expect(res.headers()['content-type']).toContain('application/pdf');
 });
 
-test('real stack: create account → signed in on Home → sign out → sign in with the new account', async ({ page }, testInfo) => {
+test('real stack: create account → signed in on the dashboard → sign out → sign in with the new account', async ({ page }, testInfo) => {
   const email = `signup-${testInfo.project.name}-${Date.now().toString(36)}@e2e.test`;
   await page.goto('/signup');
   await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible();
@@ -53,16 +58,15 @@ test('real stack: create account → signed in on Home → sign out → sign in 
   await page.getByLabel('Password', { exact: true }).fill('longenough1');
   await page.getByLabel('Confirm password').fill('longenough1');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Hello, Test' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
 
   // The same e-mail cannot be registered twice.
   const again = await page.request.post('/api/auth/register', { data: { name: 'Dup', email, password: 'longenough1' } });
   expect(again.status()).toBe(409);
 
-  await page.getByRole('button', { name: /sign out/i }).first().click();
+  await page.getByRole('button', { name: /sign out/i }).click();
   // Wait until sign-out has finished (the app returns to the sign-in page) before opening another page,
   // otherwise the navigation can cancel the logout request and the old session survives.
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
   await signIn(page, email, 'longenough1', false);
-  await expect(page.getByRole('heading', { level: 1, name: 'Hello, Test' })).toBeVisible();
 });

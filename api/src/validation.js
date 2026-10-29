@@ -101,7 +101,9 @@ export function optionalCode(v) {
 export function optionalDate(v) {
   if (v === undefined || (typeof v === 'string' && v.trim() === '')) return undefined;
   const s = string({ max: 40 })(v);
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T12:00:00.000Z`) : new Date(s);
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(s);
+  if (dayOnly && !isCalendarDay(s)) throw new FieldError('date must be a real calendar day');
+  const d = dayOnly ? new Date(`${s}T12:00:00.000Z`) : new Date(s);
   if (Number.isNaN(d.getTime())) throw new FieldError('date must be yyyy-mm-dd or an ISO date-time');
   if (d.getTime() > Date.now() + 24 * 3600 * 1000) throw new FieldError('date cannot be in the future');
   return d;
@@ -118,6 +120,36 @@ export function limitQuery(def, max) {
     if (n > max) throw new FieldError(`Too big: expected number to be <=${max}`);
     return n;
   };
+}
+
+/** `offset` query parameter: whole number >= 0, 0 when missing. */
+export function offsetQuery(v) {
+  if (v === undefined || v === '') return 0;
+  if (typeof v !== 'string' || !/^\d{1,9}$/.test(v)) throw new FieldError('offset must be a whole number from 0 to 999999999');
+  return Number(v);
+}
+
+/** True for a real calendar day written as yyyy-mm-dd (rejects e.g. 2026-02-30, which Date.parse rolls into March). */
+function isCalendarDay(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00.000Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s;
+}
+
+/**
+ * Optional history date filter. Either a calendar day (yyyy-mm-dd, compared as a UTC day) or an ISO date-time with a time
+ * zone (an exact instant; the web app sends the viewer's local midnights this way so the filter matches the dates it
+ * shows). Returns { day } or { instant } (ISO string), or undefined.
+ */
+export function optionalDayOrInstant(v) {
+  if (v === undefined || v === '') return undefined;
+  const s = string({ max: 40 })(v);
+  if (isCalendarDay(s)) return { day: s };
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(s) && isCalendarDay(s.slice(0, 10))) {
+    const t = Date.parse(s);
+    if (Number.isFinite(t)) return { instant: new Date(t).toISOString() };
+  }
+  throw new FieldError('Use a date in the form yyyy-mm-dd or an ISO date-time with a time zone');
 }
 
 /** Route parameter id (1-64 characters); 400 VALIDATION_ERROR otherwise. */

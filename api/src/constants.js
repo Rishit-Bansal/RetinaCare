@@ -9,6 +9,9 @@ export const DISCLAIMER = 'Screening support only. Not a diagnosis.';
 
 export const PROJECT_NAME = 'Vessel-Guided Explainable Deep Learning for ROP Severity Scoring';
 
+/** Product name shown in the web app and on the PDF report. */
+export const APP_NAME = 'RetinaCare';
+
 /** Model version reported by the ML service when the severity model is not trained (stub mode). */
 export const STUB_MODEL_VERSION = 'STUB';
 
@@ -55,6 +58,11 @@ export const SCREENING_ROLES = ['WORKER', 'SPECIALIST', 'ADMIN'];
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MIN_IMAGES_PER_SCREENING = 1;
 export const MAX_IMAGES_PER_SCREENING = 4;
+/**
+ * Most current photos one screening session can hold when photos are added one at a time
+ * (POST /api/screenings/:id/images). Each request still carries at most MAX_IMAGES_PER_SCREENING photos.
+ */
+export const MAX_IMAGES_PER_SESSION = 12;
 export const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png'];
 
 /** Overlay kinds returned by the ML service (`evidence.overlays.{kind}_png`) and stored as files. */

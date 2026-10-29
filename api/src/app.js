@@ -20,6 +20,7 @@ import { authRouter, meHandler } from './routes/auth.js';
 import { imagesRouter } from './routes/images.js';
 import { patientsRouter } from './routes/patients.js';
 import { screeningsRouter } from './routes/screenings.js';
+import { statsHandler } from './routes/stats.js';
 import { auditRouter, healthHandler, modelCardHandler } from './routes/system.js';
 
 /** Sets `X-Disclaimer: Screening support only. Not a diagnosis.` on every response (CLAUDE.md B0.9). */
@@ -94,6 +95,7 @@ export function createApp(deps) {
   api.use('/screenings', authed, screeningsRouter(deps));
   api.use('/images', authed, imagesRouter(deps));
   api.get('/model-card', authed, modelCardHandler(deps));
+  api.get('/stats', authed, statsHandler(deps));
   api.use('/audit', authed, auditRouter(deps));
 
   app.use('/api', api);

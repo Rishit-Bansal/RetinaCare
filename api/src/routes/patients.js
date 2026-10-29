@@ -1,5 +1,7 @@
 /**
- * Patients (babies): GET /api/patients?query=&limit=, POST /api/patients, GET /api/patients/:id.
+ * Patients (babies): GET /api/patients?query=&limit=&offset= (most recently screened first, with `total`),
+ * POST /api/patients, GET /api/patients/:id.
+ * Patient objects carry `screeningCount` and `imageCount` (current photos) for the registry.
  * Responses that carry results include the disclaimer and model version (resultEnvelope).
  */
 import { Router } from 'express';
@@ -15,7 +17,7 @@ import {
   serializeScreening,
   vsiTrend,
 } from '../services/serialize.js';
-import { limitQuery, optionalNumber, parseId, string, validate } from '../validation.js';
+import { limitQuery, offsetQuery, optionalNumber, parseId, string, validate } from '../validation.js';
 
 const createFields = {
   babyCode: string({
@@ -34,7 +36,20 @@ const createFields = {
 const listFields = {
   query: string({ optional: true, max: 64 }),
   limit: limitQuery(50, 200),
+  offset: offsetQuery,
 };
+
+/** Number of screenings and of current photos (not replaced by a retake) for one baby. */
+function patientCounts(db, patientId) {
+  const screenings = db.prepare('SELECT COUNT(*) AS n FROM "Screening" WHERE patientId = ?').get(patientId).n;
+  const images = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM "Image" i JOIN "Screening" s ON s.id = i.screeningId
+       WHERE s.patientId = ? AND i.replacedAt IS NULL`,
+    )
+    .get(patientId).n;
+  return { screenings, images };
+}
 
 export function patientsRouter(deps) {
   const { db, logger } = deps;
@@ -44,23 +59,33 @@ export function patientsRouter(deps) {
     const q = validate(req.query, listFields);
     // Same matching as the former PostgreSQL ILIKE search: case-insensitive (ASCII; baby codes are ASCII),
     // "%" and "_" act as wildcards and "\" escapes the next character.
-    const where = q.query ? `WHERE babyCode LIKE ? ESCAPE '\\'` : '';
+    const where = q.query ? `WHERE p.babyCode LIKE ? ESCAPE '\\'` : '';
     const params = q.query ? [`%${q.query}%`] : [];
-    const patients = db
-      .prepare(`SELECT * FROM "Patient" ${where} ORDER BY createdAt DESC, rowid DESC LIMIT ?`)
-      .all(...params, q.limit)
+    // Most recently screened first (ordered and paged in SQL, so the order holds across every baby, not only a page);
+    // babies never screened follow, newest registration first.
+    const sorted = db
+      .prepare(
+        `SELECT p.*, (SELECT MAX(s.date) FROM "Screening" s WHERE s.patientId = p.id) AS lastDate
+         FROM "Patient" p ${where}
+         ORDER BY lastDate IS NULL, lastDate DESC, p.createdAt DESC, p.rowid DESC
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...params, q.limit, q.offset)
       .map((row) => ({
         ...toPatient(row),
         latest: findScreenings(db, { where: 'patientId = ?', params: [row.id], limit: 1 })[0] ?? null,
+        counts: patientCounts(db, row.id),
       }));
-    // Most recently screened first; babies never screened keep their registration order at the end.
-    const latestTime = (p) => (p.latest ? Date.parse(p.latest.date) : -Infinity);
-    const sorted = [...patients].sort((a, b) => latestTime(b) - latestTime(a));
+    const total = db.prepare(`SELECT COUNT(*) AS n FROM "Patient" p ${where}`).get(...params).n;
     const versions = sorted.flatMap((p) => (p.latest ? screeningModelVersions(p.latest) : []));
     res.json({
+      total,
+      offset: q.offset,
       patients: sorted.map((p) => ({
         ...serializePatient(p),
         latestScreening: p.latest ? serializeScreening(p.latest) : null,
+        screeningCount: p.counts.screenings,
+        imageCount: p.counts.images,
       })),
       ...resultEnvelope(versions),
     });
@@ -89,7 +114,7 @@ export function patientsRouter(deps) {
       meta: { babyCode: patient.babyCode },
       ip: clientIp(req),
     });
-    res.status(201).json({ patient: { ...serializePatient(patient), latestScreening: null } });
+    res.status(201).json({ patient: { ...serializePatient(patient), latestScreening: null, screeningCount: 0, imageCount: 0 } });
   });
 
   router.get('/:id', (req, res) => {
@@ -100,6 +125,8 @@ export function patientsRouter(deps) {
       patient: {
         ...serializePatient(patient),
         latestScreening: screenings[0] ? serializeScreening(screenings[0]) : null,
+        screeningCount: screenings.length,
+        imageCount: screenings.reduce((n, s) => n + s.images.length, 0),
       },
       screenings: screenings.map(serializeScreening),
       vsiTrend: vsiTrend(screenings),

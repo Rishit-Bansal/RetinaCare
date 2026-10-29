@@ -206,7 +206,13 @@ export function normalizeImage(raw, index, fallbackVersion) {
   const id = str(first(im.id, im.imageId)) ?? `image-${index + 1}`;
   const url = toImageSrc(first(im.url, im.imageUrl)) ?? imageUrlFor(id);
   const rawResult = first(im.result, Array.isArray(im.results) ? im.results[im.results.length - 1] : null);
-  return { id, eye: normalizeEye(im.eye), url, result: normalizeResult(rawResult, url, fallbackVersion) };
+  return {
+    id,
+    eye: normalizeEye(im.eye),
+    url,
+    name: str(first(im.originalName, im.name)),
+    result: normalizeResult(rawResult, url, fallbackVersion),
+  };
 }
 
 export function normalizePatientRef(raw) {
@@ -270,6 +276,29 @@ export function normalizeScreeningList(raw) {
   return unwrapList(raw, 'screenings').map((s) => normalizeScreening(s));
 }
 
+/** History page: `{ screenings, total }` (total = all matches of the filters; falls back to the page length). */
+export function normalizeScreeningPage(raw) {
+  const screenings = normalizeScreeningList(raw);
+  const total = num(record(raw).total);
+  return { screenings, total: total ?? screenings.length };
+}
+
+/** Dashboard counts from GET /stats (null when a value is missing). */
+export function normalizeStats(raw) {
+  const r = record(raw);
+  const by = record(r.byDecision);
+  const byDecision = {};
+  for (const code of DECISION_PRIORITY) byDecision[code] = num(by[code]) ?? 0;
+  return {
+    patients: num(r.patients),
+    screenings: num(r.screenings),
+    images: num(r.images),
+    screeningsLast7Days: num(r.screeningsLast7Days),
+    byDecision,
+    lastScreeningAt: str(r.lastScreeningAt),
+  };
+}
+
 export function normalizePatient(raw) {
   const p = record(raw);
   const ref = normalizePatientRef(p) ?? { id: '', babyCode: '', gaWeeks: null, bwGrams: null };
@@ -277,11 +306,20 @@ export function normalizePatient(raw) {
     ...ref,
     createdAt: str(p.createdAt),
     latestScreening: isRecord(p.latestScreening) ? normalizeScreening(p.latestScreening) : null,
+    screeningCount: num(p.screeningCount),
+    imageCount: num(p.imageCount),
   };
 }
 
 export function normalizePatientList(raw) {
   return unwrapList(raw, 'patients').map(normalizePatient);
+}
+
+/** Registry page: `{ patients, total }` (total = all matching babies; falls back to the page length). */
+export function normalizePatientPage(raw) {
+  const patients = normalizePatientList(raw);
+  const total = num(record(raw).total);
+  return { patients, total: total ?? patients.length };
 }
 
 /** Highest VSI among images whose result passed quality (null when none). */
@@ -354,12 +392,32 @@ export function normalizeUser(input) {
   };
 }
 
+/** Analysis-pipeline components reported by the ML service's GET /health (true = runs a released model). */
+export const HEALTH_COMPONENTS = ['severity', 'vessel', 'disc', 'ridge', 'ood', 'bleeding'];
+
+/** `components` from the health body: `{ severity: bool, ... }` with only the keys the service reported; null if none. */
+function normalizeComponents(raw) {
+  if (!isRecord(raw)) return null;
+  const out = {};
+  for (const key of HEALTH_COMPONENTS) {
+    const v = bool(raw[key]);
+    if (v !== null) out[key] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export function normalizeHealth(input, mock) {
   const h = record(input);
   const ml = record(h.ml);
   const modelVersion = str(first(h.modelVersion, h.model_version, ml.model_version, ml.modelVersion));
   const modeRaw = str(first(h.mode, ml.mode));
   const mode = modeRaw === 'real' || modeRaw === 'stub' ? modeRaw : isStubVersion(modelVersion) ? 'stub' : 'unknown';
+  const thresholds = record(first(h.thresholds, ml.thresholds));
+  const tunedOn = (v) => {
+    const t = str(v);
+    return t && t.trim() ? t.trim() : null;
+  };
+  const stubRaw = first(h.stubComponents, h.stub_components, ml.stubComponents, ml.stub_components);
   return {
     status: str(h.status) ?? 'unknown',
     mode,
@@ -368,6 +426,18 @@ export function normalizeHealth(input, mock) {
     mock,
     /** Self-service sign-up offered (the API's ALLOW_SIGNUP); assumed on when an older API does not say. */
     signupEnabled: h.signupEnabled !== false,
+    /** Whether the API could reach the ML service (null when not reported). */
+    mlReachable: bool(ml.reachable),
+    /** Pipeline components as reported (null when the health body has none; then nothing is shown). */
+    components: normalizeComponents(first(h.components, ml.components)),
+    /** Components running placeholder (stub) code, as reported; null when not reported. */
+    stubComponents: Array.isArray(stubRaw) ? strArray(stubRaw) : null,
+    calibrated: bool(first(h.calibrated, ml.calibrated)),
+    /** Free-text "tuned on" notes of the quality and decision thresholds (null when empty or not reported). */
+    thresholds: {
+      qualityTunedOn: tunedOn(first(thresholds.quality_tuned_on, thresholds.qualityTunedOn)),
+      policyTunedOn: tunedOn(first(thresholds.policy_tuned_on, thresholds.policyTunedOn)),
+    },
   };
 }
 

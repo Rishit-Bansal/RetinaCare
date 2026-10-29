@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useScreening } from '../api/hooks';
 import { fetchReportPdf, reportPdfPath } from '../api/client';
 import { DISCLAIMER } from '../api/constants';
 import { useSettings } from '../app/settings-context';
-import { buttonClass } from '../components/Button';
+import { buttonClass, ButtonLink } from '../components/Button';
 import { DecisionBadge } from '../components/DecisionBadge';
 import { ArrowLeft, Download, Loader } from '../components/Icons';
-import { Callout, DemoResultNotice, Disclaimer, ErrorState, PageHeading, PageSkeleton, ScrollRegion } from '../components/ui';
+import { APP_NAME, Callout, DemoResultNotice, Disclaimer, ErrorState, PageHeader, PageSkeleton } from '../components/ui';
 import { decisionMeta } from '../lib/decision';
 import { cameraLabel, eyeLabel, formatDate, formatGrams, formatNumber, formatPercent, formatVsi, formatWeeks, MISSING } from '../lib/format';
 import { vsiZone } from '../lib/vsi';
+import '../styles/forms.css';
 
 function reportFileName(s) {
   const code = (s.patient?.babyCode ?? 'baby').replace(/[^A-Za-z0-9_-]+/g, '-');
@@ -21,8 +22,8 @@ function reportFileName(s) {
 /** A label/value pair of the report's baby and visit blocks. */
 function Item({ label, children }) {
   return (
-    <div className="report-item">
-      <dt className="muted">{label}:</dt>
+    <div className="kv-item">
+      <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -31,92 +32,106 @@ function Item({ label, children }) {
 /** The HTML preview of the report (mirrors the PDF content produced by the API). */
 function ReportPreview({ s }) {
   return (
-    <article className="card report" aria-labelledby="report-title" data-testid="report-preview">
-      <header className="report-header stack-sm">
-        <h2 id="report-title" className="report-title">
-          ROP screening support report
-        </h2>
-        <p className="strong">{DISCLAIMER}</p>
+    <article className="report" aria-labelledby="report-title" data-testid="report-preview">
+      <header className="report-header">
+        <div>
+          <h2 id="report-title" className="report-title">
+            ROP screening support report
+          </h2>
+          <p className="report-brand">{APP_NAME}</p>
+        </div>
+        <p className="report-disclaimer">{DISCLAIMER}</p>
       </header>
 
-      <section aria-labelledby="report-baby" className="report-columns">
-        <div>
-          <h3 id="report-baby" className="eyebrow mb-2">
+      <div className="report-columns">
+        <section aria-labelledby="report-baby">
+          <h3 id="report-baby" className="report-section-title">
             Baby
           </h3>
-          <dl className="stack-xs">
-            <Item label="Code">
-              <span className="strong">{s.patient?.babyCode ?? MISSING}</span>
-            </Item>
+          <dl className="kv">
+            <Item label="Code">{s.patient?.babyCode ?? MISSING}</Item>
             <Item label="GA at birth">{formatWeeks(s.patient?.gaWeeks)}</Item>
             <Item label="Birth weight">{formatGrams(s.patient?.bwGrams)}</Item>
           </dl>
-        </div>
-        <div>
-          <h3 className="eyebrow mb-2">Visit</h3>
-          <dl className="stack-xs">
+        </section>
+        <section aria-labelledby="report-visit">
+          <h3 id="report-visit" className="report-section-title">
+            Visit
+          </h3>
+          <dl className="kv">
             <Item label="Date">{formatDate(s.date)}</Item>
             <Item label="PMA">{formatWeeks(s.pmaWeeks)}</Item>
             <Item label="Camera">{cameraLabel(s.camera)}</Item>
             {s.operator && <Item label="Screened by">{s.operator}</Item>}
           </dl>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {s.summaryDecision && (
-        <section aria-labelledby="report-summary" className="stack-sm">
-          <h3 id="report-summary" className="eyebrow">
+        <section aria-labelledby="report-summary">
+          <h3 id="report-summary" className="report-section-title">
             Overall suggestion
           </h3>
           <DecisionBadge code={s.summaryDecision} size="lg" showAdvice />
         </section>
       )}
 
-      <section aria-labelledby="report-photos" className="stack-sm">
-        <h3 id="report-photos" className="eyebrow">
+      <section aria-labelledby="report-photos">
+        <h3 id="report-photos" className="report-section-title">
           Photos
         </h3>
-        <ScrollRegion label="Photos in this report">
-          <table className="table table-wide">
-            <thead>
-              <tr>
-                <th scope="col">Photo</th>
-                <th scope="col">Suggestion</th>
-                <th scope="col">VSI (1–9)</th>
-                <th scope="col">Tortuosity (top 10)</th>
-                <th scope="col">Checks</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.images.map((im, i) => {
-                const r = im.result;
-                const retake = r?.decision.code === 'RETAKE';
-                return (
-                  <tr key={im.id} className="align-top">
-                    <th scope="row">
-                      {i + 1}. {eyeLabel(im.eye)}
-                    </th>
-                    <td>{r ? decisionMeta(r.decision.code).title : MISSING}</td>
-                    <td className="tabular">{r && !retake && r.vsi !== null ? `${formatVsi(r.vsi)} (${vsiZone(r.vsi).label.toLowerCase()})` : MISSING}</td>
-                    <td className="tabular">{formatNumber(r?.evidence.vesselFeatures?.tortuosityTop10, 2)}</td>
-                    <td>
-                      {r ? (
-                        <>
-                          Quality {r.quality.ok ? 'passed' : 'failed'}; unusual image {r.ood.flag ? 'flagged' : 'not flagged'}
-                          {r.bleeding.available && r.bleeding.prob !== null && `; bleeding ${formatPercent(r.bleeding.prob)}`}
-                        </>
-                      ) : (
-                        MISSING
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ScrollRegion>
+        {s.images.length === 0 ? (
+          <p className="muted">No photos are stored for this session.</p>
+        ) : (
+          <div className="report-table" role="region" aria-label="Photos in this report" tabIndex={0}>
+            <table className="data-table">
+              <caption className="sr-only">Photos in this report</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Photo</th>
+                  <th scope="col">Suggestion</th>
+                  <th scope="col">VSI (1–9)</th>
+                  <th scope="col" className="col-md">
+                    Tortuosity (top 10)
+                  </th>
+                  <th scope="col" className="col-sm">
+                    Checks
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.images.map((im, i) => {
+                  const r = im.result;
+                  const retake = r?.decision.code === 'RETAKE';
+                  return (
+                    <tr key={im.id}>
+                      <th scope="row" className="cell-label">
+                        {i + 1}. {eyeLabel(im.eye)}
+                      </th>
+                      <td>{r ? decisionMeta(r.decision.code).title : MISSING}</td>
+                      <td className="tabular">
+                        {r && !retake && r.vsi !== null ? `${formatVsi(r.vsi)} (${vsiZone(r.vsi).label.toLowerCase()})` : MISSING}
+                      </td>
+                      <td className="tabular col-md">{formatNumber(r?.evidence.vesselFeatures?.tortuosityTop10, 2)}</td>
+                      <td className="col-sm">
+                        {r ? (
+                          <>
+                            Quality {r.quality.ok ? 'passed' : 'failed'}; unusual image {r.ood.flag ? 'flagged' : 'not flagged'}
+                            {r.bleeding.available && r.bleeding.prob !== null && `; bleeding ${formatPercent(r.bleeding.prob)}`}
+                          </>
+                        ) : (
+                          MISSING
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         {s.images.some((im) => im.result?.decision.reasons.length) && (
-          <ul className="bullets text-sm">
+          <ul className="bullets text-sm mt-3">
             {s.images.flatMap((im, i) =>
               (im.result?.decision.reasons ?? []).map((reason) => (
                 <li key={`${im.id}-${reason}`}>
@@ -136,7 +151,9 @@ function ReportPreview({ s }) {
   );
 }
 
-/** Screen 7 — Report preview + "Download PDF" (GET /api/screenings/:id/report.pdf). */
+const HISTORY_CRUMB = { label: 'Screening history', to: '/history' };
+
+/** Report preview + "Download PDF" (GET /api/screenings/:id/report.pdf). */
 export default function Report() {
   const { id = '' } = useParams();
   const screening = useScreening(id);
@@ -146,16 +163,16 @@ export default function Report() {
 
   if (screening.isPending) {
     return (
-      <div className="stack-lg">
-        <PageHeading title="Report">Report</PageHeading>
+      <div className="report-page">
+        <PageHeader title="Report preview" breadcrumbs={[HISTORY_CRUMB, { label: 'Report' }]} />
         <PageSkeleton label="Loading the report" />
       </div>
     );
   }
   if (screening.isError) {
     return (
-      <div className="stack-lg">
-        <PageHeading title="Report">Report</PageHeading>
+      <div className="report-page">
+        <PageHeader title="Report preview" breadcrumbs={[HISTORY_CRUMB, { label: 'Report' }]} />
         <ErrorState title="Could not load this report" error={screening.error} onRetry={() => void screening.refetch()} />
       </div>
     );
@@ -163,6 +180,12 @@ export default function Report() {
 
   const s = screening.data;
   const fileName = reportFileName(s);
+  const code = s.patient?.babyCode ?? null;
+  const breadcrumbs = [
+    HISTORY_CRUMB,
+    ...(code ? [{ label: code, to: s.patientId ? `/patients/${encodeURIComponent(s.patientId)}` : undefined }] : []),
+    { label: 'Report' },
+  ];
 
   // The link works on its own (same-origin cookie); the click handler fetches it as a blob so the download also
   // works with the in-memory mock API and errors can be shown in place.
@@ -189,35 +212,41 @@ export default function Report() {
   };
 
   return (
-    <div className="page-md stack-lg">
-      <PageHeading title={`Report · ${s.patient?.babyCode ?? ''}`} subtitle="Check the report, then download the PDF.">
-        Report preview
-      </PageHeading>
+    <div className="report-page stack-lg">
+      <PageHeader
+        title="Report preview"
+        docTitle={`Report · ${code ?? MISSING}`}
+        subtitle="Check the report, then download the PDF."
+        breadcrumbs={breadcrumbs}
+        actions={
+          <>
+            <ButtonLink variant="secondary" to={`/screenings/${encodeURIComponent(s.id)}`} icon={<ArrowLeft className="icon" />}>
+              View results
+            </ButtonLink>
+            <a
+              href={reportPdfPath(s.id)}
+              download={fileName}
+              onClick={(e) => void onDownload(e)}
+              className={buttonClass()}
+              aria-busy={downloading || undefined}
+              data-testid="download-pdf"
+            >
+              {downloading ? <Loader className="icon spin" /> : <Download className="icon" />}
+              Download PDF
+            </a>
+          </>
+        }
+      />
+      <div aria-live="polite">
+        {error && (
+          <Callout status="danger" title="The PDF could not be downloaded" role="alert">
+            {error}
+          </Callout>
+        )}
+      </div>
       {s.demoMode && <DemoResultNotice />}
       <Disclaimer />
       <ReportPreview s={s} />
-      {error && (
-        <Callout status="danger" title="The PDF could not be downloaded" role="alert">
-          {error}
-        </Callout>
-      )}
-      <div className="actions-row actions-row-reverse">
-        <Link to={`/screenings/${encodeURIComponent(s.id)}`} className="link link-touch">
-          <ArrowLeft className="icon" />
-          Back to result
-        </Link>
-        <a
-          href={reportPdfPath(s.id)}
-          download={fileName}
-          onClick={(e) => void onDownload(e)}
-          className={buttonClass({ size: 'lg' })}
-          aria-busy={downloading || undefined}
-          data-testid="download-pdf"
-        >
-          {downloading ? <Loader className="icon spin" /> : <Download className="icon" />}
-          Download PDF
-        </a>
-      </div>
     </div>
   );
 }

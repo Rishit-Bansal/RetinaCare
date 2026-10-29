@@ -35,6 +35,16 @@ describe('<VsiGauge>', () => {
     expect(container.querySelector('[data-zone-arc="normal"]').getAttribute('class')).toContain('is-dimmed');
   });
 
+  it('shows the zone scale with the current zone marked (decorative; the meter carries the value)', () => {
+    const { container } = renderWithProviders(<VsiGauge value={2} />);
+    const scale = container.querySelector('.gauge-scale');
+    expect(scale).toHaveAttribute('aria-hidden', 'true');
+    expect(scale.querySelectorAll('li')).toHaveLength(3);
+    expect(scale.querySelector('.is-current')).toHaveTextContent('Normal1–3');
+    renderWithProviders(<VsiGauge value={2} showScale={false} />);
+    expect(document.querySelectorAll('.gauge-scale')).toHaveLength(1);
+  });
+
   it('shows a message instead of a meter when there is no score', () => {
     renderWithProviders(<VsiGauge value={null} emptyText="No score: retake" />);
     expect(screen.queryByRole('meter')).not.toBeInTheDocument();

@@ -4,8 +4,9 @@ import { useHealth, useMe, useRegister } from '../api/hooks';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { UserPlus } from '../components/Icons';
-import { Callout, Disclaimer, PageHeading } from '../components/ui';
+import { Callout, Disclaimer, PageHeader } from '../components/ui';
 import { safeNext } from '../lib/nav';
+import '../styles/forms.css';
 
 export const PASSWORD_MIN = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -21,7 +22,10 @@ export function signUpErrors({ name, email, password, confirm }) {
   return errors;
 }
 
-/** Create account: new accounts are health workers (specialist and admin accounts are made by an administrator). */
+/**
+ * Create account: new accounts are health workers (specialist and admin accounts are made by an administrator).
+ * After sign-up the user lands on `next` (the Dashboard at "/" by default).
+ */
 export default function SignUp() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -55,81 +59,83 @@ export default function SignUp() {
   const emailTaken = register.isError && register.error?.code === 'EMAIL_TAKEN';
 
   return (
-    <div className="page-sm stack-lg">
-      <PageHeading title="Create account" subtitle="For NICU staff who screen babies for ROP.">
-        Create account
-      </PageHeading>
-      {disabled ? (
-        <Callout status="warn" title="Sign-up is turned off">
-          Ask an administrator for an account, then <Link to={signInPath} className="link">sign in</Link>.
-        </Callout>
-      ) : (
-        <form noValidate onSubmit={onSubmit} className="card card-pad-lg stack">
-          <Field label="Name" error={errors.name ?? serverField('name')}>
-            <input name="name" autoComplete="name" required className="field-input" value={form.name} onChange={set('name')} />
-          </Field>
-          <Field label="Email" error={errors.email ?? serverField('email')}>
-            <input
-              name="email"
-              type="email"
-              autoComplete="username"
-              inputMode="email"
-              required
-              className="field-input"
-              value={form.email}
-              onChange={set('email')}
-            />
-          </Field>
-          <Field label="Password" hint={`At least ${PASSWORD_MIN} characters.`} error={errors.password ?? serverField('password')}>
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={PASSWORD_MIN}
-              className="field-input"
-              value={form.password}
-              onChange={set('password')}
-            />
-          </Field>
-          <Field label="Confirm password" error={errors.confirm}>
-            <input
-              name="confirm"
-              type="password"
-              autoComplete="new-password"
-              required
-              className="field-input"
-              value={form.confirm}
-              onChange={set('confirm')}
-            />
-          </Field>
-          <div aria-live="assertive">
-            {register.isError && !serverDetails.length && (
-              <Callout status="danger" title="Could not create the account">
-                {register.error instanceof Error ? register.error.message : 'Sign-up failed.'}
-                {emailTaken && (
-                  <>
-                    {' '}
-                    <Link to={signInPath} className="link">
-                      Go to sign in
-                    </Link>
-                  </>
-                )}
-              </Callout>
-            )}
-          </div>
-          <Button type="submit" size="lg" block loading={register.isPending} icon={<UserPlus className="icon" />}>
-            Create account
-          </Button>
-          <p className="text-sm muted">New accounts get the health-worker role; specialist and admin accounts are set up by an administrator.</p>
-        </form>
-      )}
-      <p className="text-center">
-        Already have an account?{' '}
-        <Link to={signInPath} className="link link-touch">
-          Sign in
-        </Link>
-      </p>
+    <div className="auth-page">
+      <div className="auth-card">
+        <PageHeader title="Create account" subtitle="For NICU staff who screen babies for ROP." />
+        {disabled ? (
+          <Callout status="warn" title="Sign-up is turned off">
+            Ask an administrator for an account, then <Link to={signInPath} className="link">sign in</Link>.
+          </Callout>
+        ) : (
+          <form noValidate onSubmit={onSubmit} className="auth-form">
+            <Field label="Name" error={errors.name ?? serverField('name')}>
+              <input name="name" autoComplete="name" required className="field-input" value={form.name} onChange={set('name')} />
+            </Field>
+            <Field label="Email" error={errors.email ?? serverField('email')}>
+              <input
+                name="email"
+                type="email"
+                autoComplete="username"
+                inputMode="email"
+                required
+                className="field-input"
+                value={form.email}
+                onChange={set('email')}
+              />
+            </Field>
+            <Field label="Password" hint={`At least ${PASSWORD_MIN} characters.`} error={errors.password ?? serverField('password')}>
+              <input
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={PASSWORD_MIN}
+                className="field-input"
+                value={form.password}
+                onChange={set('password')}
+              />
+            </Field>
+            <Field label="Confirm password" error={errors.confirm}>
+              <input
+                name="confirm"
+                type="password"
+                autoComplete="new-password"
+                required
+                className="field-input"
+                value={form.confirm}
+                onChange={set('confirm')}
+              />
+            </Field>
+            <div aria-live="assertive">
+              {register.isError && !serverDetails.length && (
+                <Callout status="danger" title="Could not create the account">
+                  {register.error instanceof Error ? register.error.message : 'Sign-up failed.'}
+                  {emailTaken && (
+                    <>
+                      {' '}
+                      <Link to={signInPath} className="link">
+                        Go to sign in
+                      </Link>
+                    </>
+                  )}
+                </Callout>
+              )}
+            </div>
+            <Button type="submit" size="lg" block loading={register.isPending} icon={<UserPlus className="icon" />}>
+              Create account
+            </Button>
+            <p className="auth-note">
+              New accounts get the health-worker role; specialist and admin accounts are set up by an administrator.
+            </p>
+          </form>
+        )}
+        <p className="auth-switch">
+          Already have an account?{' '}
+          <Link to={signInPath} className="link link-touch">
+            Sign in
+          </Link>
+        </p>
+      </div>
       <Disclaimer />
     </div>
   );

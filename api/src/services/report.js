@@ -16,6 +16,7 @@ import PDFDocument from 'pdfkit';
 import {
   DECISION_DISPLAY,
   DISCLAIMER,
+  APP_NAME,
   PROJECT_NAME,
   STUB_MODEL_VERSION,
   VSI_MAX,
@@ -315,7 +316,7 @@ async function drawScreeningPage(doc, fonts, storage, s, generatedAt) {
   const demo = versions.includes(STUB_MODEL_VERSION);
 
   // Header
-  w.text(PROJECT_NAME, M, 26, CONTENT_W, { size: 9, bold: true, color: COLORS.primary });
+  w.text(`${APP_NAME} · ${PROJECT_NAME}`, M, 26, CONTENT_W, { size: 9, bold: true, color: COLORS.primary });
   w.text('ROP screening report', M, 39, CONTENT_W, { size: 16, bold: true });
   let y = 64;
   doc.save().lineWidth(1).roundedRect(M, y, CONTENT_W, 24, 4).fillAndStroke(COLORS.dangerBg, COLORS.danger).restore();
@@ -396,7 +397,7 @@ export async function renderScreeningReport(screenings, storage, opts = {}) {
     margin: 0,
     info: {
       Title: first ? `ROP screening report ${first.patient.babyCode} ${isoDate(first.date)}` : 'ROP screening report',
-      Author: PROJECT_NAME,
+      Author: `${APP_NAME} (${PROJECT_NAME})`,
       Subject: DISCLAIMER,
       Keywords: 'ROP screening support',
       CreationDate: generatedAt,

@@ -9,7 +9,7 @@
  * NewImage = { buffer, originalName, mime ('image/jpeg' | 'image/png'), eye ('OD' | 'OS' | 'UNKNOWN') }
  */
 import crypto from 'node:crypto';
-import { MAX_IMAGES_PER_SCREENING, MIN_IMAGES_PER_SCREENING, OVERLAY_KINDS } from '../constants.js';
+import { MAX_IMAGES_PER_SCREENING, MAX_IMAGES_PER_SESSION, MIN_IMAGES_PER_SCREENING, OVERLAY_KINDS } from '../constants.js';
 import { newId, nowIso, toJson, transaction } from '../db.js';
 import { HttpError, notFound } from '../errors.js';
 import { summaryDecision } from './decision.js';
@@ -191,6 +191,67 @@ export async function createScreening(deps, input, images) {
   return findScreening(deps.db, screeningId);
 }
 
+/** Recompute and store a screening's summary decision from its current photos (inside a transaction). */
+function updateSummary(db, screeningId) {
+  const current = db
+    .prepare(
+      `SELECT r.decision FROM "Image" i LEFT JOIN "Result" r ON r.imageId = i.id
+       WHERE i.screeningId = ? AND i.replacedAt IS NULL`,
+    )
+    .all(screeningId);
+  db.prepare('UPDATE "Screening" SET summaryDecision = ? WHERE id = ?').run(
+    summaryDecision(current.map((c) => c.decision ?? 'NOT_SURE')),
+    screeningId,
+  );
+}
+
+/**
+ * Add one photo to an existing screening session (the screening workspace adds photos one at a time).
+ * The photo is analysed first; nothing is written if the analysis fails. It takes the next free slot, and the
+ * summary decision is recomputed over all current photos. At most MAX_IMAGES_PER_SESSION current photos.
+ * img = NewImage. Returns { screening, newImageId }.
+ */
+export async function addImage(deps, screeningId, img) {
+  const { db } = deps;
+  const screening = db.prepare('SELECT * FROM "Screening" WHERE id = ?').get(screeningId);
+  if (!screening) throw notFound('Screening');
+  const countCurrent = () =>
+    db.prepare('SELECT COUNT(*) AS n FROM "Image" WHERE screeningId = ? AND replacedAt IS NULL').get(screening.id).n;
+  const full = () =>
+    new HttpError(409, 'SESSION_FULL', `A screening session holds at most ${MAX_IMAGES_PER_SESSION} photos. Start a new screening.`);
+  if (countCurrent() >= MAX_IMAGES_PER_SESSION) throw full();
+  const patient = findPatient(db, screening.patientId);
+
+  validateImages([img]);
+  const [analysis] = await analyzeImages(deps.ml, [img], {
+    ga_weeks: patient.gaWeeks,
+    bw_grams: patient.bwGrams,
+    pma_weeks: screening.pmaWeeks,
+    camera: screening.camera,
+  });
+  // The slot is set inside the transaction (it does not appear in the storage keys).
+  const prepared = prepareImage(screening.id, 0, img, analysis);
+  const written = await writeFiles(deps.storage, [prepared]);
+  const now = nowIso();
+  try {
+    transaction(db, () => {
+      // Re-check inside the transaction: another request may have added photos while this one was analysed.
+      if (countCurrent() >= MAX_IMAGES_PER_SESSION) throw full();
+      prepared.slot = db
+        .prepare('SELECT COALESCE(MAX(slot), -1) + 1 AS next FROM "Image" WHERE screeningId = ?')
+        .get(screening.id).next;
+      insertImageWithResult(db, screening.id, prepared, now);
+      updateSummary(db, screening.id);
+    });
+  } catch (err) {
+    await removeFiles(deps.storage, written);
+    throw err;
+  }
+  const updated = findScreening(db, screening.id);
+  if (!updated) throw notFound('Screening');
+  return { screening: updated, newImageId: prepared.id };
+}
+
 /**
  * Replace one photo of a screening (one-tap retake), re-analyse it and recompute the summary decision.
  * img = NewImage with an optional eye (default: the replaced photo's eye).
@@ -222,16 +283,7 @@ export async function retakeImage(deps, screeningId, imageId, img) {
       const upd = db.prepare('UPDATE "Image" SET replacedAt = ? WHERE id = ? AND replacedAt IS NULL').run(now, old.id);
       if (upd.changes !== 1) throw new HttpError(409, 'IMAGE_REPLACED', 'This photo has already been replaced by a retake.');
       insertImageWithResult(db, screening.id, prepared, now);
-      const current = db
-        .prepare(
-          `SELECT r.decision FROM "Image" i LEFT JOIN "Result" r ON r.imageId = i.id
-           WHERE i.screeningId = ? AND i.replacedAt IS NULL`,
-        )
-        .all(screening.id);
-      db.prepare('UPDATE "Screening" SET summaryDecision = ? WHERE id = ?').run(
-        summaryDecision(current.map((c) => c.decision ?? 'NOT_SURE')),
-        screening.id,
-      );
+      updateSummary(db, screening.id);
     });
   } catch (err) {
     await removeFiles(deps.storage, written);

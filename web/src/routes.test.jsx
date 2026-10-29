@@ -6,7 +6,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderApp } from './test/render';
 import { resetMockApi, session } from './test/mockApi';
-import { seedMockDb } from './mocks/db';
 import { DISCLAIMER } from './api/constants';
 import { SETTINGS_KEY } from './lib/settings';
 
@@ -24,7 +23,7 @@ describe('routing and screens (mock API)', () => {
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
   });
 
-  it('signs in (errors are announced) and lands on Home with recent screenings', async () => {
+  it('signs in (errors are announced) and lands on the dashboard inside the RetinaCare shell', async () => {
     const user = userEvent.setup();
     renderApp('/signin');
     await screen.findByRole('heading', { name: 'Sign in' });
@@ -36,94 +35,70 @@ describe('routing and screens (mock API)', () => {
     await user.clear(screen.getByLabelText('Password'));
     await user.type(screen.getByLabelText('Password'), 'Demo#2026');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hello, Asha' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New screening' })).toHaveAttribute('href', '/screenings/new');
-    const list = await screen.findByTestId('screening-list');
-    expect(within(list).getAllByRole('link').length).toBe(4);
-    // Every row carries a decision badge (icon + words).
-    expect(list.querySelectorAll('[data-decision]').length).toBe(4);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Dashboard · RetinaCare'));
+    // Sidebar with the six primary destinations; the current one is marked.
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Dashboard', 'Babies', 'New screening', 'Screening history', 'Models', 'Settings']);
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'New screening' })).toHaveAttribute('href', '/screenings/new');
+    expect(screen.getAllByText('RetinaCare').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument();
   });
 
-  it('result screen: meter, per-photo tabs, decision badge, disclaimer and "Why this result?"', async () => {
+  it('a saved session opens in the workspace with its stored results (nothing is re-analysed)', async () => {
     signIn();
     const user = userEvent.setup();
     renderApp('/screenings/s-3');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Result for BABY-001' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
-    const meter = screen.getByRole('meter');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Screening · BABY-001' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('queue-item')).toHaveLength(2);
+    const panel = screen.getByTestId('saved-photo');
+    const meter = within(panel).getByRole('meter');
     const now = Number(meter.getAttribute('aria-valuenow'));
     expect(now).toBeGreaterThanOrEqual(1);
     expect(now).toBeLessThanOrEqual(9);
-    expect(screen.getAllByTestId('decision-badge').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByTestId('disclaimer')).toHaveTextContent(DISCLAIMER);
+    expect(within(panel).getByTestId('decision-badge')).toBeInTheDocument();
+    expect(within(panel).getByTestId('disclaimer')).toHaveTextContent(DISCLAIMER);
     expect(screen.getByText('Demo result — models not trained')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /ridge/i })).toBeDisabled();
+    expect(within(panel).getByRole('radio', { name: /ridge/i })).toBeDisabled();
 
-    const panel = screen.getByRole('tabpanel');
     await user.click(within(panel).getByRole('button', { name: 'Why this result?' }));
     const table = await within(panel).findByTestId('vessel-table');
     expect(within(table).getByText('Tortuosity, 10 most twisted branches')).toBeInTheDocument();
     expect(within(panel).getByTestId('probability-table')).toBeInTheDocument();
     expect(within(panel).getByTestId('rop-signs')).toHaveTextContent('Chance of ROP signs');
-    expect(within(panel).getByText(/Unusual image: not flagged/)).toBeInTheDocument();
-    expect(within(panel).getByText(/no separate check is available/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View report' })).toHaveAttribute('href', '/screenings/s-3/report');
+    // Opened from history: the sidebar marks "Screening history".
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Screening history' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('quality feedback lists unreadable photos with reasons and a one-tap retake', async () => {
-    const db = seedMockDb();
-    const s = db.findScreening('s-4');
-    const img = s?.images[0];
-    if (!img) throw new Error('seed changed');
-    img.result = { ...img.result, decision: { code: 'RETAKE', reasons: ['image is blurry'] }, quality: { ok: false, reasons: ['image is blurry'] } };
-    resetMockApi({ db });
+  it('old links still work: /screenings/:id/quality opens the workspace, /babies/:id the baby record, /about the models page', async () => {
     signIn();
-    renderApp('/screenings/s-4/quality');
-    expect(await screen.findByRole('heading', { level: 1, name: '1 photo needs a retake' })).toBeInTheDocument();
-    const card = screen.getByTestId('retake-card');
-    expect(within(card).getByText('Image is blurry')).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Retake photo' })).toBeInTheDocument();
-    const input = screen.getByTestId('retake-input-0');
-    expect(input).toHaveAttribute('capture', 'environment');
-    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png');
+    const first = renderApp('/screenings/s-4/quality');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Screening · BABY-002' })).toBeInTheDocument();
+    first.unmount();
+    const second = renderApp('/babies/p-1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'BABY-001' })).toBeInTheDocument();
+    expect(screen.getByTestId('screening-list').querySelectorAll(':scope > li')).toHaveLength(3);
+    expect(within(screen.getByRole('main')).getByRole('link', { name: /New screening/ })).toHaveAttribute('href', '/patients/p-1/screen');
+    second.unmount();
+    renderApp('/about');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Models' })).toBeInTheDocument();
   });
 
-  it('new screening wizard: baby → visit → photos', async () => {
+  it('new screening: choosing a baby opens the workspace for that baby with no visit questionnaire first', async () => {
     signIn();
     const user = userEvent.setup();
     renderApp('/screenings/new');
-    expect(await screen.findByRole('heading', { name: 'Which baby?' })).toBeInTheDocument();
-    const continueBtn = screen.getByRole('button', { name: 'Continue' });
-    expect(continueBtn).toBeDisabled();
-    await user.click(await screen.findByRole('radio', { name: /BABY-002/ }));
-    await user.click(continueBtn);
-
-    expect(await screen.findByRole('heading', { name: 'About this visit' })).toBeInTheDocument();
-    // Camera and PMA are optional: the camera starts as "Not known" and Continue works without them.
-    expect(screen.getByLabelText(/Camera/)).toHaveDisplayValue('Not known');
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByRole('heading', { name: 'Add photos' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    expect(await screen.findByRole('heading', { name: 'About this visit' })).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/Camera/), 'neo');
-    await user.type(screen.getByLabelText(/Post-menstrual age/), '34');
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-
-    expect(await screen.findByRole('heading', { name: 'Add photos' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Analyse photos' })).toBeDisabled();
+    expect(await screen.findByRole('heading', { level: 1, name: 'New screening' })).toBeInTheDocument();
+    const row = (await screen.findByText('BABY-002')).closest('li');
+    await user.click(within(row).getByRole('link', { name: /Screen this baby/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Screening · BABY-002' })).toBeInTheDocument();
+    expect(screen.getByTestId('photo-dropzone')).toBeInTheDocument();
     expect(screen.getByLabelText('Add photos (JPEG or PNG)')).toBeInTheDocument();
-    const steps = screen.getByRole('list', { name: 'Screening steps' });
-    expect(within(steps).getByText('Photos').closest('li')).toHaveAttribute('aria-current', 'step');
-  });
-
-  it('baby history shows the VSI trend table and screenings', async () => {
-    signIn();
-    renderApp('/babies/p-1');
-    expect(await screen.findByRole('heading', { level: 1, name: 'BABY-001' })).toBeInTheDocument();
-    const table = screen.getByTestId('trend-table');
-    expect(within(table).getAllByRole('row')).toHaveLength(4); // header + 3 visits
-    expect(screen.getByTestId('screening-list').querySelectorAll('li')).toHaveLength(3);
-    expect(screen.getByRole('link', { name: 'New screening for BABY-001' })).toHaveAttribute('href', '/screenings/new?patient=p-1');
+    // Visit details are optional and collapsed.
+    expect(screen.getByRole('button', { name: 'Visit details (optional)' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('report preview shows the disclaimer and a PDF link', async () => {
@@ -134,14 +109,14 @@ describe('routing and screens (mock API)', () => {
     expect(screen.getByTestId('download-pdf')).toHaveAttribute('href', '/api/screenings/s-1/report.pdf');
   });
 
-  it('about: shows "not trained yet" for an untrained model card', async () => {
+  it('models: shows "not trained yet" for an untrained model card', async () => {
     signIn();
-    renderApp('/about');
+    renderApp('/models');
     expect(await screen.findByText('Not trained yet')).toBeInTheDocument();
     expect(screen.queryByTestId('model-card')).not.toBeInTheDocument();
   });
 
-  it('about: renders only what the model card contains (metrics with CIs, gaps, limitations)', async () => {
+  it('models: renders only what the model card contains (metrics with CIs, gaps, limitations)', async () => {
     // Synthetic card for this test only — clearly fake values, never shipped.
     resetMockApi({
       modelCard: {
@@ -153,7 +128,7 @@ describe('routing and screens (mock API)', () => {
       },
     });
     signIn();
-    renderApp('/about');
+    renderApp('/models');
     const card = await screen.findByTestId('model-card');
     expect(within(card).getByRole('heading', { name: 'Intended use' })).toBeInTheDocument();
     expect(within(card).getByText('0.123 (95% CI 0.1–0.15; n = 7)')).toBeInTheDocument();

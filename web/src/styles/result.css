@@ -1,80 +1,190 @@
-/* Result screen pieces: per-photo layout, photo tabs, VSI gauge, overlay viewer, "Why this result?", charts,
-   screening list, analysis progress. */
+/* Clinical result presentation (ImageResultView and its parts: decision block, VSI gauge, probabilities, overlay
+   viewer, "Why this result?"), photo tabs, VSI trend chart, screening list and the stepped analysis progress.
+   Colours come only from theme tokens; status colour sits on borders and icons, never on text. */
 
-.result-grid {
-  display: grid;
+/* ------------------------------------------------------------------ result view layout */
+.result-view {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   gap: 1rem;
+  min-width: 0;
 }
-@media (min-width: 1024px) {
-  .result-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@keyframes rc-fade {
+  from {
+    opacity: 0;
   }
 }
-
-/* Photo tabs */
-.tabs {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding-bottom: 0.25rem;
+/* A short fade only: no slide or spring (prefers-reduced-motion turns it off globally). */
+.result-fade {
+  animation: rc-fade 180ms ease-out both;
 }
-.tab {
-  display: inline-flex;
-  min-height: var(--touch);
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  background-color: var(--surface);
+.fade-in-late {
+  animation: rc-fade 200ms ease-out both;
+  animation-delay: var(--appear-delay, 0s);
+}
+
+.result-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.result-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.result-title {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.result-photo {
   font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* (b) key measures and (c) image evidence: stacked, side by side once the result column is wide enough. */
+.result-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@container (min-width: 42rem) {
+  .result-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+}
+.result-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
+.result-block-title {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+}
+.measure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.measure + .measure {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+.measure-title {
+  font-size: 0.8125rem;
   line-height: 1.25rem;
   font-weight: 600;
   color: var(--muted);
 }
-.tab[aria-selected='true'] {
-  border-color: var(--primary);
-  background-color: var(--primary-soft);
-  color: var(--text);
+.measure-note {
+  font-weight: 400;
 }
-.tab-panel {
+.result-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--line-strong);
   border-radius: var(--radius-card);
 }
 
-/* VSI gauge: three zone arcs; the needle sweeps from 1 to the value. */
+/* (e) metadata line + disclaimer */
+.result-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.result-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--muted);
+}
+.result-meta-line > span:not(.demo-tag) + span::before {
+  content: '·';
+  margin-right: 0.5rem;
+  color: var(--line-strong);
+}
+.result-meta-line .truncate {
+  max-width: 16rem;
+}
+
+/* ------------------------------------------------------------------ decision block (large DecisionBadge) */
+.badge-lg.decision-block {
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-card);
+  background-color: var(--tone-soft);
+}
+.decision-block-icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.decision-block-text {
+  min-width: 0;
+}
+.decision-block .badge-lg-title {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  font-weight: 700;
+}
+.decision-block .badge-lg-advice {
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ VSI gauge */
 .gauge {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0.5rem;
 }
 .gauge-svg {
   width: 100%;
-  max-width: 18rem;
+  max-width: 15rem;
   overflow: visible;
 }
 .gauge-arc {
   stroke: var(--tone);
 }
 .gauge-arc.is-dimmed {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 .gauge-label {
   fill: var(--muted);
   font-size: 11px;
   font-weight: 500;
 }
-@keyframes needle-sweep {
-  from {
-    transform: rotate(0deg);
-  }
-}
 .gauge-needle {
   stroke: var(--text);
-  transform-box: view-box;
-  transform-origin: 120px 120px;
-  transform: rotate(var(--needle-angle, 0deg));
-  animation: needle-sweep 800ms cubic-bezier(0.34, 1.25, 0.64, 1) both;
 }
 .gauge-hub {
   fill: var(--text);
@@ -84,18 +194,19 @@
   stroke: var(--text);
 }
 .gauge-readout {
-  margin-top: -1rem;
+  margin-top: -1.25rem;
   text-align: center;
 }
 .gauge-value {
-  font-size: 2.25rem;
-  line-height: 2.5rem;
+  font-size: 2rem;
+  line-height: 2.25rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 .gauge-max {
   margin-left: 0.25rem;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.5rem;
   font-weight: 500;
   color: var(--muted);
@@ -103,26 +214,108 @@
 .gauge-zone {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.25rem;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
 }
+.gauge-scale {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  width: 100%;
+  max-width: 20rem;
+}
+.gauge-scale-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--muted);
+}
+.gauge-scale-swatch {
+  display: block;
+  height: 0.25rem;
+  border-radius: 999px;
+  background-color: var(--tone);
+  opacity: 0.35;
+}
+.gauge-scale-item.is-current .gauge-scale-swatch {
+  opacity: 1;
+}
+.gauge-scale-item.is-current .gauge-scale-name {
+  font-weight: 600;
+  color: var(--text);
+}
 .gauge-empty {
-  padding: 1.5rem;
+  padding: 1.25rem;
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-card);
   text-align: center;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 
-/* Overlay viewer: the new view fades in over the previous one (crossfade). */
+/* ------------------------------------------------------------------ class probabilities */
+.prob-list {
+  display: grid;
+  gap: 0.5rem;
+}
+.prob-row {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.prob-label {
+  color: var(--muted);
+}
+.prob-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.prob-track {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.prob-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--tone);
+}
+.prob-number {
+  text-align: right;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ overlay viewer */
+.overlay {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+}
+/* Retinal photos have black surrounds, so the frame is near-black in both themes; images are letterboxed. */
 .overlay-viewer {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
+  max-height: 36rem;
   overflow: hidden;
-  border-radius: var(--radius-card);
-  background-color: #000;
+  border-radius: var(--radius);
+  background-color: #0B0F14;
 }
 .overlay-img {
   position: absolute;
@@ -132,36 +325,111 @@
   object-fit: contain;
 }
 .overlay-img.is-entering {
-  animation: fade-in 220ms ease-out both;
+  animation: fade-in 160ms ease-out both;
 }
 .overlay-img.is-leaving {
-  animation: fade-out 220ms ease-out both;
+  animation: fade-out 160ms ease-out both;
+}
+.overlay-missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: var(--surface-2);
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--muted);
 }
 .segmented-overlay {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-@media (min-width: 640px) {
+.segmented-overlay .segmented-item {
+  min-height: var(--touch);
+}
+@container (min-width: 24rem) {
   .segmented-overlay {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+.overlay-caption {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--muted);
+}
+.overlay-caption .strong {
+  color: var(--text);
+}
 
-/* "Why this result?" */
+/* ------------------------------------------------------------------ "Why this result?" */
+.why {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
 .why-trigger {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
+  min-height: var(--touch);
+  padding: 0 1rem;
+  font-size: 0.9375rem;
 }
 .why-content {
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
   padding: 1rem;
+  border-top: 1px solid var(--line);
+}
+.why-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.why-section + .why-section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.why-title {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+}
+.why-model {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 @media (min-width: 640px) {
   .why-trigger {
-    padding: 0 1.5rem;
+    padding: 0 1.25rem;
   }
   .why-content {
-    padding: 1rem 1.5rem;
+    padding: 1.25rem;
   }
+}
+
+/* Detail tables inside the result: data-table in a thin frame. */
+.table-frame {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.table-frame .data-table th,
+.table-frame .data-table td {
+  padding: 0.5rem 0.75rem;
+}
+.data-table tbody th.cell-label {
+  font-weight: 500;
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
 }
 
 .facts {
@@ -170,7 +438,7 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-@media (min-width: 640px) {
+@container (min-width: 32rem) {
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -178,20 +446,19 @@
 .fact {
   position: relative;
   display: flex;
+  min-height: 2.75rem;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background-color: var(--surface-2);
-}
-.fact-tight {
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
 }
 .fact-term {
   display: inline-flex;
   align-items: center;
+  gap: 0.125rem;
 }
 
 /* "?" explanation bubble: shown below its fact box, never wider than the box. */
@@ -209,6 +476,7 @@
 }
 .info-tip-button:hover {
   background-color: var(--bg);
+  color: var(--text);
 }
 .info-tip-bubble {
   position: absolute;
@@ -220,47 +488,15 @@
   border-radius: var(--radius-sm);
   background-color: var(--text);
   color: var(--bg);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.25rem;
   font-weight: 400;
   box-shadow: var(--shadow-lift);
 }
 
-/* Class probabilities as bars (the table carries the same numbers). */
-.prob-bars {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.25rem 0;
-}
-.prob-bar {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) 3.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-.prob-bar-label {
-  color: var(--muted);
-}
-.prob-bar-track {
-  height: 1.25rem;
-  overflow: hidden;
-  border-left: 1px solid var(--line-strong);
-  border-radius: 0 0.375rem 0.375rem 0;
-  background-color: var(--surface-2);
-}
-.prob-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: 0 0.375rem 0.375rem 0;
-  background-color: var(--tone);
-}
-.prob-bar-value {
-  text-align: right;
-}
+/* ------------------------------------------------------------------ photo tabs (kept for screens that use them) */
 
-/* VSI trend chart (baby history) */
+/* ------------------------------------------------------------------ VSI trend chart (baby record) */
 .trend-chart {
   width: 100%;
   overflow: hidden;
@@ -289,72 +525,44 @@
 .trend-line {
   fill: none;
   stroke: var(--primary);
-  stroke-width: 3;
+  stroke-width: 2.5;
   stroke-linejoin: round;
 }
 .trend-dot {
   fill: var(--surface);
   stroke: var(--primary);
-  stroke-width: 3;
+  stroke-width: 2.5;
 }
 
-/* Screening list (home, baby history) */
+/* ------------------------------------------------------------------ screening list */
 .screening-list > li + li {
   margin-top: 0.5rem;
 }
-.screening-row {
-  display: flex;
-  min-height: 4.5rem;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  transition: box-shadow 150ms;
-}
-.screening-row:hover {
-  box-shadow: var(--shadow-lift);
-}
-.screening-row-main {
-  flex: 1;
-  min-width: 0;
-}
-.screening-row-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-.screening-row-status {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.25rem;
-}
 
-/* Stepped analysis progress */
+/* ------------------------------------------------------------------ stepped analysis progress */
 .progress-steps {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: 1rem;
+  margin-top: 0.875rem;
 }
 .progress-step {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 0.5rem;
 }
 .progress-dot {
   display: inline-flex;
-  width: 2rem;
-  height: 2rem;
+  width: 1.75rem;
+  height: 1.75rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 9999px;
   background-color: var(--surface);
   color: var(--muted);
-  transition: transform 300ms var(--spring);
 }
 .progress-step.is-done .progress-dot {
   border-color: var(--primary);
@@ -364,10 +572,11 @@
 .progress-step.is-active .progress-dot {
   border-color: var(--primary);
   background-color: var(--primary-soft);
-  color: var(--text);
-  transform: scale(1.08);
+  color: var(--primary);
 }
 .progress-label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--muted);
 }
 .progress-step.is-done .progress-label {
@@ -379,9 +588,13 @@
 }
 .progress-line {
   display: none;
-  height: 2px;
+  height: 1px;
   flex: 1;
+  min-width: 0.75rem;
   background-color: var(--line);
+}
+.progress-step.is-done .progress-line {
+  background-color: var(--primary);
 }
 @media (min-width: 640px) {
   .progress-steps {

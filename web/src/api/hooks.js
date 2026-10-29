@@ -9,8 +9,11 @@ export const keys = {
   me: 'me',
   health: 'health',
   recent: (limit) => `screenings/recent/${limit}`,
+  history: (filters) => `screenings/history/${JSON.stringify(filters)}`,
+  stats: 'stats',
   screening: (id) => `screening/${id}`,
   patients: (q) => `patients/${q}`,
+  patientPage: (f) => `patients/page/${JSON.stringify(f)}`,
   patient: (id) => `patient/${id}`,
   modelCard: 'model-card',
 };
@@ -56,6 +59,15 @@ export function useRecentScreenings(limit = 10) {
   return useQuery(keys.recent(limit), () => api.listScreenings(limit), { staleTime: 30_000 });
 }
 
+/** History page: filters as in api.searchScreenings; keeps the previous page visible while a new one loads. */
+export function useScreeningHistory(filters) {
+  return useQuery(keys.history(filters), () => api.searchScreenings(filters), { staleTime: 30_000, keepPrevious: true });
+}
+
+export function useStats() {
+  return useQuery(keys.stats, () => api.getStats(), { staleTime: 30_000 });
+}
+
 export function useScreening(id) {
   return useQuery(keys.screening(id ?? ''), () => api.getScreening(id), { enabled: !!id, staleTime: MINUTE });
 }
@@ -63,6 +75,11 @@ export function useScreening(id) {
 export function usePatientSearch(query) {
   const q = query.trim();
   return useQuery(keys.patients(q), () => api.listPatients(q), { staleTime: 30_000, keepPrevious: true });
+}
+
+/** Registry page `{ query, limit, offset }` → `{ patients, total }`; keeps the previous page visible while loading. */
+export function usePatientPage(filters) {
+  return useQuery(keys.patientPage(filters), () => api.searchPatients(filters), { staleTime: 30_000, keepPrevious: true });
 }
 
 export function usePatient(id) {
@@ -73,6 +90,7 @@ export function useCreatePatient() {
   return useMutation((input) => api.createPatient(input), {
     onSuccess: (_patient, _input, store) => {
       void store.invalidate('patients/');
+      void store.invalidate(keys.stats);
     },
   });
 }
@@ -80,12 +98,21 @@ export function useCreatePatient() {
 function storeScreening(store, s) {
   store.setData(keys.screening(s.id), s);
   void store.invalidate('screenings/');
+  void store.invalidate(keys.stats);
+  void store.invalidate('patients/');
   if (s.patientId) void store.invalidate(keys.patient(s.patientId));
 }
 
 export function useCreateScreening() {
   return useMutation((input) => api.createScreening(input), {
     onSuccess: (s, _input, store) => storeScreening(store, s),
+  });
+}
+
+/** Add one photo to a screening session; the cached screening is replaced by the API's updated copy. */
+export function useAddImage() {
+  return useMutation(({ screeningId, file, eye }) => api.addScreeningImage(screeningId, file, eye), {
+    onSuccess: (out, _vars, store) => storeScreening(store, out.screening),
   });
 }
 

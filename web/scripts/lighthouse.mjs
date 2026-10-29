@@ -38,11 +38,13 @@ const SIGNED_IN = 'mock-session=1';
 const PAGES = [
   { name: 'signin', path: '/signin', title: 'Sign in' },
   { name: 'signup', path: '/signup', title: 'Create account' },
-  { name: 'home', path: `/?${SIGNED_IN}`, title: 'Home' },
+  { name: 'dashboard', path: `/?${SIGNED_IN}`, title: 'Dashboard' },
+  { name: 'babies', path: `/patients?${SIGNED_IN}`, title: 'Babies' },
+  { name: 'baby-record', path: `/patients/p-1?${SIGNED_IN}`, title: 'BABY-001' },
   { name: 'new-screening', path: `/screenings/new?${SIGNED_IN}`, title: 'New screening' },
-  { name: 'result', path: `/screenings/s-1?${SIGNED_IN}`, title: 'Result · BABY-001' },
-  { name: 'baby-history', path: `/babies/p-1?${SIGNED_IN}`, title: 'History · BABY-001' },
-  { name: 'about', path: `/about?${SIGNED_IN}`, title: 'About the model' },
+  { name: 'workspace', path: `/screenings/s-1?${SIGNED_IN}`, title: 'Screening · BABY-001' },
+  { name: 'history', path: `/history?${SIGNED_IN}`, title: 'Screening history' },
+  { name: 'models', path: `/models?${SIGNED_IN}`, title: 'Models' },
   { name: 'settings', path: `/settings?${SIGNED_IN}`, title: 'Settings' },
 ];
 const TARGETS = { performance: 0.9, accessibility: 0.95 };

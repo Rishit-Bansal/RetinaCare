@@ -27,83 +27,90 @@
 }
 
 /*
- * Theme tokens (CLAUDE.md B10). Values mirror src/theme/tokens.js; tokens.test.js keeps them in sync.
+ * Theme tokens (CLAUDE.md B10, RetinaCare palette). Values mirror src/theme/tokens.js; tokens.test.js keeps them in sync.
  * Light is the default; dark applies with data-theme="dark", or with the OS preference when no
  * explicit light theme was chosen.
  */
 :root {
-  --bg: #F7F5F2;
+  --bg: #F3F5F8;
   --surface: #FFFFFF;
-  --text: #1F2933;
-  --muted: #5B6670;
-  --primary: #0F766E;
-  --ok: #2F855A;
-  --warn: #B7791F;
-  --danger: #C53030;
-  --surface-2: #F1EEE9;
+  --text: #1B2733;
+  --muted: #53606F;
+  --primary: #1D4F86;
+  --ok: #2E7D4F;
+  --warn: #B26A00;
+  --danger: #B42318;
+  --surface-2: #F7F9FB;
   --on-primary: #FFFFFF;
-  --primary-soft: #E3F1EF;
-  --line: #E4DFD8;
-  --line-strong: #808A93;
-  --ok-soft: #E9F4EE;
-  --warn-soft: #FBF2E3;
-  --danger-soft: #FCEBEB;
-  --focus: #0F766E;
+  --primary-soft: #E8EFF7;
+  --line: #DCE2E9;
+  --line-strong: #7A8695;
+  --ok-soft: #EAF5EE;
+  --warn-soft: #FDF4E3;
+  --danger-soft: #FCEDEB;
+  --focus: #1D4F86;
+  --secondary: #2A7472;
+  --secondary-soft: #E6F2F1;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #121417;
-  --surface: #1B1F24;
-  --text: #E6E8EB;
-  --primary: #2DD4BF;
-  --muted: #A3ADB8;
-  --ok: #5CC98A;
-  --warn: #F0B44C;
-  --danger: #F28B82;
-  --surface-2: #242A31;
-  --on-primary: #0B1F1C;
-  --primary-soft: #12302C;
-  --line: #2E353D;
-  --line-strong: #717D89;
-  --ok-soft: #15291E;
-  --warn-soft: #2B2313;
-  --danger-soft: #311B1B;
-  --focus: #5EEAD4;
+  --bg: #0E141B;
+  --surface: #151D26;
+  --text: #E3E8EE;
+  --primary: #86B9EC;
+  --muted: #9EABBA;
+  --ok: #5BC48A;
+  --warn: #E9B04F;
+  --danger: #F08A80;
+  --surface-2: #1B2530;
+  --on-primary: #0B1A2A;
+  --primary-soft: #16283C;
+  --line: #263241;
+  --line-strong: #6E7D8E;
+  --ok-soft: #13271C;
+  --warn-soft: #2A2213;
+  --danger-soft: #2E1A1A;
+  --focus: #8CC0F0;
+  --secondary: #64BDB6;
+  --secondary-soft: #12292A;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #121417;
-    --surface: #1B1F24;
-    --text: #E6E8EB;
-    --primary: #2DD4BF;
-    --muted: #A3ADB8;
-    --ok: #5CC98A;
-    --warn: #F0B44C;
-    --danger: #F28B82;
-    --surface-2: #242A31;
-    --on-primary: #0B1F1C;
-    --primary-soft: #12302C;
-    --line: #2E353D;
-    --line-strong: #717D89;
-    --ok-soft: #15291E;
-    --warn-soft: #2B2313;
-    --danger-soft: #311B1B;
-    --focus: #5EEAD4;
+    --bg: #0E141B;
+    --surface: #151D26;
+    --text: #E3E8EE;
+    --primary: #86B9EC;
+    --muted: #9EABBA;
+    --ok: #5BC48A;
+    --warn: #E9B04F;
+    --danger: #F08A80;
+    --surface-2: #1B2530;
+    --on-primary: #0B1A2A;
+    --primary-soft: #16283C;
+    --line: #263241;
+    --line-strong: #6E7D8E;
+    --ok-soft: #13271C;
+    --warn-soft: #2A2213;
+    --danger-soft: #2E1A1A;
+    --focus: #8CC0F0;
+    --secondary: #64BDB6;
+    --secondary-soft: #12292A;
     color-scheme: dark;
   }
 }
 
-/* Non-colour design values: 8-pt spacing grid, 16 px card corners, two shadows, the 44 px touch target. */
+/* Non-colour design values: 8-pt spacing grid, modest 8 px panel corners, restrained shadows, 44 px touch target. */
 :root {
-  --radius-card: 1rem;
-  --radius: 0.75rem;
-  --radius-sm: 0.5rem;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
-  --shadow-lift: 0 8px 24px rgb(0 0 0 / 0.12);
+  --radius-card: 0.5rem;
+  --radius: 0.375rem;
+  --radius-sm: 0.25rem;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-lift: 0 6px 18px rgb(16 24 40 / 0.12);
   --touch: 2.75rem;
+  --control: 2.5rem;
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -276,9 +283,6 @@ h2:focus-visible {
   animation: spin 1s linear infinite;
 }
 /* The result slides up... */
-.slide-up {
-  animation: slide-up 450ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
-}
 /* ...and the decision badge appears last (delay set per badge with --appear-delay). */
 .appear-late {
   animation: appear 400ms var(--spring) both;
@@ -295,7 +299,6 @@ h2:focus-visible {
     scroll-behavior: auto !important;
   }
   .btn:active,
-  .dropzone-lift.is-drag,
   .progress-step.is-active .progress-dot {
     transform: none !important;
   }
@@ -469,15 +472,15 @@ h2:focus-visible {
 }
 
 .page-title {
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: 1.375rem;
+  line-height: 1.875rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
 }
 @media (min-width: 640px) {
   .page-title {
-    font-size: 1.875rem;
-    line-height: 2.25rem;
+    font-size: 1.5rem;
+    line-height: 2rem;
   }
 }
 .page-subtitle {
@@ -620,7 +623,7 @@ h2:focus-visible {
     transform 120ms var(--spring);
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 .btn:disabled {
   cursor: not-allowed;
@@ -632,7 +635,7 @@ h2:focus-visible {
   box-shadow: var(--shadow-card);
 }
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.1);
+  background-color: color-mix(in srgb, var(--primary) 86%, #000);
 }
 .btn-secondary {
   border-color: var(--line-strong);
@@ -746,13 +749,26 @@ h2:focus-visible {
   min-height: 100vh;
 }
 .empty-state {
-  padding: 1.5rem;
-  border: 1px dashed var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1.5rem;
+  border: 1px dashed var(--line);
   border-radius: var(--radius-card);
   text-align: center;
 }
 .empty-state > * + * {
-  margin-top: 0.25rem;
+  margin-top: 0.375rem;
+}
+.empty-state-icon {
+  color: var(--muted);
+}
+.empty-state-icon .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.empty-state > .empty-state-action {
+  margin-top: 0.875rem;
 }
 
 .disclaimer {
@@ -855,9 +871,16 @@ h2:focus-visible {
   white-space: nowrap;
   vertical-align: middle;
 }
+/* In table cells the tag may wrap so it is never clipped (large text on phones). */
+td .demo-tag,
+th .demo-tag {
+  white-space: normal;
+}
 
 /* ------------------------------------------------------------------ tables */
 .scroll-region {
+  /* Positioned so visually hidden labels inside a scrolled table cannot widen the page. */
+  position: relative;
   overflow-x: auto;
   border-radius: var(--radius-sm);
 }
@@ -1081,4 +1104,11 @@ h2:focus-visible {
 .toast-body {
   flex: 1;
   min-width: 0;
+}
+
+/* Mouse and trackpad: 40 px controls are comfortable; touch screens keep the 44 px targets. */
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --touch: var(--control);
+  }
 }

@@ -1,15 +1,23 @@
 /**
- * Shared e2e steps for the mock and real-stack flows:
- * sign in -> new screening (baby -> visit -> photos) -> quality/retake -> result -> history -> report/PDF.
+ * Shared e2e steps for the mock and real-stack flows (RetinaCare):
+ * sign in -> dashboard -> new screening (register baby) -> screening workspace (add / run / review several photos for
+ * the same baby without leaving the page) -> finish -> baby record -> saved session -> report / PDF.
  */
 import { expect } from '@playwright/test';
 import { expectNoSeriousA11yViolations } from './a11y.js';
 
 export const DISCLAIMER = 'Screening support only. Not a diagnosis.';
 
-/** The visible "Main" navigation (bottom bar on phones, header nav from 768 px). */
+/** The visible "Main" navigation (sidebar; a drawer opened from the top bar below 1024 px). */
 export function mainNav(page) {
-  return page.locator('nav[aria-label="Main"]:visible');
+  return page.locator('nav[aria-label="Main"]');
+}
+
+/** Click a sidebar item, opening the drawer first on narrow screens. */
+export async function goTo(page, name) {
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
+  await mainNav(page).getByRole('link', { name, exact: true }).click();
 }
 
 export async function signIn(page, email, password, a11y = true) {
@@ -20,45 +28,57 @@ export async function signIn(page, email, password, a11y = true) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('link', { name: 'New screening' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
 }
 
-export async function createBabyAndVisit(page, babyCode, camera) {
-  await page.getByRole('link', { name: 'New screening' }).click();
-  await expect(page.getByRole('heading', { name: 'Which baby?' })).toBeVisible();
-  await expectNoSeriousA11yViolations(page, 'new screening: baby');
-  await page.getByRole('button', { name: 'Add a new baby' }).click();
+/** New screening -> register a new baby -> lands in that baby's screening workspace. */
+export async function registerBabyAndOpenWorkspace(page, babyCode) {
+  await goTo(page, 'New screening');
+  await expect(page.getByRole('heading', { level: 1, name: 'New screening' })).toBeVisible();
+  await expectNoSeriousA11yViolations(page, 'new screening: choose baby');
   await page.getByLabel('Baby code', { exact: true }).fill(babyCode);
   await page.getByLabel(/Gestational age at birth/).fill('28');
   await page.getByLabel(/Birth weight/).fill('1000');
-  await page.getByRole('button', { name: 'Save baby' }).click();
-  await expect(page.getByText(`Selected: ${babyCode}`)).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-
-  await expect(page.getByRole('heading', { name: 'About this visit' })).toBeVisible();
-  await page.getByLabel(/Post-menstrual age/).fill('34');
-  await page.getByLabel('Camera').selectOption(camera);
-  await expectNoSeriousA11yViolations(page, 'new screening: visit');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Add photos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Register and start screening' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: `Screening · ${babyCode}` })).toBeVisible();
+  await expect(page.getByTestId('photo-dropzone')).toBeVisible();
 }
 
-/** `photos`: file paths or { name, mimeType, buffer } objects. */
-export async function addPhotosAndAnalyse(page, photos) {
-  await page.getByTestId('photo-input').setInputFiles(photos);
-  await expect(page.getByRole('list', { name: 'Selected photos' }).getByRole('listitem')).toHaveCount(photos.length);
-  await expectNoSeriousA11yViolations(page, 'new screening: photos');
-  await page.getByRole('button', { name: 'Analyse photos' }).click();
-  await expect(page.getByTestId('analysis-progress')).toBeVisible();
-  await expect(page.getByTestId('analysis-progress')).toContainText('Checking photo');
+/** Optional visit details (only before the first photo is saved). */
+export async function fillVisitDetails(page, { pmaWeeks, camera }) {
+  await page.getByRole('button', { name: 'Visit details (optional)' }).click();
+  if (pmaWeeks) await page.getByLabel(/PMA today/).fill(String(pmaWeeks));
+  if (camera) await page.getByLabel('Camera').selectOption(camera);
 }
 
-/** Result screen checks: VSI meter (or the no-score message), decision badge, overlays, "Why this result?". */
-export async function checkResult(page, babyCode) {
-  await expect(page.getByRole('heading', { level: 1, name: `Result for ${babyCode}` })).toBeVisible();
-  await expect(page.getByTestId('disclaimer')).toHaveText(DISCLAIMER);
-  const panel = (await page.getByRole('tabpanel').count()) > 0 ? page.getByRole('tabpanel') : page.locator('main');
-  await expect(panel.getByTestId('decision-badge').first()).toBeVisible();
+/**
+ * Add one photo to the workspace and run it; waits for its saved result. `photo` is a file path or
+ * { name, mimeType, buffer }. The first photo uses the page's file input, later ones "Add another image".
+ */
+export async function addAndRunPhoto(page, photo, { first = false } = {}) {
+  if (first) {
+    await page.getByTestId('photo-input').setInputFiles(photo);
+  } else {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('add-another-image').click()]);
+    await chooser.setFiles(photo);
+  }
+  await expect(page.getByTestId('pending-photo')).toBeVisible();
+  const run = page.getByTestId('run-screening');
+  await expect(run).toBeEnabled();
+  await run.click();
+  await expect(page.getByTestId('saved-photo')).toBeVisible({ timeout: 120_000 });
+}
+
+/** Number of photos saved in the current session (queue items marked completed). */
+export function completedItems(page) {
+  return page.getByTestId('image-queue').locator('[data-testid="queue-item"][data-state="completed"]');
+}
+
+/** Result checks on the selected saved photo: decision, VSI meter (or no-score message), overlays, details. */
+export async function checkResult(page) {
+  const panel = page.getByTestId('saved-photo');
+  await expect(panel.getByTestId('decision-badge')).toBeVisible();
+  await expect(panel.getByTestId('disclaimer')).toHaveText(DISCLAIMER);
   const meter = panel.getByRole('meter', { name: /vascular severity index/i }).first();
   if ((await meter.count()) > 0) {
     const now = Number(await meter.getAttribute('aria-valuenow'));
@@ -78,19 +98,22 @@ export async function checkResult(page, babyCode) {
   await expect(panel.getByTestId('vessel-table')).toBeVisible();
   await expect(panel.getByTestId('probability-table')).toBeVisible();
   await expect(panel.getByTestId('result-flags')).toBeVisible();
-  await expectNoSeriousA11yViolations(page, 'result (details open)');
+  await expectNoSeriousA11yViolations(page, 'workspace result (details open)');
 }
 
-export async function checkHistory(page, babyCode) {
-  await page.getByRole('link', { name: `${babyCode} history` }).click();
+/** Finish the session and land on the baby's record with `sessions` screening sessions listed. */
+export async function finishAndCheckRecord(page, babyCode, sessions = 1) {
+  await page.getByRole('button', { name: 'Finish screening' }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: babyCode })).toBeVisible();
-  await expect(page.getByTestId('screening-list').getByRole('listitem')).toHaveCount(1);
-  await expectNoSeriousA11yViolations(page, 'baby history');
+  await expect(page.getByTestId('screening-list').getByRole('listitem').filter({ has: page.getByRole('link', { name: /Open screening/ }) })).toHaveCount(sessions);
+  await expectNoSeriousA11yViolations(page, 'baby record');
 }
 
-/** Opens the report and downloads the PDF; returns the suggested file name. */
-export async function checkReportAndPdf(page) {
-  await page.getByTestId('screening-list').getByRole('link').first().click();
+/** From the baby record: open the saved session, then the report, and download the PDF; returns its file name. */
+export async function checkSavedSessionReportAndPdf(page, babyCode) {
+  await page.getByRole('link', { name: /Open screening/ }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: `Screening · ${babyCode}` })).toBeVisible();
+  await expect(completedItems(page).first()).toBeVisible();
   await page.getByRole('link', { name: 'View report' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Report preview' })).toBeVisible();
   await expect(page.getByTestId('report-preview')).toContainText(DISCLAIMER);
@@ -100,18 +123,17 @@ export async function checkReportAndPdf(page) {
   const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
   const name = download.suggestedFilename();
   expect(name).toMatch(/\.pdf$/);
-  const path = await download.path();
-  expect(path).toBeTruthy();
+  expect(await download.path()).toBeTruthy();
   return name;
 }
 
-export async function checkAboutAndSettings(page, expectUntrained) {
-  await mainNav(page).getByRole('link', { name: /About/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'About the model' })).toBeVisible();
+export async function checkModelsAndSettings(page, expectUntrained) {
+  await goTo(page, 'Models');
+  await expect(page.getByRole('heading', { level: 1, name: 'Models' })).toBeVisible();
   if (expectUntrained) await expect(page.getByText('Not trained yet')).toBeVisible();
-  await expectNoSeriousA11yViolations(page, 'about the model');
+  await expectNoSeriousA11yViolations(page, 'models');
 
-  await mainNav(page).getByRole('link', { name: 'Settings' }).click();
+  await goTo(page, 'Settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await expectNoSeriousA11yViolations(page, 'settings (light)');
   await page.getByRole('radio', { name: 'Dark', exact: true }).check();

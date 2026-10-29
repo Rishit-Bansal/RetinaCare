@@ -12,16 +12,16 @@ const OVERLAY_OPTIONS = [
   },
 ];
 
-/**
- * Overlay toggles (original / vessels / ridge / heatmap) with a crossfade between views: the new view fades in on
- * top while the previous one fades out underneath (CSS animations, instant under prefers-reduced-motion).
- * `overlays` maps each kind to an image URL or null (not produced for this photo).
- */
-const FADE_MS = 220;
+const FADE_MS = 160;
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * Retinal image with view toggles (original / vessels / ridge / heatmap). The image is letterboxed (object-fit:
+ * contain), never cropped or stretched. Switching views is a short crossfade (instant under prefers-reduced-motion).
+ * `overlays` maps each kind to an image URL or null (not produced for this photo).
+ */
 export function OverlayViewer({ overlays, eyeLabel }) {
   const [view, setView] = useState({ kind: 'original', previous: null });
   // The leaving image is removed after the fade even when no animationend event fires (e.g. animations disabled).
@@ -45,12 +45,12 @@ export function OverlayViewer({ overlays, eyeLabel }) {
   }));
 
   return (
-    <div className="stack-sm">
+    <div className="overlay">
       <div className="overlay-viewer" data-testid="overlay-viewer" data-view={kind}>
         {previousSrc && previousSrc !== src && (
           <img key={`out-${view.previous}`} src={previousSrc} alt="" className="overlay-img is-leaving" decoding="async" />
         )}
-        {src && (
+        {src ? (
           <img
             key={kind}
             src={src}
@@ -59,6 +59,8 @@ export function OverlayViewer({ overlays, eyeLabel }) {
             decoding="async"
             onAnimationEnd={() => setView((v) => (v.kind === kind ? { ...v, previous: null } : v))}
           />
+        ) : (
+          <p className="overlay-missing">No image is available for this photo.</p>
         )}
       </div>
       <Segmented
@@ -68,8 +70,8 @@ export function OverlayViewer({ overlays, eyeLabel }) {
         onChange={(next) => setView((v) => ({ kind: next, previous: reducedMotion() ? null : v.kind }))}
         className="segmented-overlay"
       />
-      <p className="text-sm muted" aria-live="polite">
-        {current.description}
+      <p className="overlay-caption" aria-live="polite">
+        <span className="strong">{current.label}:</span> {current.description}
         {missing.length > 0 && ` Not available for this photo: ${missing.join(', ')}.`}
       </p>
     </div>

@@ -35,6 +35,15 @@ describe('<DecisionBadge>', () => {
     expect(container.querySelector('[data-status="danger"]')).not.toBeNull();
   });
 
+  it('large badge only fades in after the given delay (no movement)', () => {
+    renderWithProviders(<DecisionBadge code="REFER_REVIEW" size="lg" appearDelay={0.2} />);
+    const badge = screen.getByTestId('decision-badge');
+    expect(badge.className).toContain('fade-in-late');
+    expect(badge.className).not.toContain('appear-late');
+    expect(badge.style.getPropertyValue('--appear-delay')).toBe('0.2s');
+    expect(badge).not.toHaveTextContent(DECISION_META.REFER_REVIEW.advice);
+  });
+
   it('uses exactly three status colours', () => {
     const statuses = new Set(Object.values(DECISION_META).map((m) => m.status));
     expect([...statuses].sort()).toEqual(['danger', 'ok', 'warn']);

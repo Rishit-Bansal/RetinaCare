@@ -1,0 +1,340 @@
+/*
+ * Shared page building blocks of the RetinaCare design system (used by every page stylesheet):
+ * page header + breadcrumbs, panels, data tables, metric tiles, filter toolbar, key-value facts, status chips,
+ * thumbnails. Colours come only from the theme tokens (index.css); status is never shown by colour alone.
+ */
+
+/* ------------------------------------------------------------------ page header */
+.page-header {
+  margin-bottom: 1.25rem;
+}
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--muted);
+}
+.breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 0.25rem;
+  color: var(--line-strong);
+}
+.breadcrumbs a {
+  color: var(--primary);
+  font-weight: 500;
+}
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.breadcrumbs [aria-current='page'] {
+  color: var(--text);
+}
+.page-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.page-header-text {
+  min-width: 0;
+}
+.page-header-text .page-subtitle {
+  margin-top: 0.25rem;
+}
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.page-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ panels */
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.panel-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.panel-body {
+  padding: 1rem;
+}
+.panel-body-flush {
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .panel-header {
+    padding: 0.625rem 1.25rem;
+  }
+  .panel-body {
+    padding: 1.25rem;
+  }
+}
+
+/* Page grids: main + side column from 1440 px (below that the side panels follow the main column). */
+.grid-2 {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1440px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ data tables */
+.data-table {
+  width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: left;
+}
+.data-table th,
+.data-table td {
+  padding: 0.625rem 1rem;
+  vertical-align: middle;
+}
+.data-table thead th {
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface-2);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.data-table tbody tr + tr {
+  border-top: 1px solid var(--line);
+}
+.data-table tbody tr:hover {
+  background-color: var(--surface-2);
+}
+.data-table .cell-strong {
+  font-weight: 600;
+}
+.data-table .cell-muted {
+  color: var(--muted);
+}
+.data-table .cell-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.data-table .cell-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.data-table .cell-actions > * + * {
+  margin-left: 0.5rem;
+}
+/* Result badges stay on one line where there is room; on phones they may wrap rather than widen the table. */
+@media (min-width: 600px) {
+  .data-table .badge,
+  .data-table .chip {
+    white-space: nowrap;
+  }
+}
+/* Model versions and other identifiers: small monospace, never wrapped mid-word. */
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* Secondary columns hide on narrow screens instead of forcing a horizontal scroll. */
+@media (max-width: 1199px) {
+  .data-table .col-lg {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .data-table .col-md {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .data-table .col-sm {
+    display: none;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 0.625rem 0.75rem;
+  }
+}
+.table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Text link inside a table row or list. */
+.row-link {
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  text-underline-offset: 3px;
+}
+.row-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ------------------------------------------------------------------ metric tiles */
+.stats {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
+.stat-label {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.stat-value {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.stat-note {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ filter toolbar */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.toolbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.toolbar-field .field-label {
+  margin-bottom: 0;
+  font-size: 0.8125rem;
+}
+.toolbar-grow {
+  flex: 1 1 14rem;
+}
+.toolbar .field-input {
+  min-height: 2.5rem;
+}
+
+/* ------------------------------------------------------------------ key-value facts */
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+.kv-item dt {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.kv-item dd {
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ status chip (icon + words, compact) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background-color: var(--surface-2);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip .icon-sm {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* ------------------------------------------------------------------ thumbnails */
+.thumb-sm {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background-color: #0B0F14;
+  object-fit: contain;
+}
+.thumb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

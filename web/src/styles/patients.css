@@ -1,0 +1,242 @@
+/*
+ * Babies registry, baby record and the New screening start page. Colours come only from the theme tokens;
+ * status is always icon + words (DecisionBadge, .chip). Builds on the shared classes in components.css.
+ */
+
+/* Compact button for table rows and lists (keeps the touch target height). */
+.btn-compact {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* ------------------------------------------------------------------ registry table */
+.registry-table thead th {
+  white-space: normal;
+}
+.registry-table th[scope='row'] {
+  font-weight: 400;
+  text-align: left;
+}
+.registry-code .row-link {
+  overflow-wrap: anywhere;
+}
+.registry-result {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.registry-actions-cell {
+  text-align: right;
+}
+.registry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+/* Phones: the secondary columns are hidden; a short summary sits under the baby code instead. */
+.registry-sub {
+  display: none;
+}
+@media (max-width: 599px) {
+  .registry-sub {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+  }
+  .registry-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+/* With the sidebar open (from 1024 px) the content is narrower than the viewport: hide birth weight until 1280 px. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .data-table .registry-col-wide {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ register form + dialog */
+.register-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 480px) {
+  .register-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.register-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.register-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.register-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.register-dialog-head .icon-button {
+  margin: -0.5rem -0.5rem 0 0;
+}
+
+/* ------------------------------------------------------------------ baby record */
+.record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.record-meta-item {
+  display: flex;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.record-meta-item dt {
+  color: var(--muted);
+}
+.record-meta-item dd {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.record-trend-table {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+.record-trend-table .data-table th,
+.record-trend-table .data-table td {
+  padding: 0.5rem 0.75rem;
+}
+.record-trend-table .cell-muted {
+  overflow-wrap: anywhere;
+}
+
+/* Sessions (newest first). */
+.session-list > li + li {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.session {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.session-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.session-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+.session-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.session-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.session-facts {
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+}
+.session-facts dd {
+  min-width: 0;
+}
+.session-photos-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+.session-photos {
+  display: grid;
+  gap: 0.5rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+}
+.session-photo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.session-photo-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.photo-chip {
+  border-color: var(--tone);
+  background-color: var(--tone-soft);
+  color: var(--text);
+}
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ new screening start page */
+.start-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.pick-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.pick-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.875rem;
+}
+.pick-item + .pick-item {
+  border-top: 1px solid var(--line);
+}
+.pick-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* Baby codes stay on one line in the registry table. */
+.registry-table .row-link {
+  white-space: nowrap;
+}

@@ -1,5 +1,6 @@
 import './styles/index.css';
 import './styles/shell.css';
+import './styles/components.css';
 import './styles/result.css';
 import './styles/forms.css';
 import { StrictMode } from 'react';

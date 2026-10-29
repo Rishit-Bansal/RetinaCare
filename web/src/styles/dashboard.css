@@ -1,0 +1,116 @@
+/* Dashboard (/): metrics row, recent sessions table and the side panels. Colours come from tokens only. */
+
+.dashboard .stat dd {
+  margin: 0;
+}
+
+/* On phones the date column is hidden and the date sits under the baby code instead. */
+.dash-sub-date {
+  display: none;
+}
+@media (max-width: 599px) {
+  .dash-sub-date {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .dash-table th,
+  .dash-table td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  .dash-table .cell-actions {
+    white-space: normal;
+  }
+}
+
+.dash-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.dash-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dash-panel-intro {
+  margin-bottom: 0.75rem;
+}
+
+/* Results by decision: icon + words + count per row. */
+.dash-decisions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-decision {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.dash-decision + .dash-decision {
+  border-top: 1px solid var(--line);
+}
+.dash-decision-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dash-decision-count {
+  font-weight: 600;
+}
+
+/* Recently screened babies. */
+.dash-babies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-baby {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  padding: 0.625rem 1rem;
+}
+.dash-baby + .dash-baby {
+  border-top: 1px solid var(--line);
+}
+.dash-baby-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .dash-baby {
+    padding: 0.625rem 1.25rem;
+  }
+}
+
+.dash-first-run {
+  padding: 3rem 1.5rem;
+  background-color: var(--surface);
+}
+
+/* Below 1440 px the side panels sit under the sessions table as a row of tiles instead of full-width blocks. */
+@media (max-width: 1439px) {
+  .dash-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .dash-side > * + * {
+    margin-top: 0;
+  }
+}

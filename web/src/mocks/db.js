@@ -113,6 +113,12 @@ export class MockDb {
     };
   }
 
+  /** Screenings and current photos of one baby (registry columns). */
+  countsOf(patientId) {
+    const list = this.screeningsOf(patientId);
+    return { screeningCount: list.length, imageCount: list.reduce((n, s) => n + s.images.length, 0) };
+  }
+
   screeningsOf(patientId) {
     return this.screenings.filter((s) => s.patientId === patientId).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   }
