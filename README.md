@@ -221,6 +221,24 @@ Without `models/release/severity.onnx` the ML service runs in **stub mode**: res
 `"model_version": "STUB"` and the app shows a "Demo mode - not trained" banner. Stub outputs are never presented as
 real results.
 
+### Testing the model with your own uploads
+
+Only upload **held-out test photos**: most photos in the raw dataset folders (for example SZEH `Stage1`-`Stage3`) were
+used for training, which makes the app look better than it is.
+
+```bash
+python scripts/export_test_images.py     # data/test_images/<dataset>/<true label>/ + labels.csv (hard links)
+python scripts/evaluate_app.py           # sends them to the running ML service; decisions per true label + AUCs
+```
+
+Folder names are each dataset's own labels: plus status for FARFUM-RoP and Czech, stage for SZEH, ROP vs no ROP for
+HVDROPDB and Macretina. The severity score (VSI) is about **plus disease**. The referral rules also include an
+**ROP-signs rule**: when the model's ROP-signs probability reaches `t_rop` (tuned on validation photos only so that at
+least 95% of validation photos with ROP are referred), the photo is sent for specialist review even without plus
+signs. The ROP-signs probability and stage estimate are shown under "Why this result?", and the **Ridge** view
+outlines a detected ridge in magenta (or says "No ridge found by the ridge model"). `--per-folder 0` evaluates every test photo; the full evaluation with
+confidence intervals is in `reports/*.md`.
+
 ## Repository layout
 
 ```

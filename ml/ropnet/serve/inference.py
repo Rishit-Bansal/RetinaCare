@@ -472,6 +472,7 @@ class Analyzer:
             sev = severity_from_logits(stub.stub_severity_logits(seed)["plus_logits"], None)
             sev["stage_probs"] = {n: float(v) for n, v in zip(stub.STAGE_CLASSES, sp["stage_probs"])}
             sev["temperature"] = None
+            sev["rop_prob"] = float(sp["rop_prob"])
             return sev, None, stub.stub_cam(seed), sp["rop_prob"]
         pre = preprocess_image(rgb, size=self.sizes["severity_size"])
         out = model.run(to_input(pre.image)[None])
@@ -482,6 +483,7 @@ class Analyzer:
             sp = np.clip(np_corn_probs_k(out["stage_logits"][0].astype(np.float64), 1.0), 0.0, 1.0)
             sev["stage_probs"] = {n: float(v) for n, v in zip(stub.STAGE_CLASSES, sp)}
         rop_prob = float(np_sigmoid(out["rop_logit"].reshape(-1)[0])) if "rop_logit" in out else None
+        sev["rop_prob"] = rop_prob  # "ROP signs" (ridge / demarcation line) head, also kept inside severity for the app
         cam = out["cam"][0] if "cam" in out else stub.stub_cam(seed)
         return sev, out["embedding"][0].astype(np.float64), cam, rop_prob
 
@@ -577,14 +579,14 @@ class Analyzer:
         return ov.encode_png(stub.stamp_label(ov.decode_png(png), text))
 
     def _overlays(self, base: np.ndarray, vessels: np.ndarray, ridge: np.ndarray, cam: np.ndarray,
-                  disc: Mapping[str, Any]) -> dict[str, str]:
+                  disc: Mapping[str, Any], fov: np.ndarray | None = None) -> dict[str, str]:
         o = self.overlay
         rf = float(self.explain["radius_factor"])
         v_png = ov.vessel_overlay_png(base, vessels, threshold=float(o["vessel_threshold"]), alpha=float(o["alpha"]),
                                       disc=disc, radius_factor=rf)
         r_png = ov.ridge_overlay_png(base, ridge, threshold=float(o["ridge_threshold"]), alpha=float(o["alpha"]))
         c_png = ov.cam_overlay_png(base, cam, threshold=float(o["cam_threshold"]), alpha=float(o["cam_alpha"]),
-                                   colormap=str(o["colormap"]))
+                                   colormap=str(o["colormap"]), fov=fov)
         if "vessel" not in self.models:
             v_png = self._stamp(v_png, stub.CLASSICAL_LABEL)
         if "ridge" not in self.models:
@@ -642,11 +644,12 @@ class Analyzer:
             t = lap("disc_ridge", t)
             feats = self._features(vessels, disc, seg.fov)
             t = lap("features", t)
-            overlays = self._overlays(seg.raw_resized, vessels, ridge, cam, disc)
+            overlays = self._overlays(seg.raw_resized, vessels, ridge, cam, disc, fov=seg.fov)
             t = lap("overlays", t)
 
             decision = decide(quality, ood if self.ood is not None else None, severity["probs"], severity["vsi"],
-                              bleeding["prob"] if bleeding["available"] else None, self.policy_th)
+                              bleeding["prob"] if bleeding["available"] else None, self.policy_th,
+                              rop_prob=rop_prob if "severity" in self.models else None)
             decision = {"code": decision["code"], "reasons": list(decision["reasons"])}
             if "severity" not in self.models:
                 decision["reasons"] = [stub.DEMO_REASON] + decision["reasons"]

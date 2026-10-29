@@ -236,6 +236,33 @@ export function WhyThisResult({ result }) {
         </dl>
       </section>
 
+      {(result.ropSigns.prob !== null || result.ropSigns.stageProbs) && (
+        <section aria-labelledby={`${ids}-rop`} className="stack-sm" data-testid="rop-signs">
+          <h3 id={`${ids}-rop`} className="section-title">
+            Signs of ROP (stage evidence)
+          </h3>
+          <dl className="facts">
+            {result.ropSigns.prob !== null && (
+              <div className="fact">
+                <dt className="muted">Chance of ROP signs (ridge or demarcation line)</dt>
+                <dd className="strong tabular">{formatPercent(result.ropSigns.prob, 0)}</dd>
+              </div>
+            )}
+            {result.ropSigns.stageProbs && (
+              <div className="fact">
+                <dt className="muted">Most likely stage (rough estimate)</dt>
+                <dd className="strong">{result.ropSigns.likelyStage === 0 ? 'No ROP stage' : `Stage ${result.ropSigns.likelyStage}`}</dd>
+              </div>
+            )}
+          </dl>
+          <p className="text-sm muted">
+            The severity score is about plus disease (vessel width and twisting). When the chance of ROP signs is high
+            enough, the photo is sent for specialist review even without plus signs. The stage is a rough estimate shown as
+            supporting evidence; the Ridge view shows where a ridge was found.
+          </p>
+        </section>
+      )}
+
       <section aria-labelledby={`${ids}-flags`} className="stack-sm">
         <h3 id={`${ids}-flags`} className="section-title">
           Safety checks

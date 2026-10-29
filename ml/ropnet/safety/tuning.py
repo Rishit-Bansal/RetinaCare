@@ -22,6 +22,9 @@ Policy thresholds (:func:`tune_policy`, validation data only)
     5. end-to-end check: with the B5.6 rule order (quality, OOD and confidence gates first), at least
        ``target_plus_sensitivity`` of gradable validation plus images (not RETAKE) must end in REFER_URGENT,
        REFER_REVIEW or NOT_SURE; otherwise ``t_plus`` / ``v_urg`` are lowered jointly until it holds.
+    6. ``t_rop`` (ROP-signs rule): the largest threshold on ``rop_prob`` such that at least ``target_rop_sensitivity``
+       of gradable validation images with ROP (``rop_label == 1``) end in REFER_URGENT, REFER_REVIEW or NOT_SURE with
+       the full rule order (lowest extra referral of images without ROP).
     A threshold whose data are missing (e.g. no plus cases) keeps its base value and the step says why.
 
 Policy evaluation (:func:`evaluate_policy`)
@@ -70,6 +73,7 @@ PROB_COLUMNS: tuple[str, str, str] = ("p_normal", "p_preplus", "p_plus")
 KEPT_CODES: tuple[str, ...] = ("REFER_URGENT", "REFER_REVIEW", "NO_REFERRAL")
 REFERRED_CODES: tuple[str, ...] = ("REFER_URGENT", "REFER_REVIEW")
 SENT_ONWARD_CODES: tuple[str, ...] = ("REFER_URGENT", "REFER_REVIEW", "NOT_SURE")
+ROP_RULE_OFF = 2.0  # a t_rop above any probability: the ROP-signs rule never fires
 
 #: failure label -> (score column, rule direction, threshold key). "below": flag if score < t; "above": score > t.
 QUALITY_RULES: dict[str, tuple[str, str, str]] = {
@@ -377,13 +381,15 @@ def decisions_for_frame(df: pd.DataFrame, th: Mapping[str, Any]) -> list[dict[st
     q = _opt_col(df, "quality_ok")
     o = _opt_col(df, "ood_flag")
     b = _opt_col(df, "bleeding_prob")
+    r = _opt_col(df, "rop_prob")
     t = _policy.validate_policy(th)
     out = []
     for i in range(len(df)):
         quality = None if q[i] is None else {"ok": bool(q[i]), "reasons": []}
         ood = None if o[i] is None else {"flag": bool(o[i])}
         bp = None if b[i] is None else float(b[i])
-        out.append(_policy.decide(quality, ood, p[i].tolist(), float(v[i]), bp, t))
+        rp = None if r[i] is None else float(r[i])
+        out.append(_policy.decide(quality, ood, p[i].tolist(), float(v[i]), bp, t, rop_prob=rp))
     return out
 
 
@@ -413,6 +419,8 @@ def _group_metrics(df: pd.DataFrame, codes: np.ndarray, n_bins: int) -> dict[str
     pp = lab & (y >= 1)
     plus = lab & (y == 2)
     serious = pp & (codes == "NO_REFERRAL")
+    rop_lab = df["rop_label"].to_numpy() if "rop_label" in df.columns else np.full(n, -1)
+    rop_pos, rop_neg = rop_lab == 1, rop_lab == 0
     out: dict[str, Any] = {
         "n": int(n),
         "n_labeled": int(lab.sum()),
@@ -440,6 +448,11 @@ def _group_metrics(df: pd.DataFrame, codes: np.ndarray, n_bins: int) -> dict[str
         "n_plus_gradable": int((plus & (codes != "RETAKE")).sum()),
         "plus_referred_gradable": _rate(np.isin(codes, SENT_ONWARD_CODES), plus & (codes != "RETAKE")),
         "preplus_or_worse_referred_gradable": _rate(np.isin(codes, SENT_ONWARD_CODES), pp & (codes != "RETAKE")),
+        # ROP-signs rule: images labelled ROP (any stage) / no ROP that end in a "refer" decision (gradable only)
+        "n_rop": int(rop_pos.sum()),
+        "rop_referred_gradable": _rate(np.isin(codes, SENT_ONWARD_CODES), rop_pos & (codes != "RETAKE")),
+        "n_no_rop": int(rop_neg.sum()),
+        "no_rop_sent_onward_gradable": _rate(np.isin(codes, SENT_ONWARD_CODES), rop_neg & (codes != "RETAKE")),
         "ece": NAN,
         "ece_kept": NAN,
         "ece_bins": n_bins,
@@ -484,8 +497,8 @@ def evaluate_policy(df: pd.DataFrame, th: Mapping[str, Any], n_bins: int = 15,
 def tune_policy(val_df: pd.DataFrame, target_plus_sensitivity: float = 0.95, min_coverage: float = 0.8,
                 target_review_sensitivity: float = 0.90, target_bleed_sensitivity: float | None = None,
                 base: Mapping[str, Any] | None = None, max_candidates: int = 120,
-                tuned_on: str | None = None) -> dict[str, Any]:
-    """Choose ``t_plus, v_urg, t_review, tau_conf, t_bleed`` on validation data (see module docstring).
+                tuned_on: str | None = None, target_rop_sensitivity: float = 0.95) -> dict[str, Any]:
+    """Choose ``t_plus, v_urg, t_review, tau_conf, t_bleed, t_rop`` on validation data (see module docstring).
 
     Raises ``ValueError`` when a ``split`` column contains anything other than ``"val"`` (thresholds are set on
     validation data only).
@@ -615,8 +628,10 @@ def tune_policy(val_df: pd.DataFrame, target_plus_sensitivity: float = 0.95, min
     # The target is enforced on the full decide() output: among gradable validation plus images (not RETAKE), at
     # least `target_plus_sensitivity` must end in a "refer" decision (REFER_URGENT / REFER_REVIEW / NOT_SURE). If
     # not, t_plus / v_urg are lowered jointly (smallest increase in the overall refer-or-not-sure rate).
+    # The ROP-signs rule is switched off here (t_rop above any probability) so the plus rules meet their target on
+    # their own; t_rop is tuned afterwards in step 6.
     def _e2e(t_plus: float, v_urg: float) -> tuple[float, float, float]:
-        trial = dict(th, t_plus=float(t_plus), v_urg=float(v_urg))
+        trial = dict(th, t_plus=float(t_plus), v_urg=float(v_urg), t_rop=ROP_RULE_OFF)
         c = np.array([d["code"] for d in decisions_for_frame(df, trial)], dtype=object)
         grad_plus = plus & (c != "RETAKE")
         sens = float(np.isin(c[grad_plus], SENT_ONWARD_CODES).mean()) if grad_plus.any() else float("nan")
@@ -649,7 +664,45 @@ def tune_policy(val_df: pd.DataFrame, target_plus_sensitivity: float = 0.95, min
     else:
         steps["end_to_end"] = {"status": "not_checked", "note": "no plus cases in the validation data"}
 
+    # 6. ROP-signs rule (t_rop), checked end to end with every other threshold fixed ---------------------------------
+    rop_lab = df["rop_label"].to_numpy() if "rop_label" in df.columns else np.full(n, -1)
+    has_rop_prob = "rop_prob" in df.columns and df["rop_prob"].notna().any()
+    if has_rop_prob and (rop_lab == 1).any():
+        rp = df["rop_prob"].to_numpy(dtype=float)
+
+        def _rop_e2e(t_rop: float) -> tuple[float, float]:
+            c = np.array([d["code"] for d in decisions_for_frame(df, dict(th, t_rop=float(t_rop)))], dtype=object)
+            pos = (rop_lab == 1) & (c != "RETAKE")
+            neg = (rop_lab == 0) & (c != "RETAKE")
+            sens = float(np.isin(c[pos], SENT_ONWARD_CODES).mean()) if pos.any() else float("nan")
+            fpr = float(np.isin(c[neg], SENT_ONWARD_CODES).mean()) if neg.any() else float("nan")
+            return sens, fpr
+
+        cands = sorted(set(_candidates(rp[np.isfinite(rp) & (rop_lab == 1)], max_candidates).tolist()), reverse=True)
+        chosen = None
+        for c_ in cands:  # largest threshold first: the first that reaches the target has the fewest extra referrals
+            s_, f_ = _rop_e2e(c_)
+            if np.isfinite(s_) and s_ >= target_rop_sensitivity - 1e-12:
+                chosen = (float(c_), s_, f_)
+                break
+        if chosen is None:
+            lowest = float(np.nanmin(rp))
+            s_, f_ = _rop_e2e(lowest)
+            chosen = (lowest, s_, f_)
+            status = "target not reached; lowest threshold used"
+        else:
+            status = "tuned"
+        th["t_rop"] = chosen[0]
+        steps["rop_signs"] = {"status": status, "t_rop": chosen[0], "target": float(target_rop_sensitivity),
+                              "definition": "gradable images with ROP (rop_label 1) ending in REFER_URGENT, REFER_REVIEW "
+                                            "or NOT_SURE",
+                              "rop_referred_gradable": chosen[1], "no_rop_sent_onward_gradable": chosen[2]}
+    else:
+        steps["rop_signs"] = {"status": "not_tuned", "t_rop": th["t_rop"],
+                              "note": "no ROP-signs probabilities or ROP labels in the validation data"}
+
     th["target_plus_sensitivity"] = float(target_plus_sensitivity)
+    th["target_rop_sensitivity"] = float(target_rop_sensitivity)
     th["tuned_on"] = tuned_on or f"validation data ({n} images)"
     th = _policy.validate_policy(th)
     return json_safe({
@@ -658,5 +711,6 @@ def tune_policy(val_df: pd.DataFrame, target_plus_sensitivity: float = 0.95, min
         "steps": steps,
         "settings": {"target_plus_sensitivity": target_plus_sensitivity, "min_coverage": min_coverage,
                      "target_review_sensitivity": target_review_sensitivity,
-                     "target_bleed_sensitivity": target_bleed_sensitivity, "max_candidates": max_candidates},
+                     "target_bleed_sensitivity": target_bleed_sensitivity,
+                     "target_rop_sensitivity": target_rop_sensitivity, "max_candidates": max_candidates},
     })

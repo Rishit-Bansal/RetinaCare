@@ -126,9 +126,11 @@ diameter = 0.12 x FOV width, found=False).
 - `bleeding.BleedingProbe`: MLP on frozen embeddings; `fit`, `predict_proba`, `save/load` as JSON weights (numpy forward
   at serve time); file `bleeding.json` with `{"available": bool, "reason": str, ...weights}`. If < ~50 positive babies,
   `available=false` and bleeding is folded into the OOD flag (documented in `reports/safety.md`).
-- `policy.decide(quality, ood, probs, vsi, bleeding_prob, th) -> {"code": str, "reasons": [str]}` implementing
-  CLAUDE.md B5.6 in that exact order; codes `RETAKE, NOT_SURE, REFER_URGENT, REFER_REVIEW, NO_REFERRAL`;
-  thresholds file `policy.json`: `{"tau_conf","t_plus","v_urg","t_review","t_bleed","target_plus_sensitivity","tuned_on"}`.
+- `policy.decide(quality, ood, probs, vsi, bleeding_prob, th, rop_prob=None) -> {"code": str, "reasons": [str]}`
+  implementing CLAUDE.md B5.6 in that exact order (including the ROP-signs rule `rop_prob >= t_rop -> REFER_REVIEW`,
+  skipped when `rop_prob` is `None`); codes `RETAKE, NOT_SURE, REFER_URGENT, REFER_REVIEW, NO_REFERRAL`;
+  thresholds file `policy.json`: `{"tau_conf","t_plus","v_urg","t_review","t_rop","t_bleed","target_plus_sensitivity",
+  "target_rop_sensitivity","tuned_on"}`.
 
 ## 6. Release bundle (`models/release/`) and ML service — owner M4
 

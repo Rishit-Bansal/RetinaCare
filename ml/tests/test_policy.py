@@ -160,3 +160,38 @@ def test_config_matches_defaults():
     assert cfg["defaults"] == DEFAULT_POLICY
     assert cfg["tuning"]["target_plus_sensitivity"] == 0.95
     assert 0.0 < cfg["tuning"]["min_coverage"] <= 1.0
+
+
+# ------------------------------------------------------------------ ROP-signs rule (added 2026-10-29)
+TH_ROP = {**TH, "t_rop": 0.5}
+
+
+def test_rop_signs_rule_refers_confident_normal_plus_status_for_review():
+    # plus status looks normal (max p 0.8 >= tau 0.5, P(pre+plus) 0.20 < t_review) but ROP signs 0.9 >= t_rop 0.5
+    d = decide(GOOD_Q, NO_OOD, NORMAL, None, None, TH_ROP, rop_prob=0.9)
+    assert d == {"code": "REFER_REVIEW", "reasons": [REASONS["rop"]]}
+    assert decide(GOOD_Q, NO_OOD, NORMAL, None, None, TH_ROP, rop_prob=0.2)["code"] == "NO_REFERRAL"
+    # no ROP head available -> rule skipped
+    assert decide(GOOD_Q, NO_OOD, NORMAL, None, None, TH_ROP, rop_prob=None)["code"] == "NO_REFERRAL"
+    # exactly at the threshold counts (>=)
+    assert decide(GOOD_Q, NO_OOD, NORMAL, None, None, TH_ROP, rop_prob=0.5)["code"] == "REFER_REVIEW"
+
+
+def test_rop_signs_rule_keeps_the_rule_order():
+    # quality and unusual image still come first
+    assert decide(BAD_Q, NO_OOD, NORMAL, None, None, TH_ROP, rop_prob=0.99)["code"] == "RETAKE"
+    assert decide(GOOD_Q, OOD, NORMAL, None, None, TH_ROP, rop_prob=0.99)["code"] == "NOT_SURE"
+    # not confident: still NOT_SURE (also a referral), with the ROP note added
+    d = decide(GOOD_Q, NO_OOD, [0.4, 0.35, 0.25], None, None, TH_ROP, rop_prob=0.9)
+    assert d["code"] == "NOT_SURE" and d["reasons"] == [REASONS["not_confident"], REASONS["rop"]]
+    # plus signs keep their (more urgent) decision; the ROP note is added
+    u = decide(GOOD_Q, NO_OOD, PLUS, None, None, {**TH_ROP, "tau_conf": 0.5}, rop_prob=0.9)
+    assert u["code"] == "REFER_URGENT" and REASONS["rop"] in u["reasons"]
+    # bleeding reason is kept next to the ROP reason
+    b = decide(GOOD_Q, NO_OOD, NORMAL, None, 0.9, TH_ROP, rop_prob=0.9)
+    assert b == {"code": "REFER_REVIEW", "reasons": [REASONS["rop"], REASONS["bleeding"]]}
+
+
+def test_policy_keys_include_the_rop_rule():
+    th = validate_policy({})
+    assert th["t_rop"] == 0.5 and th["target_rop_sensitivity"] == 0.95

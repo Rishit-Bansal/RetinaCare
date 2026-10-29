@@ -7,8 +7,13 @@ Rules, applied **in exactly this order** (the first matching rule decides the co
     max calibrated prob < tau_conf       -> NOT_SURE
     P(plus) >= t_plus or VSI >= v_urg    -> REFER_URGENT
     P(preplus)+P(plus) >= t_review       -> REFER_REVIEW
+    P(ROP signs) >= t_rop                -> REFER_REVIEW   (added 2026-10-29 at the project owner's request)
     bleeding_prob >= t_bleed             -> REFER_REVIEW
     otherwise                            -> NO_REFERRAL
+
+The ROP-signs rule uses the severity model's ROP head (ridge / demarcation line present), so a baby with stage
+1-3 ROP but no plus signs is sent for specialist review instead of "no referral". When the ROP head is not available
+(``rop_prob`` is ``None``) the rule is skipped.
 
 Thresholds come from ``policy.json`` (``tune_policy`` on validation data only). :data:`DEFAULT_POLICY` is
 **provisional** (``tuned_on: "defaults — not tuned"``). A screening's summary decision is the highest-priority
@@ -50,8 +55,8 @@ DECISION_PRIORITY: dict[str, int] = {"REFER_URGENT": 4, "REFER_REVIEW": 3, "NOT_
 
 NOT_TUNED = "defaults — not tuned"
 
-POLICY_KEYS: tuple[str, ...] = ("tau_conf", "t_plus", "v_urg", "t_review", "t_bleed", "target_plus_sensitivity",
-                                "tuned_on")
+POLICY_KEYS: tuple[str, ...] = ("tau_conf", "t_plus", "v_urg", "t_review", "t_rop", "t_bleed",
+                                "target_plus_sensitivity", "target_rop_sensitivity", "tuned_on")
 
 #: PROVISIONAL thresholds (VSI = 1 + 4 (P(preplus) + 2 P(plus)) ranges 1-9).
 DEFAULT_POLICY: dict[str, Any] = {
@@ -59,8 +64,10 @@ DEFAULT_POLICY: dict[str, Any] = {
     "t_plus": 0.5,
     "v_urg": 7.0,
     "t_review": 0.5,
+    "t_rop": 0.5,
     "t_bleed": 0.5,
     "target_plus_sensitivity": 0.95,
+    "target_rop_sensitivity": 0.95,
     "tuned_on": NOT_TUNED,
 }
 
@@ -73,6 +80,7 @@ REASONS: dict[str, str] = {
     "plus_prob": "Probability of plus disease is high",
     "vsi_high": "Vascular severity score is high",
     "review": "Pre-plus or plus signs — specialist review advised",
+    "rop": "Signs of ROP (ridge or demarcation line) — specialist review advised",
     "bleeding": "Possible bleeding — specialist review advised",
     "none": "No pre-plus or plus signs identified by the model",
 }
@@ -122,7 +130,7 @@ def _ood_flagged(ood: Any) -> bool:
 
 
 def decide(quality: Any, ood: Any, probs: Any, vsi: float | None = None, bleeding_prob: float | None = None,
-           th: Mapping[str, Any] | None = None) -> dict[str, Any]:
+           th: Mapping[str, Any] | None = None, rop_prob: float | None = None) -> dict[str, Any]:
     """Apply the B5.6 decision policy to one image.
 
     Args:
@@ -133,6 +141,7 @@ def decide(quality: Any, ood: Any, probs: Any, vsi: float | None = None, bleedin
         vsi: Vascular Severity Index; computed from ``probs`` when ``None``.
         bleeding_prob: haemorrhage probability, or ``None`` when the probe is unavailable (rule skipped).
         th: ``policy.json`` thresholds (missing keys use the provisional :data:`DEFAULT_POLICY`).
+        rop_prob: probability of ROP signs from the severity model's ROP head, or ``None`` (rule skipped).
 
     Returns:
         ``{"code": one of DECISION_CODES, "reasons": [str]}``.
@@ -155,8 +164,11 @@ def decide(quality: Any, ood: Any, probs: Any, vsi: float | None = None, bleedin
     p0, p1, p2 = p
     v = vsi_from_probs(p) if vsi is None or not math.isfinite(float(vsi)) else float(vsi)
 
+    rop = rop_prob is not None and math.isfinite(float(rop_prob)) and float(rop_prob) >= t["t_rop"]
+    rop_note = [REASONS["rop"]] if rop else []
+
     if max(p) < t["tau_conf"]:
-        return {"code": "NOT_SURE", "reasons": [REASONS["not_confident"]]}
+        return {"code": "NOT_SURE", "reasons": [REASONS["not_confident"]] + rop_note}
 
     bleed = bleeding_prob is not None and math.isfinite(float(bleeding_prob)) and float(bleeding_prob) >= t["t_bleed"]
 
@@ -166,10 +178,14 @@ def decide(quality: Any, ood: Any, probs: Any, vsi: float | None = None, bleedin
     if v >= t["v_urg"]:
         urgent.append(REASONS["vsi_high"])
     if urgent:
-        return {"code": "REFER_URGENT", "reasons": urgent + ([REASONS["bleeding"]] if bleed else [])}
+        return {"code": "REFER_URGENT", "reasons": urgent + rop_note + ([REASONS["bleeding"]] if bleed else [])}
 
     if p1 + p2 >= t["t_review"]:
-        return {"code": "REFER_REVIEW", "reasons": [REASONS["review"]] + ([REASONS["bleeding"]] if bleed else [])}
+        return {"code": "REFER_REVIEW",
+                "reasons": [REASONS["review"]] + rop_note + ([REASONS["bleeding"]] if bleed else [])}
+
+    if rop:
+        return {"code": "REFER_REVIEW", "reasons": rop_note + ([REASONS["bleeding"]] if bleed else [])}
 
     if bleed:
         return {"code": "REFER_REVIEW", "reasons": [REASONS["bleeding"]]}

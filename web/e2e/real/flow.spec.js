@@ -60,6 +60,9 @@ test('real stack: create account → signed in on Home → sign out → sign in 
   expect(again.status()).toBe(409);
 
   await page.getByRole('button', { name: /sign out/i }).first().click();
+  // Wait until sign-out has finished (the app returns to the sign-in page) before opening another page,
+  // otherwise the navigation can cancel the logout request and the old session survives.
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
   await signIn(page, email, 'longenough1', false);
   await expect(page.getByRole('heading', { level: 1, name: 'Hello, Test' })).toBeVisible();
 });

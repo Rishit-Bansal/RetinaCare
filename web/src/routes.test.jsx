@@ -64,6 +64,7 @@ describe('routing and screens (mock API)', () => {
     const table = await within(panel).findByTestId('vessel-table');
     expect(within(table).getByText('Tortuosity, 10 most twisted branches')).toBeInTheDocument();
     expect(within(panel).getByTestId('probability-table')).toBeInTheDocument();
+    expect(within(panel).getByTestId('rop-signs')).toHaveTextContent('Chance of ROP signs');
     expect(within(panel).getByText(/Unusual image: not flagged/)).toBeInTheDocument();
     expect(within(panel).getByText(/no separate check is available/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View report' })).toHaveAttribute('href', '/screenings/s-3/report');

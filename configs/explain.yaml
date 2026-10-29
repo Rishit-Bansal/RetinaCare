@@ -22,9 +22,9 @@ overlays:
   vessel_threshold: 0.5
   ridge_threshold: 0.5
   alpha: 0.55
-  cam_threshold: 0.15                 # heat map is only blended where normalised CAM > 0.15
+  cam_threshold: 0.4                  # only the strongest areas (normalised CAM > 0.4) are coloured, fading at the edge
   cam_alpha: 0.6
-  colormap: inferno                   # perceptually uniform
+  colormap: jet                       # upper part only (cyan -> yellow -> red), readable on every camera's colours
 
 # --- agreement analysis (ropnet.explain.agreement; reports/explainability.md) -----------------
 agreement:

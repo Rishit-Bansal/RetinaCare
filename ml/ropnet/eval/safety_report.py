@@ -295,6 +295,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
 
     val_f = frame(main.preds["val"], embs["val"], det).assign(split="val")
     tuned = tune_policy(val_f, target_plus_sensitivity=float(cfg.get("target_plus_sensitivity", 0.95)),
+                        target_rop_sensitivity=float(cfg.get("target_rop_sensitivity", 0.95)),
                         tuned_on=f"{MAIN} validation split ({len(val_f)} images)")
     th = tuned["thresholds"]
     save_policy(RELEASE / "policy.json", th)
@@ -317,6 +318,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
         d2, e2, _ = fit_ood(r.name, q=q_ood)
         vf = frame(r.preds["val"], e2["val"], d2).assign(split="val")
         th2 = tune_policy(vf, target_plus_sensitivity=float(cfg.get("target_plus_sensitivity", 0.95)),
+                          target_rop_sensitivity=float(cfg.get("target_rop_sensitivity", 0.95)),
                           tuned_on=f"{r.name} validation")["thresholds"]
         ef = frame(r.preds["external"], e2["external"], d2)
         ef = ef[ef.dataset == ds]
@@ -443,7 +445,8 @@ def render(res: dict) -> list[str]:
     if p:
         th = p["thresholds"]
         L += ["## Decision policy (RQ5)", "",
-              "Thresholds set on the validation split only (target plus sensitivity ≥ 95%): " +
+              "Thresholds set on the validation split only (targets: plus sensitivity ≥ 95%; ROP-signs rule ≥ 95% of "
+              "photos with ROP referred): " +
               ", ".join(f"{k} = {fmt(v)}" for k, v in th.items() if isinstance(v, (int, float)) and not isinstance(v, bool)), ""]
         def row(name, m):
             return [name, fmt(m.get("coverage"), pct=True), fmt(m.get("referral_rate"), pct=True),
@@ -497,6 +500,26 @@ def render(res: dict) -> list[str]:
         if per:
             L += ["Home test, per dataset (with NOT_SURE):", "",
                   md_table([row(k, v) for k, v in per.items()], ["Dataset"] + head[1:]), ""]
+        rop_step = (p.get("steps") or {}).get("rop_signs") or {}
+        if rop_step:
+            def rrow(name, m):
+                return [name, m.get("n_rop", 0), fmt(m.get("rop_referred_gradable"), pct=True), m.get("n_no_rop", 0),
+                        fmt(m.get("no_rop_sent_onward_gradable"), pct=True)]
+            rrows = [rrow("Validation (tuning split)", (p.get("validation") or {}).get("overall") or {}),
+                     rrow("Home test", p["test_with_not_sure"]["overall"])]
+            rrows += [rrow(f"Home test — {k}", v) for k, v in (p["test_with_not_sure"].get("per_dataset") or {}).items()
+                      if v.get("n_rop")]
+            rrows += [rrow(f"Unseen {ds} (its own LODO model)", e["with_not_sure"]) for ds, e in p.get("external", {}).items()
+                      if (e.get("with_not_sure") or {}).get("n_rop")]
+            L += ["**ROP-signs rule** (added 2026-10-29 at the project owner's request): photos whose ROP-signs "
+                  f"probability is at least t_rop = {fmt(th.get('t_rop'))} go to REFER_REVIEW even without plus signs, so "
+                  "stage 1-3 ROP is no longer sent home. t_rop is the largest threshold that sends at least "
+                  f"{fmt(th.get('target_rop_sensitivity'), pct=True)} of gradable validation photos with ROP onward with "
+                  f"the full rule order (tuner: {rop_step.get('status')}; "
+                  f"{fmt(rop_step.get('rop_referred_gradable'), pct=True)} on validation). The cost is the share of "
+                  "photos without ROP that are sent onward (last column).", "",
+                  md_table(rrows, ["Setting", "Photos with ROP", "ROP referred (gradable)", "Photos without ROP",
+                                   "No-ROP sent onward (gradable)"]), ""]
         mac = p.get("macretina") or {}
         if mac.get("n"):
             codes = ("REFER_URGENT", "REFER_REVIEW", "NOT_SURE", "RETAKE", "NO_REFERRAL")
@@ -507,12 +530,12 @@ def render(res: dict) -> list[str]:
                             + [fmt((mac.get(k) or {}).get("onward"), pct=True)]
                             for k, lab in (("rop", "ROP (ridge present)"), ("no_rop", "No ROP"))],
                            ["Macretina label", "Images", *codes, "Referred or not sure"]), "",
-                  "Macretina labels ridge presence only (no plus labels), while the referral thresholds act on plus "
-                  "probabilities and the VSI, so this table describes how the release policy behaves on a new Indian "
-                  "population; it is not a plus-sensitivity result. The B5.6 policy has no ROP / stage rule: "
-                  f"{fmt((mac.get('rop') or {}).get('NO_REFERRAL'), pct=True)} of ridge-positive images without "
-                  "plus signs leave as NO_REFERRAL, so stage-based referral would need an additional rule on the ROP "
-                  "head (not added: it would change the specified policy).", ""]
+                  "Macretina labels ridge presence only (no plus labels), so this table shows how the release policy, "
+                  "including the ROP-signs rule, behaves on a new Indian population that no model or threshold ever "
+                  f"saw: {fmt((mac.get('rop') or {}).get('onward'), pct=True)} of ridge-positive photos are referred or "
+                  f"'not sure', and {fmt((mac.get('no_rop') or {}).get('onward'), pct=True)} of photos without a ridge are "
+                  f"sent onward; {fmt((mac.get('rop') or {}).get('NO_REFERRAL'), pct=True)} of ridge-positive photos still "
+                  "leave as NO_REFERRAL.", ""]
     return L
 
 

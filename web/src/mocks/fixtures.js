@@ -105,7 +105,12 @@ export function stubResult(seed, opts) {
     vsi,
     probs,
     decision: { code, reasons },
-    severity: { vsi, probs, label, confidence: round(confidence), calibrated: false },
+    // Placeholder stage-evidence readings that follow the placeholder severity (demo only).
+    severity: {
+      vsi, probs, label, confidence: round(confidence), calibrated: false,
+      rop_prob: round(Math.min(1, a * 1.1)),
+      stage_probs: { none: round(1 - a), stage1: round(a * 0.4), stage2: round(a * 0.4), stage3: round(a * 0.2) },
+    },
     quality,
     ood: { flag: false, distance: round(5 + 10 * rand(), 2), threshold: 20 },
     bleeding: { prob: null, available: false, reason: 'not enough positive babies; folded into the unusual-image check' },

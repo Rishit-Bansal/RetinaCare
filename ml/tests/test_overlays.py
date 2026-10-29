@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import base64
 
+import cv2
 import numpy as np
 import pytest
 
 from ropnet.explain.overlays import (
+    NO_RIDGE_LABEL,
     RIDGE_RGB,
     VESSEL_RGB,
     b64,
@@ -63,16 +65,31 @@ def test_vessel_overlay_blend_value_hand_checked():
     assert tuple(out[0, 0]) == (100, 50, 0)
 
 
-def test_ridge_overlay_is_amber_hand_checked():
-    # black pixel, amber (245, 158, 11), alpha 0.55:
-    #   (245*0.55, 158*0.55, 11*0.55) = (134.75, 86.9, 6.05) -> (135, 87, 6)
-    assert RIDGE_RGB == (245, 158, 11)
-    img = np.zeros((5, 5, 3), np.uint8)
-    prob = np.zeros((5, 5))
-    prob[2, 2] = 0.8
+def test_ridge_overlay_is_magenta_with_outline_hand_checked():
+    # black pixel, magenta (255, 61, 200), alpha 0.55:
+    #   (255*0.55, 61*0.55, 200*0.55) = (140.25, 33.55, 110.0) -> (140, 34, 110)
+    assert RIDGE_RGB == (255, 61, 200)
+    img = np.zeros((21, 21, 3), np.uint8)
+    prob = np.zeros((21, 21))
+    prob[5:16, 5:16] = 0.8
     out = decode_png(ridge_overlay_png(img, prob))
-    assert tuple(out[2, 2]) == (135, 87, 6)
-    assert np.count_nonzero(out.any(axis=2)) == 1
+    assert tuple(out[10, 10]) == (140, 34, 110)  # interior: the plain blend
+    assert tuple(out[0, 0]) == (0, 0, 0)  # far outside: unchanged
+    # the white outline runs along the region's edge
+    edge = out[5, 5:16]
+    assert (edge.max(axis=1) >= 200).any()
+
+
+def test_ridge_overlay_without_ridge_shows_a_banner():
+    img = np.full((120, 300, 3), 90, np.uint8)
+    out = decode_png(ridge_overlay_png(img, np.zeros((120, 300))))
+    assert np.array_equal(out[:60], img[:60])  # the photo itself is untouched
+    bottom = out[100:]
+    assert (bottom == 255).all(axis=2).any()  # white text on the banner
+    assert int(bottom.min()) < 90  # darkened strip
+    plain = decode_png(ridge_overlay_png(img, np.zeros((120, 300)), empty_label=None))
+    assert np.array_equal(plain, img)
+    assert NO_RIDGE_LABEL == "No ridge found by the ridge model"
 
 
 def test_overlay_resizes_prob_and_accepts_gray_float_and_batched_inputs():
@@ -96,17 +113,30 @@ def test_cam_overlay_size_threshold_and_colormap_order():
     out, norm = cam_overlay(img, cam)
     assert out.shape == (40, 40, 3) and norm.shape == (40, 40)
     assert norm.min() == 0.0 and norm.max() == pytest.approx(1.0)
-    # only pixels with normalised CAM > 0.15 change
+    # only pixels with normalised CAM > 0.4 are coloured (the black photo dimmed stays black elsewhere)
     changed = np.any(out != img, axis=2)
-    assert not changed[norm <= 0.15].any()
-    assert changed[norm > 0.5].all()
-    # inferno's hot end is pale yellow (RGB 252, 255, 164): on black with alpha 0.6*1.0 the
-    # hottest pixel is about (151, 153, 98) -> red/green dominate blue (checks RGB vs BGR)
-    r, g, b = (int(v) for v in out[39, 39])
-    assert r > b and g > b
+    assert not changed[norm <= 0.4].any()
+    assert changed[norm > 0.6].all()
+    # the hottest point uses the red end of "jet" (checks RGB vs BGR); weak areas are never painted dark
+    y, x = np.unravel_index(int(np.argmax(norm)), norm.shape)
+    r, g, b = (int(v) for v in out[y, x])
+    assert r > g and r > b
     png = decode_png(cam_overlay_png(img, cam))
-    assert png.shape == (40, 40, 3)
     assert np.array_equal(png, out)
+
+
+def test_cam_overlay_is_smooth_and_stays_inside_the_retina():
+    img = np.full((60, 60, 3), 100, np.uint8)
+    cam = np.zeros((6, 6), np.float32)
+    cam[0, 0] = 5.0  # hot corner outside the retina
+    cam[3, 3] = 3.0  # hot spot inside
+    fov = np.zeros((60, 60), np.uint8)
+    cv2.circle(fov, (30, 30), 24, 1, -1)
+    out, norm = cam_overlay(img, cam, fov=fov)
+    assert not norm[fov == 0].any()  # nothing outside the field of view
+    assert np.all(out[fov == 0] == 80)  # only dimmed (100 x 0.8) there, never coloured
+    # smooth: neighbouring values differ little (no blocky steps from the 6x6 grid)
+    assert float(np.abs(np.diff(norm, axis=1)).max()) < 0.2
 
 
 def test_cam_overlay_constant_or_empty_cam_leaves_image_unchanged():

@@ -135,8 +135,9 @@ Field notes:
 - **quality** comes from the rule-based check (`ropnet.safety.quality`) run on the raw photo. `codes` (extra) are
   machine-readable reason codes.
 - **decision** comes from `ropnet.safety.policy.decide` (B5.6 order): RETAKE, then NOT_SURE (OOD), then
-  NOT_SURE (low confidence), then REFER_URGENT, then REFER_REVIEW (pre-plus/plus, then bleeding), then
-  NO_REFERRAL. Thresholds come from `policy.json`. The provisional defaults apply when it is missing.
+  NOT_SURE (low confidence), then REFER_URGENT, then REFER_REVIEW (pre-plus/plus, then ROP signs with
+  `rop_prob >= t_rop`, then bleeding), then NO_REFERRAL. When the ROP rule fires inside another decision, its reason is
+  added to that decision's reasons. Thresholds come from `policy.json`. The provisional defaults apply when it is missing.
 - **evidence**:
   - The overlays are PNGs of the FOV-cropped, square-padded photo at `seg_size` (`overlay_size`, extra).
   - `disc` coordinates are pixel coordinates in that overlay. The disc/ridge model's disc is rescaled from

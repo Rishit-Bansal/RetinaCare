@@ -337,3 +337,62 @@ def test_tune_policy_enforces_target_end_to_end() -> None:
     op = evaluate_policy(df, out["thresholds"])["overall"]
     assert op["plus_referred_gradable"] >= 0.95 and op["n_plus_gradable"] == 1
     assert np.isclose(op["plus_retake_rate"], 19 / 20)
+
+
+def test_tune_policy_sets_t_rop_end_to_end() -> None:
+    """Step 6: the largest ROP-signs threshold that sends >= 95% of gradable validation ROP photos onward."""
+    import numpy as np
+    import pandas as pd
+
+    from ropnet.safety.tuning import evaluate_policy, tune_policy
+
+    rng = np.random.default_rng(3)
+    rows = []
+    for i in range(40):  # ROP (e.g. stage 2) with normal-looking plus status: only the ROP rule can refer them
+        rows.append({"p_normal": 0.95, "p_preplus": 0.04, "p_plus": 0.01, "plus_label": 0, "rop_label": 1,
+                     "rop_prob": float(0.30 + 0.70 * i / 39)})
+    for i in range(60):  # no ROP
+        rows.append({"p_normal": 0.97, "p_preplus": 0.02, "p_plus": 0.01, "plus_label": 0, "rop_label": 0,
+                     "rop_prob": float(rng.uniform(0.0, 0.5))})
+    df = pd.DataFrame(rows).assign(quality_ok=True, ood_flag=False, split="val")
+    out = tune_policy(df, target_plus_sensitivity=0.95, min_coverage=0.5, target_rop_sensitivity=0.95)
+    step = out["steps"]["rop_signs"]
+    t = out["thresholds"]["t_rop"]
+    assert step["status"] == "tuned" and step["t_rop"] == t
+    # ROP probabilities are 0.30 .. 1.00 in 40 even steps: >= 95% of 40 means >= 38 photos, i.e. t <= the 3rd lowest
+    third_lowest = 0.30 + 0.70 * 2 / 39
+    assert t == pytest.approx(third_lowest, abs=1e-9)
+    op = evaluate_policy(df, out["thresholds"])["overall"]
+    assert op["n_rop"] == 40 and op["rop_referred_gradable"] >= 0.95
+    assert op["no_rop_sent_onward_gradable"] < 1.0
+
+
+def test_plus_thresholds_do_not_lean_on_the_rop_rule() -> None:
+    """Steps 1-5 run with the ROP-signs rule off: adding ROP probabilities leaves t_plus / v_urg / t_review / tau_conf
+    unchanged. Here the end-to-end step must lower t_plus (the clear plus photos are retakes, so the gradable plus
+    photos fall short of the target); with the ROP rule on during that step it would not, because every plus photo
+    also has clear ROP signs."""
+    import numpy as np
+    import pandas as pd
+
+    from ropnet.safety.tuning import tune_policy
+
+    rng = np.random.default_rng(5)
+    rows = []
+    for i in range(20):  # gradable plus photos with weak plus probabilities but clear ROP signs
+        pp = float(0.05 + 0.45 * i / 19)
+        rows.append({"p_normal": 1.0 - 1.5 * pp, "p_preplus": 0.5 * pp, "p_plus": pp, "plus_label": 2, "rop_label": 1,
+                     "rop_prob": 0.99, "quality_ok": True})
+    for _ in range(20):  # clear plus photos, sent back for a retake
+        rows.append({"p_normal": 0.02, "p_preplus": 0.08, "p_plus": 0.9, "plus_label": 2, "rop_label": 1,
+                     "rop_prob": 0.99, "quality_ok": False})
+    for _ in range(70):
+        p = rng.dirichlet([8, 1, 0.3])
+        rows.append({"p_normal": p[0], "p_preplus": p[1], "p_plus": p[2], "plus_label": 0, "rop_label": 0,
+                     "rop_prob": float(rng.uniform(0.0, 0.3)), "quality_ok": True})
+    df = pd.DataFrame(rows).assign(ood_flag=False, split="val")
+    out = tune_policy(df, min_coverage=0.5)
+    assert out["steps"]["end_to_end"]["status"] == "adjusted"
+    without = tune_policy(df.drop(columns=["rop_prob"]), min_coverage=0.5)["thresholds"]
+    for k in ("t_plus", "v_urg", "t_review", "tau_conf"):
+        assert out["thresholds"][k] == pytest.approx(without[k]), k

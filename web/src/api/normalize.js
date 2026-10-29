@@ -123,6 +123,17 @@ function isStubVersion(v) {
   return typeof v === 'string' && v.trim().toUpperCase() === STUB_MODEL_VERSION;
 }
 
+const STAGE_KEYS = ['none', 'stage1', 'stage2', 'stage3'];
+
+/** ROP signs (ridge / demarcation line) and the stage estimate: secondary outputs of the severity model. */
+function normalizeRopSigns(sev, raw) {
+  const prob = num(first(sev.rop_prob, sev.ropProb, raw.rop_prob, raw.ropProb));
+  const sp = record(first(sev.stage_probs, sev.stageProbs));
+  const stageProbs = STAGE_KEYS.every((k) => num(sp[k]) !== null) ? Object.fromEntries(STAGE_KEYS.map((k) => [k, num(sp[k])])) : null;
+  const likelyStage = stageProbs ? STAGE_KEYS.indexOf(STAGE_KEYS.reduce((a, b) => (stageProbs[b] > stageProbs[a] ? b : a))) : null;
+  return { prob, stageProbs, likelyStage };
+}
+
 /** Normalise one stored Result / ML response. `imageUrl` is the original photo for the overlay viewer. */
 export function normalizeResult(raw, imageUrl, fallbackVersion) {
   if (!isRecord(raw)) return null;
@@ -154,6 +165,7 @@ export function normalizeResult(raw, imageUrl, fallbackVersion) {
     label: str(first(sev.label, raw.label)),
     confidence,
     calibrated: bool(first(sev.calibrated, raw.calibrated)),
+    ropSigns: normalizeRopSigns(sev, raw),
     decision: { code, reasons },
     quality: {
       ok: bool(quality.ok) ?? code !== 'RETAKE',

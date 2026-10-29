@@ -198,8 +198,10 @@ def bleeding_json(available: bool = True) -> dict[str, Any]:
 
 QUALITY_FIXTURE: dict[str, Any] = {"blur_min": 1.0, "brightness_min": 30.0, "brightness_max": 250.0,
                                    "glare_max": 0.5, "fov_fraction_min": 0.05, "tuned_on": "test fixture"}
+# t_rop 0.999: the fixture model's ROP head stays below it, so the plus-rule expectations of the serve tests hold;
+# the ROP-signs rule itself is tested in test_policy.py / test_tuning.py and by test_rop_signs_rule_refers_for_review.
 POLICY_FIXTURE: dict[str, Any] = {"tau_conf": 0.4, "t_plus": 0.5, "v_urg": 7.0, "t_review": 0.5, "t_bleed": 0.5,
-                                  "target_plus_sensitivity": 0.95, "tuned_on": "test fixture"}
+                                  "t_rop": 0.999, "target_plus_sensitivity": 0.95, "tuned_on": "test fixture"}
 
 
 def _sha256(path: Path) -> str:

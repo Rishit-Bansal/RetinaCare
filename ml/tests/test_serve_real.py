@@ -264,3 +264,17 @@ def test_real_mode_is_deterministic_and_thread_safe(analyzer: Analyzer) -> None:
 def test_warmup_runs_every_stage(full_release) -> None:
     a = _analyzer(full_release, warmup=True)
     assert a.warmup_error is None and a.warmup_ms is not None and a.warmup_ms > 0
+
+
+def test_rop_signs_rule_refers_for_review(full_release) -> None:
+    """The service passes its ROP-signs probability to the policy: with the plus rules out of the way, a low t_rop
+    turns the decision into REFER_REVIEW with the ROP reason; the probability is also kept in severity."""
+    from ropnet.safety.policy import REASONS
+
+    a = _analyzer(full_release)
+    a.policy_th = {**a.policy_th, "t_review": 0.99, "t_rop": 0.0}
+    r = a.analyze(fundus_png())
+    assert 0.0 <= r["severity"]["rop_prob"] <= 1.0 and r["severity"]["rop_prob"] == r["rop_prob"]
+    assert r["decision"] == {"code": "REFER_REVIEW", "reasons": [REASONS["rop"]]}
+    a.policy_th = {**a.policy_th, "t_rop": 0.999}
+    assert a.analyze(fundus_png())["decision"]["code"] == "NO_REFERRAL"

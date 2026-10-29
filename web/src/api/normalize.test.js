@@ -246,3 +246,18 @@ describe('misc normalisers', () => {
     expect(normalizeModelCard({ model_version: 'severity-effb3-2026.10.01', metrics: { a: 1 } }).trained).toBe(true);
   });
 });
+
+describe('ROP signs (stage evidence)', () => {
+  it('reads the ROP probability and picks the most likely stage', () => {
+    const r = normalizeResult({
+      severity: { probs: { normal: 0.5, preplus: 0.4, plus: 0.1 }, rop_prob: 0.97, stage_probs: { none: 0.05, stage1: 0.1, stage2: 0.25, stage3: 0.6 } },
+      decision: { code: 'NOT_SURE', reasons: [] },
+    }, '/img');
+    expect(r.ropSigns).toEqual({ prob: 0.97, stageProbs: { none: 0.05, stage1: 0.1, stage2: 0.25, stage3: 0.6 }, likelyStage: 3 });
+  });
+
+  it('is empty when an older result has no such readings', () => {
+    const r = normalizeResult({ severity: { probs: { normal: 1, preplus: 0, plus: 0 } }, decision: 'NO_REFERRAL' }, '/img');
+    expect(r.ropSigns).toEqual({ prob: null, stageProbs: null, likelyStage: null });
+  });
+});

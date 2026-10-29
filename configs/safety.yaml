@@ -69,11 +69,14 @@ policy:
     t_plus: 0.5
     v_urg: 7.0
     t_review: 0.5
+    t_rop: 0.5
     t_bleed: 0.5
     target_plus_sensitivity: 0.95
+    target_rop_sensitivity: 0.95
     tuned_on: "defaults — not tuned"
   tuning:
     target_plus_sensitivity: 0.95    # P(plus) >= t_plus or VSI >= v_urg must catch >= 95 % of plus on validation
     target_review_sensitivity: 0.90  # urgent or review must catch >= 90 % of pre-plus-or-worse on validation
+    target_rop_sensitivity: 0.95     # ROP-signs rule: >= 95 % of gradable validation photos with ROP must be referred
     min_coverage: 0.80               # tau_conf keeps >= 80 % of validation cases
     max_candidates: 120              # per-threshold grid size (quantiles of the observed values)
