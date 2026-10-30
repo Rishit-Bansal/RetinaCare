@@ -52,7 +52,7 @@ def main() -> None:
                 m.main(args.n_boot)
             elif step == "model_card":
                 from ropnet.eval import model_card as m
-                m.main()
+                m.main(args.n_boot)
             print(f"[eval_all] {step} done in {time.time() - t0:.0f}s", flush=True)
         except Exception:  # noqa: BLE001 - keep going, report at the end
             traceback.print_exc()

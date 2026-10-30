@@ -57,8 +57,9 @@ export function svgDataUri(svg) {
 
 /**
  * Deterministic STUB result in the API's stored-result shape (api/src/services/serialize `serializeResult`).
- * Mock-only decision rule (no tuned thresholds exist yet): mirrors the order of CLAUDE.md B5.6 with placeholder
- * cut-offs. `opts`: { imageId, qualityFail? (force RETAKE) }.
+ * Mock-only decision rule (no tuned thresholds exist yet): the plus rules of CLAUDE.md B5.6 with placeholder cut-offs.
+ * Like the ML service's STUB mode there is no ROP-signs rule: `rop_threshold` / `rop_flag` are null and the app shows
+ * "Demo mode: no ROP reading". `opts`: { imageId, qualityFail? (force RETAKE) }.
  */
 export function stubResult(seed, opts) {
   const rand = prng(fnv1a(seed));
@@ -79,6 +80,9 @@ export function stubResult(seed, opts) {
       glare: round(0.02 * rand(), 4),
     },
   };
+  // Placeholder stage-evidence numbers (demo only). Like the ML service's STUB mode, no review threshold or flag is
+  // sent and the decision ignores them, so the app shows "Demo mode: no ROP reading".
+  const ropProb = round(Math.min(1, a * 1.1));
   let code;
   let reasons;
   if (!qualityOk) {
@@ -105,10 +109,9 @@ export function stubResult(seed, opts) {
     vsi,
     probs,
     decision: { code, reasons },
-    // Placeholder stage-evidence readings that follow the placeholder severity (demo only).
     severity: {
       vsi, probs, label, confidence: round(confidence), calibrated: false,
-      rop_prob: round(Math.min(1, a * 1.1)),
+      rop_prob: ropProb, rop_threshold: null, rop_flag: null,
       stage_probs: { none: round(1 - a), stage1: round(a * 0.4), stage2: round(a * 0.4), stage3: round(a * 0.2) },
     },
     quality,

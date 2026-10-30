@@ -2,18 +2,25 @@
 
 Rules, applied **in exactly this order** (the first matching rule decides the code)::
 
-    quality fail                         -> RETAKE (with the quality reasons)
-    OOD flag                             -> NOT_SURE ("unusual image, please refer")
-    max calibrated prob < tau_conf       -> NOT_SURE
-    P(plus) >= t_plus or VSI >= v_urg    -> REFER_URGENT
-    P(preplus)+P(plus) >= t_review       -> REFER_REVIEW
-    P(ROP signs) >= t_rop                -> REFER_REVIEW   (added 2026-10-29 at the project owner's request)
-    bleeding_prob >= t_bleed             -> REFER_REVIEW
-    otherwise                            -> NO_REFERRAL
+    quality fail                                  -> RETAKE (with the quality reasons)
+    OOD flag                                      -> NOT_SURE ("unusual image, please refer")
+    max prob < tau_conf and P(ROP signs) >= t_rop -> REFER_URGENT if the plus rules below fire, else REFER_REVIEW
+                                                     (ROP reason + "plus status uncertain")
+    max calibrated prob < tau_conf                -> NOT_SURE
+    P(plus) >= t_plus or VSI >= v_urg             -> REFER_URGENT
+    P(preplus)+P(plus) >= t_review                -> REFER_REVIEW
+    P(ROP signs) >= t_rop                         -> REFER_REVIEW   (added 2026-10-29 at the project owner's request)
+    bleeding_prob >= t_bleed                      -> REFER_REVIEW
+    otherwise                                     -> NO_REFERRAL
 
 The ROP-signs rule uses the severity model's ROP head (ridge / demarcation line present), so a baby with stage
 1-3 ROP but no plus signs is sent for specialist review instead of "no referral". When the ROP head is not available
-(``rop_prob`` is ``None``) the rule is skipped.
+(``rop_prob`` is ``None``) the rule is skipped. When the plus output is not confident but the ROP head fired, the
+image goes to REFER_REVIEW (ROP reason first, then a "plus status uncertain" note) instead of NOT_SURE (2026-10-29, at
+the project owner's request): both send the baby onward, but REFER_REVIEW tells the specialist what the model saw.
+If the urgent plus rules (``P(plus) >= t_plus`` or ``VSI >= v_urg``) also fire, the code is REFER_URGENT with their
+reasons first, so an uncertain plus output never lowers the urgency. A bleeding reason is appended as in the other
+referral decisions.
 
 Thresholds come from ``policy.json`` (``tune_policy`` on validation data only). :data:`DEFAULT_POLICY` is
 **provisional** (``tuned_on: "defaults — not tuned"``). A screening's summary decision is the highest-priority
@@ -81,6 +88,7 @@ REASONS: dict[str, str] = {
     "vsi_high": "Vascular severity score is high",
     "review": "Pre-plus or plus signs — specialist review advised",
     "rop": "Signs of ROP (ridge or demarcation line) — specialist review advised",
+    "plus_uncertain": "Plus status uncertain — the specialist should also check the vessels",
     "bleeding": "Possible bleeding — specialist review advised",
     "none": "No pre-plus or plus signs identified by the model",
 }
@@ -166,10 +174,6 @@ def decide(quality: Any, ood: Any, probs: Any, vsi: float | None = None, bleedin
 
     rop = rop_prob is not None and math.isfinite(float(rop_prob)) and float(rop_prob) >= t["t_rop"]
     rop_note = [REASONS["rop"]] if rop else []
-
-    if max(p) < t["tau_conf"]:
-        return {"code": "NOT_SURE", "reasons": [REASONS["not_confident"]] + rop_note}
-
     bleed = bleeding_prob is not None and math.isfinite(float(bleeding_prob)) and float(bleeding_prob) >= t["t_bleed"]
 
     urgent: list[str] = []
@@ -177,6 +181,13 @@ def decide(quality: Any, ood: Any, probs: Any, vsi: float | None = None, bleedin
         urgent.append(REASONS["plus_prob"])
     if v >= t["v_urg"]:
         urgent.append(REASONS["vsi_high"])
+
+    if max(p) < t["tau_conf"]:
+        if rop:  # the ROP head fired: refer (urgently when the plus rules fire), flagging the uncertain plus status
+            return {"code": "REFER_URGENT" if urgent else "REFER_REVIEW",
+                    "reasons": urgent + rop_note + [REASONS["plus_uncertain"]] + ([REASONS["bleeding"]] if bleed else [])}
+        return {"code": "NOT_SURE", "reasons": [REASONS["not_confident"]]}
+
     if urgent:
         return {"code": "REFER_URGENT", "reasons": urgent + rop_note + ([REASONS["bleeding"]] if bleed else [])}
 

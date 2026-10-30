@@ -181,9 +181,9 @@ def test_rop_signs_rule_keeps_the_rule_order():
     # quality and unusual image still come first
     assert decide(BAD_Q, NO_OOD, NORMAL, None, None, TH_ROP, rop_prob=0.99)["code"] == "RETAKE"
     assert decide(GOOD_Q, OOD, NORMAL, None, None, TH_ROP, rop_prob=0.99)["code"] == "NOT_SURE"
-    # not confident: still NOT_SURE (also a referral), with the ROP note added
+    # not confident but ROP signs: specialist review (rule order changed 2026-10-29, see the tests below)
     d = decide(GOOD_Q, NO_OOD, [0.4, 0.35, 0.25], None, None, TH_ROP, rop_prob=0.9)
-    assert d["code"] == "NOT_SURE" and d["reasons"] == [REASONS["not_confident"], REASONS["rop"]]
+    assert d == {"code": "REFER_REVIEW", "reasons": [REASONS["rop"], REASONS["plus_uncertain"]]}
     # plus signs keep their (more urgent) decision; the ROP note is added
     u = decide(GOOD_Q, NO_OOD, PLUS, None, None, {**TH_ROP, "tau_conf": 0.5}, rop_prob=0.9)
     assert u["code"] == "REFER_URGENT" and REASONS["rop"] in u["reasons"]
@@ -195,3 +195,55 @@ def test_rop_signs_rule_keeps_the_rule_order():
 def test_policy_keys_include_the_rop_rule():
     th = validate_policy({})
     assert th["t_rop"] == 0.5 and th["target_rop_sensitivity"] == 0.95
+
+
+# ------------------------------------------------------- not confident + ROP signs -> REFER_REVIEW (2026-10-29)
+UNSURE = [0.4, 0.35, 0.25]   # max prob 0.40 < tau_conf 0.5 -> plus output not confident
+
+
+def test_not_confident_with_rop_signs_is_review_with_both_reasons():
+    # rop_prob 0.7 >= t_rop 0.5: the ROP reason comes first, then the plus-uncertain note
+    d = decide(GOOD_Q, NO_OOD, UNSURE, None, None, TH_ROP, rop_prob=0.7)
+    assert d == {"code": "REFER_REVIEW", "reasons": [REASONS["rop"], REASONS["plus_uncertain"]]}
+    assert "Plus status uncertain" in d["reasons"][1]
+    # exactly at the threshold the rule fires (>=)
+    assert decide(GOOD_Q, NO_OOD, UNSURE, None, None, TH_ROP, rop_prob=0.5)["code"] == "REFER_REVIEW"
+
+
+def test_not_confident_without_rop_signs_is_still_not_sure():
+    for rp in (0.49, 0.0, None, float("nan")):   # below t_rop 0.5, no ROP head, unreadable value
+        d = decide(GOOD_Q, NO_OOD, UNSURE, None, None, TH_ROP, rop_prob=rp)
+        assert d == {"code": "NOT_SURE", "reasons": [REASONS["not_confident"]]}
+    # bleeding alone does not lift the confidence gate (unchanged)
+    assert decide(GOOD_Q, NO_OOD, UNSURE, None, 0.9, TH_ROP, rop_prob=0.1)["code"] == "NOT_SURE"
+
+
+def test_not_confident_with_rop_signs_and_bleeding_keeps_the_bleeding_reason():
+    # bleeding 0.9 >= t_bleed 0.5 is appended last, as in the other referral decisions
+    d = decide(GOOD_Q, NO_OOD, UNSURE, None, 0.9, TH_ROP, rop_prob=0.9)
+    assert d == {"code": "REFER_REVIEW",
+                 "reasons": [REASONS["rop"], REASONS["plus_uncertain"], REASONS["bleeding"]]}
+    # bleeding below t_bleed: no bleeding reason
+    d2 = decide(GOOD_Q, NO_OOD, UNSURE, None, 0.4, TH_ROP, rop_prob=0.9)
+    assert d2["reasons"] == [REASONS["rop"], REASONS["plus_uncertain"]]
+
+
+def test_not_confident_with_rop_signs_stays_urgent_when_the_plus_rules_fire():
+    # review finding: an uncertain plus output must not lower the urgency. max prob 0.45 < tau_conf 0.5, ROP signs,
+    # and P(plus) 0.35 >= t_plus 0.3 -> REFER_URGENT: plus reason first, then ROP, then the plus-uncertain note
+    th = {**TH_ROP, "t_plus": 0.3}
+    d = decide(GOOD_Q, NO_OOD, [0.45, 0.20, 0.35], None, None, th, rop_prob=0.9)
+    assert d == {"code": "REFER_URGENT",
+                 "reasons": [REASONS["plus_prob"], REASONS["rop"], REASONS["plus_uncertain"]]}
+    # the same photo without ROP signs is still NOT_SURE (the confidence gate is unchanged)
+    assert decide(GOOD_Q, NO_OOD, [0.45, 0.20, 0.35], None, None, th, rop_prob=0.1)["code"] == "NOT_SURE"
+
+
+def test_ood_and_quality_still_beat_the_rop_signs_on_unconfident_images():
+    # OOD flag first: NOT_SURE with only the OOD reason, even with ROP signs and bleeding
+    d = decide(GOOD_Q, OOD, UNSURE, None, 0.9, TH_ROP, rop_prob=0.99)
+    assert d == {"code": "NOT_SURE", "reasons": [REASONS["ood"]]}
+    # quality failure is still first of all
+    r = decide(BAD_Q, OOD, UNSURE, None, 0.9, TH_ROP, rop_prob=0.99)
+    assert r == {"code": "RETAKE", "reasons": BAD_Q["reasons"]}
+    assert decide(BAD_Q, NO_OOD, UNSURE, None, None, TH_ROP, rop_prob=0.99)["code"] == "RETAKE"

@@ -575,6 +575,11 @@ h2:focus-visible {
   --tone: var(--danger);
   --tone-soft: var(--danger-soft);
 }
+/* Neither reassuring nor alarming (e.g. an unknown reading, or "not detected" next to a referral). */
+.tone-neutral {
+  --tone: var(--muted);
+  --tone-soft: var(--surface-2);
+}
 .tone-icon {
   color: var(--tone);
 }

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { eyeLabel, formatNumber, formatPercent, MISSING } from '../lib/format';
+import { chanceAndThreshold, ropSignsView } from '../lib/rop';
 import { DecisionBadge } from './DecisionBadge';
 import { Disclosure } from './Disclosure';
-import { HelpCircle } from './Icons';
+import { AlertTriangle, CheckCircle, HelpCircle, Info } from './Icons';
 import { OverlayViewer } from './OverlayViewer';
 import { VsiGauge } from './VsiGauge';
 import { DemoTag, Disclaimer, StatusLine } from './ui';
@@ -16,6 +17,13 @@ const PROB_ROWS = [
   ['Normal', 'normal', 'tone-ok'],
   ['Pre-plus', 'preplus', 'tone-warn'],
   ['Plus', 'plus', 'tone-danger'],
+];
+
+const STAGE_ROWS = [
+  ['None (no ridge or line)', 'none'],
+  ['Stage 1 (demarcation line)', 'stage1'],
+  ['Stage 2 (ridge)', 'stage2'],
+  ['Stage 3 or worse', 'stage3'],
 ];
 
 function calibrationText(calibrated) {
@@ -72,9 +80,9 @@ export function VesselTable({ result }) {
 function ProbabilityTable({ result }) {
   const p = result.probs;
   return (
-    <div className="table-frame" role="region" aria-label="Class probabilities" tabIndex={0}>
+    <div className="table-frame" role="region" aria-label="Plus status probabilities" tabIndex={0}>
       <table className="data-table" data-testid="probability-table">
-        <caption className="sr-only">Class probabilities</caption>
+        <caption className="sr-only">Plus status probabilities</caption>
         <thead>
           <tr>
             <th scope="col">Plus status</th>
@@ -90,6 +98,35 @@ function ProbabilityTable({ result }) {
                 {label}
               </th>
               <td className="cell-num cell-strong">{formatPercent(p?.[key], 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Stage-head probabilities (rough stage evidence), shown in "Why this result?". */
+function StageTable({ stageProbs }) {
+  return (
+    <div className="table-frame" role="region" aria-label="Stage estimate probabilities" tabIndex={0}>
+      <table className="data-table" data-testid="stage-table">
+        <caption className="sr-only">Stage estimate probabilities</caption>
+        <thead>
+          <tr>
+            <th scope="col">Stage (rough estimate)</th>
+            <th scope="col" className="cell-num">
+              Probability
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {STAGE_ROWS.map(([label, key]) => (
+            <tr key={key}>
+              <th scope="row" className="cell-label">
+                {label}
+              </th>
+              <td className="cell-num cell-strong">{formatPercent(stageProbs[key], 1)}</td>
             </tr>
           ))}
         </tbody>
@@ -210,7 +247,15 @@ function Flags({ result }) {
   );
 }
 
-/** "Why this result?" disclosure: reasons, vessel measurements, probabilities, ROP signs, safety checks, model. */
+/** The ROP-signs review threshold for "Why this result?", or why there is none (same wording as Key measures). */
+function thresholdText(result) {
+  const rs = result.ropSigns;
+  if (result.demo) return 'none in demo mode';
+  if (rs.threshold !== null) return chanceAndThreshold(rs.prob, rs.threshold).threshold;
+  return rs.thresholdState === 'notApplied' ? 'none applies to this result' : 'older result: no threshold stored';
+}
+
+/** "Why this result?" disclosure: reasons, vessel measurements, plus probabilities, ROP-signs detail, checks, model. */
 export function WhyThisResult({ result }) {
   const ids = useId();
   return (
@@ -245,7 +290,7 @@ export function WhyThisResult({ result }) {
 
       <section aria-labelledby={`${ids}-probs`} className="why-section">
         <h4 id={`${ids}-probs`} className="why-title">
-          Class probabilities
+          Plus status probabilities
         </h4>
         <ProbabilityTable result={result} />
         <dl className="facts">
@@ -266,30 +311,35 @@ export function WhyThisResult({ result }) {
         </dl>
       </section>
 
-      {(result.ropSigns.prob !== null || result.ropSigns.stageProbs) && (
+      {result.decision.code !== 'RETAKE' && (result.ropSigns.prob !== null || result.ropSigns.stageProbs) && (
         <section aria-labelledby={`${ids}-rop`} className="why-section" data-testid="rop-signs">
           <h4 id={`${ids}-rop`} className="why-title">
             Signs of ROP (stage evidence)
           </h4>
-          <dl className="facts">
-            {result.ropSigns.prob !== null && (
-              <div className="fact">
-                <dt className="muted">Chance of ROP signs (ridge or demarcation line)</dt>
-                <dd className="strong tabular">{formatPercent(result.ropSigns.prob, 0)}</dd>
-              </div>
-            )}
-            {result.ropSigns.stageProbs && (
-              <div className="fact">
-                <dt className="muted">Most likely stage (rough estimate)</dt>
-                <dd className="strong">{result.ropSigns.likelyStage === 0 ? 'No ROP stage' : `Stage ${result.ropSigns.likelyStage}`}</dd>
-              </div>
-            )}
-          </dl>
           <p className="text-sm muted">
-            The severity score is about plus disease (vessel width and twisting). When the chance of ROP signs is high
-            enough, the photo is sent for specialist review even without plus signs. The stage is a rough estimate shown as
-            supporting evidence; the Ridge view shows where a ridge was found.
+            The ROP-signs reading in Key measures comes from a separate part of the model that looks for a ridge or
+            demarcation line. When its chance reaches the review threshold, the photo is sent for specialist review even
+            without plus signs. The severity index and the plus status probabilities are about plus disease only (vessel
+            width and twisting), so &ldquo;Normal&rdquo; there does not rule out ROP. The Ridge view shows where a ridge was
+            found.
           </p>
+          <dl className="facts">
+            <div className="fact">
+              <dt className="muted">Review threshold for ROP signs</dt>
+              <dd className="strong tabular">
+                {thresholdText(result)}
+              </dd>
+            </div>
+          </dl>
+          {result.demo && <p className="text-sm muted">Demo mode: no stage reading.</p>}
+          {result.ropSigns.stageProbs && !result.demo && (
+            <>
+              <StageTable stageProbs={result.ropSigns.stageProbs} />
+              <p className="text-sm muted">
+                The stage is a rough estimate shown as supporting evidence only; a specialist decides the stage.
+              </p>
+            </>
+          )}
         </section>
       )}
 
@@ -308,7 +358,57 @@ export function WhyThisResult({ result }) {
   );
 }
 
-/** Key measures: VSI gauge with its zones, class probabilities (calibration stated) and confidence as returned. */
+const ROP_ICONS = { likely: AlertTriangle, notDetected: CheckCircle, unknown: HelpCircle };
+
+/**
+ * "ROP signs (stage evidence)" for the main panel: likely / not detected / unknown, each with an icon and words, the
+ * probability against the review threshold and the stage line (lib/rop.js `ropSignsView`, worded like the PDF).
+ * "Not detected" carries the reassuring tone and tick only with "no referral"; next to a referral or "not sure" it is
+ * neutral and says the specialist still checks the stage. Separate from plus disease: a photo can show ROP signs with
+ * normal vessels.
+ */
+function RopSignsMeasure({ result }) {
+  const view = ropSignsView(result);
+  const retake = view.kind === 'notRead';
+  let body;
+  if (retake) {
+    body = <p className="text-sm muted">Not read: the photo must be retaken first.</p>;
+  } else {
+    const rs = result.ropSigns;
+    const shown = chanceAndThreshold(view.chance, view.kind === 'unknown' ? null : rs.threshold);
+    const detail = [shown.chance && `chance ${shown.chance}`, shown.threshold && `review threshold ${shown.threshold}`]
+      .filter(Boolean)
+      .join(', ');
+    const icon = view.kind === 'notDetected' && view.tone === 'neutral' ? Info : ROP_ICONS[view.kind];
+    body = (
+      <>
+        <StatusLine status={view.tone} icon={icon}>
+          <span className="strong">{view.label}</span>
+          {detail && ` (${detail})`}
+        </StatusLine>
+        {view.note && (
+          <p className="text-sm" data-testid="rop-stage">
+            {view.note}
+          </p>
+        )}
+      </>
+    );
+  }
+  return (
+    <div className="measure" data-testid="rop-measure">
+      <p className="measure-title">ROP signs (stage evidence)</p>
+      {body}
+      {!retake && (
+        <p className="text-sm muted">Ridge or demarcation line where vessel growth stops. Read separately from plus disease below.</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Key measures: ROP signs with the rough stage first, then the plus-disease VSI gauge with its zones and the plus
+ * status probabilities (calibration stated) and confidence as returned.
+ */
 function KeyMeasures({ result, headingId }) {
   const retake = result.decision.code === 'RETAKE';
   return (
@@ -316,8 +416,9 @@ function KeyMeasures({ result, headingId }) {
       <h4 id={headingId} className="result-block-title">
         Key measures
       </h4>
+      <RopSignsMeasure result={result} />
       <div className="measure">
-        <p className="measure-title">Vascular severity index (VSI)</p>
+        <p className="measure-title">Plus disease — vascular severity index (VSI)</p>
         <VsiGauge value={retake ? null : result.vsi} emptyText="No score: the photo must be retaken first." />
         <p className="text-sm muted">
           The VSI runs from 1 (normal vessels) to 9 (plus disease). It is this project&apos;s own index, not a clinical
@@ -326,14 +427,17 @@ function KeyMeasures({ result, headingId }) {
       </div>
       <div className="measure">
         <p className="measure-title">
-          Class probabilities <span className="measure-note">({calibrationText(result.calibrated)})</span>
+          Plus status probabilities <span className="measure-note">({calibrationText(result.calibrated)})</span>
         </p>
         {retake ? (
           <p className="text-sm muted">Not read: the photo must be retaken first.</p>
         ) : result.probs ? (
-          <ProbabilityList probs={result.probs} />
+          <>
+            <ProbabilityList probs={result.probs} />
+            <p className="text-sm muted">About the vessels near the optic disc only: &ldquo;Normal&rdquo; here does not rule out ROP.</p>
+          </>
         ) : (
-          <p className="text-sm muted">No class probabilities were returned for this photo.</p>
+          <p className="text-sm muted">No plus status probabilities were returned for this photo.</p>
         )}
         {!retake && (
           <p className="text-sm muted">

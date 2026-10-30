@@ -136,6 +136,8 @@ def test_real_analysis_applies_calibration(analyzer: Analyzer) -> None:
     assert r["ood"]["flag"] is False and isinstance(r["ood"]["distance"], float)
     assert r["bleeding"]["available"] is True and 0.0 <= r["bleeding"]["prob"] <= 1.0
     assert 0.0 <= r["rop_prob"] <= 1.0
+    # ROP-signs reading for the app: the release t_rop (policy fixture 0.999) and the flag the rule uses
+    assert sev["rop_threshold"] == 0.999 and sev["rop_prob"] < 0.999 and sev["rop_flag"] is False
     assert sum(sev["stage_probs"].values()) == pytest.approx(1.0, abs=1e-5)
     assert set(r["timing_ms"]) == set(TIMING_KEYS) and all(v >= 0 for v in r["timing_ms"].values())
 
@@ -276,5 +278,16 @@ def test_rop_signs_rule_refers_for_review(full_release) -> None:
     r = a.analyze(fundus_png())
     assert 0.0 <= r["severity"]["rop_prob"] <= 1.0 and r["severity"]["rop_prob"] == r["rop_prob"]
     assert r["decision"] == {"code": "REFER_REVIEW", "reasons": [REASONS["rop"]]}
+    assert r["severity"]["rop_threshold"] == 0.0 and r["severity"]["rop_flag"] is True
     a.policy_th = {**a.policy_th, "t_rop": 0.999}
-    assert a.analyze(fundus_png())["decision"]["code"] == "NO_REFERRAL"
+    r = a.analyze(fundus_png())
+    assert r["decision"]["code"] == "NO_REFERRAL"
+    assert r["severity"]["rop_threshold"] == 0.999 and r["severity"]["rop_flag"] is False
+
+
+def test_rop_signs_fields_are_null_when_the_rule_is_off(full_release) -> None:
+    """A t_rop above 1 switches the ROP-signs rule off (tuning.ROP_RULE_OFF): no threshold, no flag."""
+    a = _analyzer(full_release)
+    a.policy_th = {**a.policy_th, "t_rop": 2.0}
+    sev = a.analyze(fundus_png())["severity"]
+    assert sev["rop_prob"] is not None and sev["rop_threshold"] is None and sev["rop_flag"] is None

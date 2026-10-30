@@ -125,13 +125,41 @@ function isStubVersion(v) {
 
 const STAGE_KEYS = ['none', 'stage1', 'stage2', 'stage3'];
 
-/** ROP signs (ridge / demarcation line) and the stage estimate: secondary outputs of the severity model. */
-function normalizeRopSigns(sev, raw) {
+/** Start of the ML policy's ROP-signs decision reason (ropnet.safety.policy REASONS["rop"]). */
+export const ROP_SIGNS_REASON = 'Signs of ROP';
+
+/** Index (0-3) of the most probable key among `keys` of `probs`. */
+function argmaxStage(probs, keys) {
+  return STAGE_KEYS.indexOf(keys.reduce((a, b) => (probs[b] > probs[a] ? b : a)));
+}
+
+/**
+ * ROP signs (ridge / demarcation line) and the stage estimate: secondary outputs of the severity model.
+ * `flag` (true = ROP signs likely, false = not detected, null = unknown): the probability against the release threshold
+ * `t_rop` when the service sent it; otherwise the service's own `rop_flag`; for older results without either, true when
+ * the decision reasons contain the ROP-signs reason, else unknown.
+ * `thresholdState`: 'stored' (a number), 'notApplied' (the key is there but null: a newer result whose service had no
+ * ROP rule to apply, e.g. stub mode or the rule switched off) or 'notStored' (no such key: a result stored before the
+ * field existed).
+ * `likelyStage` (0-3, 0 = no ROP stage, 3 = stage 3 or worse) is the stage head's own most probable class and
+ * `likelyStageProb` its probability. `estimatedStage` is that class when ROP signs are likely and it is a stage (1-3),
+ * else null: likely ROP signs with "no stage" as the stage head's top class read as "stage unclear", never as a stage
+ * the stage head did not pick.
+ */
+function normalizeRopSigns(sev, raw, reasons) {
   const prob = num(first(sev.rop_prob, sev.ropProb, raw.rop_prob, raw.ropProb));
+  const threshold = num(first(sev.rop_threshold, sev.ropThreshold));
+  let thresholdState = 'notStored';
+  if (threshold !== null) thresholdState = 'stored';
+  else if (sev.rop_threshold !== undefined || sev.ropThreshold !== undefined) thresholdState = 'notApplied';
   const sp = record(first(sev.stage_probs, sev.stageProbs));
   const stageProbs = STAGE_KEYS.every((k) => num(sp[k]) !== null) ? Object.fromEntries(STAGE_KEYS.map((k) => [k, num(sp[k])])) : null;
-  const likelyStage = stageProbs ? STAGE_KEYS.indexOf(STAGE_KEYS.reduce((a, b) => (stageProbs[b] > stageProbs[a] ? b : a))) : null;
-  return { prob, stageProbs, likelyStage };
+  const likelyStage = stageProbs ? argmaxStage(stageProbs, STAGE_KEYS) : null;
+  const likelyStageProb = stageProbs ? stageProbs[STAGE_KEYS[likelyStage]] : null;
+  let flag = prob !== null && threshold !== null ? prob >= threshold : bool(first(sev.rop_flag, sev.ropFlag));
+  if (flag === null && reasons.some((r) => r.trim().toLowerCase().startsWith(ROP_SIGNS_REASON.toLowerCase()))) flag = true;
+  const estimatedStage = flag === true && likelyStage !== null && likelyStage >= 1 ? likelyStage : null;
+  return { prob, threshold, thresholdState, flag, stageProbs, likelyStage, likelyStageProb, estimatedStage };
 }
 
 /** Normalise one stored Result / ML response. `imageUrl` is the original photo for the overlay viewer. */
@@ -165,7 +193,7 @@ export function normalizeResult(raw, imageUrl, fallbackVersion) {
     label: str(first(sev.label, raw.label)),
     confidence,
     calibrated: bool(first(sev.calibrated, raw.calibrated)),
-    ropSigns: normalizeRopSigns(sev, raw),
+    ropSigns: normalizeRopSigns(sev, raw, reasons),
     decision: { code, reasons },
     quality: {
       ok: bool(quality.ok) ?? code !== 'RETAKE',

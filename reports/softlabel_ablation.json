@@ -2,32 +2,32 @@
   "arms": {
     "soft": {
       "42": {
-        "run": "sev_soft_s42",
-        "temperature": 1.2159917653841898,
+        "run": "sev_mt_effb3_s42",
+        "temperature": 1.7553573537243863,
         "farfum_test": {
           "n": 238,
           "n_labelled": 238,
-          "auc_plus": 0.990916955017301,
-          "auc_preplus_or_worse": 0.915809033733562,
-          "macro_auc_ovr": 0.8386455050222175,
+          "auc_plus": 0.960553633217993,
+          "auc_preplus_or_worse": 0.9356060606060606,
+          "macro_auc_ovr": 0.84854445934486,
           "plus_threshold": 0.5,
           "plus_sens": 0.17647058823529413,
           "plus_spec": 1.0,
           "preplus_or_worse_threshold": 0.5,
-          "preplus_or_worse_sens": 0.8490566037735849,
-          "preplus_or_worse_spec": 0.8484848484848485,
-          "accuracy": 0.6260504201680672,
+          "preplus_or_worse_sens": 0.8679245283018868,
+          "preplus_or_worse_spec": 0.9015151515151515,
+          "accuracy": 0.6512605042016807,
           "preplus_recall": 0.5789473684210527,
-          "qwk": 0.6846508858121185,
-          "spearman_vsi_label": 0.7921600906840439,
-          "spearman_vsi_grader_mean": 0.7642365824731148,
+          "qwk": 0.7065569387088149,
+          "spearman_vsi_label": 0.8092720161339516,
+          "spearman_vsi_grader_mean": 0.8133323737036867,
           "n_soft": 238,
-          "ece": 0.10538683911395579,
-          "ece_plus": 0.21151677218892728,
+          "ece": 0.042931520195943075,
+          "ece_plus": 0.22088909137764184,
           "confusion_matrix": [
             [
-              112,
-              20,
+              120,
+              12,
               0
             ],
             [
@@ -37,8 +37,8 @@
             ],
             [
               0,
-              53,
-              15
+              55,
+              13
             ]
           ],
           "classes_present": [
@@ -46,13 +46,18 @@
             1,
             2
           ],
+          "pred_class_counts": {
+            "0": 136,
+            "1": 89,
+            "2": 13
+          },
           "n_nonfinite": 0,
           "n_patients": 10,
           "ci": {
             "auc_plus": {
-              "point": 0.990916955017301,
-              "lo": 0.9766909766909767,
-              "hi": 1.0,
+              "point": 0.960553633217993,
+              "lo": 0.9169169169169169,
+              "hi": 0.9928170594837261,
               "n_boot_valid": 881,
               "n_boot": 1000,
               "n_patients": 10,
@@ -60,9 +65,9 @@
               "alpha": 0.05
             },
             "auc_preplus_or_worse": {
-              "point": 0.915809033733562,
-              "lo": 0.6786038577261981,
-              "hi": 1.0,
+              "point": 0.9356060606060606,
+              "lo": 0.7146610928622159,
+              "hi": 0.9996863287365005,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -70,9 +75,9 @@
               "alpha": 0.05
             },
             "qwk": {
-              "point": 0.6846508858121185,
-              "lo": 0.20309151080616497,
-              "hi": 0.7484230421697722,
+              "point": 0.7065569387088149,
+              "lo": 0.27787153600335013,
+              "hi": 0.793465420051694,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -90,9 +95,9 @@
               "alpha": 0.05
             },
             "spearman_vsi_grader_mean": {
-              "point": 0.7642365824731148,
-              "lo": 0.20591172371462965,
-              "hi": 0.8766870019824133,
+              "point": 0.8133323737036867,
+              "lo": 0.35771288069162277,
+              "hi": 0.8881790405285157,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -102,18 +107,18 @@
           },
           "n_disagree": 52,
           "n_agree": 186,
-          "ece_disagree": 0.22960006510638473,
-          "ece_agree": 0.14246911232662057,
-          "soft_nll": 0.9401961634680989,
-          "spearman_unc_grader_disagreement": -0.06467564857831583,
-          "auc_unc_detects_disagreement": 0.45481803143093463,
-          "mean_entropy_disagree": 0.6127595501108866,
-          "mean_entropy_agree": 0.6531951329204768,
+          "ece_disagree": 0.2703961960376992,
+          "ece_agree": 0.11829680770288015,
+          "soft_nll": 1.0081626932384042,
+          "spearman_unc_grader_disagreement": -0.019387894653911608,
+          "auc_unc_detects_disagreement": 0.48645574855252277,
+          "mean_entropy_disagree": 0.6723441965571093,
+          "mean_entropy_agree": 0.6729002666884045,
           "ci_extra": {
             "auc_unc_detects_disagreement": {
-              "point": 0.45481803143093463,
-              "lo": 0.28511068158067204,
-              "hi": 0.6850584867411791,
+              "point": 0.48645574855252277,
+              "lo": 0.2581047238305303,
+              "hi": 0.7338441212573132,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -121,9 +126,9 @@
               "alpha": 0.05
             },
             "ece_disagree": {
-              "point": 0.22960006510638473,
-              "lo": 0.21011912992172346,
-              "hi": 0.24763796805514524,
+              "point": 0.2703961960376992,
+              "lo": 0.2686070184827235,
+              "hi": 0.2720528419219359,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -136,243 +141,23 @@
           "czech": {
             "n": 1391,
             "n_labelled": 1391,
-            "auc_plus": 0.7654376602675168,
-            "auc_preplus_or_worse": 0.7977510568993,
-            "macro_auc_ovr": 0.7815943585834084,
+            "auc_plus": 0.771238478065008,
+            "auc_preplus_or_worse": 0.7878115831542958,
+            "macro_auc_ovr": 0.7795296509344607,
             "plus_threshold": 0.5,
-            "plus_sens": 0.1851063829787234,
+            "plus_sens": 0.16170212765957448,
             "plus_spec": 1.0,
             "preplus_or_worse_threshold": 0.5,
-            "preplus_or_worse_sens": 0.20638297872340425,
-            "preplus_or_worse_spec": 0.997828447339848,
-            "accuracy": 0.723939611790079,
-            "preplus_recall": null,
-            "qwk": 0.23384655339394345,
-            "spearman_vsi_label": 0.4873173343735465,
-            "spearman_vsi_grader_mean": 0.4873173343735465,
-            "n_soft": 1391,
-            "ece": 0.22485776132661167,
-            "ece_plus": 0.2787923688519915,
-            "confusion_matrix": [
-              [
-                919,
-                2,
-                0
-              ],
-              [
-                0,
-                0,
-                0
-              ],
-              [
-                381,
-                1,
-                88
-              ]
-            ],
-            "classes_present": [
-              0,
-              2
-            ],
-            "n_nonfinite": 0,
-            "n_patients": 29,
-            "ci": {
-              "auc_plus": {
-                "point": 0.7654376602675168,
-                "lo": 0.7181753721776996,
-                "hi": 0.8034114421178531,
-                "n_boot_valid": 140,
-                "n_boot": 200,
-                "n_patients": 29,
-                "n_images": 1391,
-                "alpha": 0.05
-              },
-              "auc_preplus_or_worse": {
-                "point": 0.7977510568993,
-                "lo": 0.7479909605157322,
-                "hi": 0.8376721362263716,
-                "n_boot_valid": 140,
-                "n_boot": 200,
-                "n_patients": 29,
-                "n_images": 1391,
-                "alpha": 0.05
-              },
-              "qwk": {
-                "point": 0.23384655339394345,
-                "lo": 0.1370832994580895,
-                "hi": 0.24289437811920614,
-                "n_boot_valid": 140,
-                "n_boot": 200,
-                "n_patients": 29,
-                "n_images": 1391,
-                "alpha": 0.05
-              },
-              "spearman_vsi_grader_mean": {
-                "point": 0.4873173343735465,
-                "lo": 0.41198536073655967,
-                "hi": 0.5657030845251042,
-                "n_boot_valid": 140,
-                "n_boot": 200,
-                "n_patients": 29,
-                "n_images": 1391,
-                "alpha": 0.05
-              }
-            }
-          }
-        }
-      },
-      "1": {
-        "run": "sev_soft_s1",
-        "temperature": 1.2468182066106832,
-        "farfum_test": {
-          "n": 238,
-          "n_labelled": 238,
-          "auc_plus": 0.9788927335640139,
-          "auc_preplus_or_worse": 0.9193110348770727,
-          "macro_auc_ovr": 0.806099870894303,
-          "plus_threshold": 0.5,
-          "plus_sens": 0.0,
-          "plus_spec": 1.0,
-          "preplus_or_worse_threshold": 0.5,
-          "preplus_or_worse_sens": 0.6415094339622641,
-          "preplus_or_worse_spec": 0.9924242424242424,
-          "accuracy": 0.5630252100840336,
-          "preplus_recall": 0.02631578947368421,
-          "qwk": 0.5979128666686602,
-          "spearman_vsi_label": 0.7958894090093259,
-          "spearman_vsi_grader_mean": 0.7517052299060779,
-          "n_soft": 238,
-          "ece": 0.19574772073330313,
-          "ece_plus": 0.25438636048252783,
-          "confusion_matrix": [
-            [
-              132,
-              0,
-              0
-            ],
-            [
-              37,
-              1,
-              0
-            ],
-            [
-              3,
-              64,
-              1
-            ]
-          ],
-          "classes_present": [
-            0,
-            1,
-            2
-          ],
-          "n_nonfinite": 0,
-          "n_patients": 10,
-          "ci": {
-            "auc_plus": {
-              "point": 0.9788927335640139,
-              "lo": 0.9547235887601101,
-              "hi": 0.9972657404670411,
-              "n_boot_valid": 881,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            },
-            "auc_preplus_or_worse": {
-              "point": 0.9193110348770727,
-              "lo": 0.7023297149345807,
-              "hi": 0.9983965598043554,
-              "n_boot_valid": 1000,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            },
-            "qwk": {
-              "point": 0.5979128666686602,
-              "lo": 0.0,
-              "hi": 0.7161687983164248,
-              "n_boot_valid": 1000,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            },
-            "preplus_recall": {
-              "point": 0.02631578947368421,
-              "lo": 0.0,
-              "hi": 0.038461538461538464,
-              "n_boot_valid": 970,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            },
-            "spearman_vsi_grader_mean": {
-              "point": 0.7517052299060779,
-              "lo": 0.15490966297664907,
-              "hi": 0.8746469998804021,
-              "n_boot_valid": 1000,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            }
-          },
-          "n_disagree": 52,
-          "n_agree": 186,
-          "ece_disagree": 0.20727147200147822,
-          "ece_agree": 0.2733780018114853,
-          "soft_nll": 1.243962356516125,
-          "spearman_unc_grader_disagreement": -0.30783832732928357,
-          "auc_unc_detects_disagreement": 0.2849462365591398,
-          "mean_entropy_disagree": 0.5018566597028925,
-          "mean_entropy_agree": 0.6494869496483409,
-          "ci_extra": {
-            "auc_unc_detects_disagreement": {
-              "point": 0.2849462365591398,
-              "lo": 0.09895708514887436,
-              "hi": 0.5438819875776397,
-              "n_boot_valid": 886,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            },
-            "ece_disagree": {
-              "point": 0.20727147200147822,
-              "lo": 0.17966918365171863,
-              "hi": 0.23708194341921862,
-              "n_boot_valid": 886,
-              "n_boot": 1000,
-              "n_patients": 10,
-              "n_images": 238,
-              "alpha": 0.05
-            }
-          }
-        },
-        "other_test": {
-          "czech": {
-            "n": 1391,
-            "n_labelled": 1391,
-            "auc_plus": 0.903495275717883,
-            "auc_preplus_or_worse": 0.9379617437105828,
-            "macro_auc_ovr": 0.9207360177420473,
-            "plus_threshold": 0.5,
-            "plus_sens": 0.16382978723404254,
-            "plus_spec": 1.0,
-            "preplus_or_worse_threshold": 0.5,
-            "preplus_or_worse_sens": 0.2,
+            "preplus_or_worse_sens": 0.1829787234042553,
             "preplus_or_worse_spec": 1.0,
-            "accuracy": 0.7232207045291158,
+            "accuracy": 0.719626168224299,
             "preplus_recall": null,
-            "qwk": 0.22622289970452458,
-            "spearman_vsi_label": 0.7164182546298975,
-            "spearman_vsi_grader_mean": 0.7164182546298975,
+            "qwk": 0.21361165470754506,
+            "spearman_vsi_label": 0.47136664684874063,
+            "spearman_vsi_grader_mean": 0.47136664684874063,
             "n_soft": 1391,
-            "ece": 0.21636704341981167,
-            "ece_plus": 0.2869473337710007,
+            "ece": 0.22560868335198878,
+            "ece_plus": 0.2843560509932998,
             "confusion_matrix": [
               [
                 921,
@@ -385,22 +170,26 @@
                 0
               ],
               [
-                385,
+                390,
                 0,
-                85
+                80
               ]
             ],
             "classes_present": [
               0,
               2
             ],
+            "pred_class_counts": {
+              "0": 1311,
+              "2": 80
+            },
             "n_nonfinite": 0,
             "n_patients": 29,
             "ci": {
               "auc_plus": {
-                "point": 0.903495275717883,
-                "lo": 0.8572688716001214,
-                "hi": 0.9369761432552678,
+                "point": 0.771238478065008,
+                "lo": 0.7260457806666367,
+                "hi": 0.80820655780319,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -408,9 +197,9 @@
                 "alpha": 0.05
               },
               "auc_preplus_or_worse": {
-                "point": 0.9379617437105828,
-                "lo": 0.886046673070474,
-                "hi": 0.9695157021693375,
+                "point": 0.7878115831542958,
+                "lo": 0.7314044658133575,
+                "hi": 0.8313195631573351,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -418,9 +207,9 @@
                 "alpha": 0.05
               },
               "qwk": {
-                "point": 0.22622289970452458,
-                "lo": 0.13213081096935053,
-                "hi": 0.23619237755269595,
+                "point": 0.21361165470754506,
+                "lo": 0.12392484342379961,
+                "hi": 0.22318567637601802,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -428,9 +217,9 @@
                 "alpha": 0.05
               },
               "spearman_vsi_grader_mean": {
-                "point": 0.7164182546298975,
-                "lo": 0.6284049466027481,
-                "hi": 0.7977708277955214,
+                "point": 0.47136664684874063,
+                "lo": 0.3858641027119076,
+                "hi": 0.5524480493956161,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -441,44 +230,44 @@
           }
         }
       },
-      "2": {
-        "run": "sev_soft_s2",
-        "temperature": 1.2151353308609523,
+      "1": {
+        "run": "sev_soft_s1",
+        "temperature": 2.082434467134558,
         "farfum_test": {
           "n": 238,
           "n_labelled": 238,
-          "auc_plus": 0.9897923875432526,
-          "auc_preplus_or_worse": 0.8557747284162378,
-          "macro_auc_ovr": 0.7761978105829881,
+          "auc_plus": 0.9751730103806229,
+          "auc_preplus_or_worse": 0.8919382504288165,
+          "macro_auc_ovr": 0.8686304385258592,
           "plus_threshold": 0.5,
-          "plus_sens": 0.11764705882352941,
-          "plus_spec": 1.0,
+          "plus_sens": 0.3235294117647059,
+          "plus_spec": 0.9941176470588236,
           "preplus_or_worse_threshold": 0.5,
-          "preplus_or_worse_sens": 0.8207547169811321,
-          "preplus_or_worse_spec": 0.6363636363636364,
-          "accuracy": 0.4789915966386555,
-          "preplus_recall": 0.5,
-          "qwk": 0.527384536544744,
-          "spearman_vsi_label": 0.721602222891723,
-          "spearman_vsi_grader_mean": 0.7046381215094337,
+          "preplus_or_worse_sens": 0.8773584905660378,
+          "preplus_or_worse_spec": 0.6818181818181818,
+          "accuracy": 0.592436974789916,
+          "preplus_recall": 0.6842105263157895,
+          "qwk": 0.6306295754026354,
+          "spearman_vsi_label": 0.7509129553262217,
+          "spearman_vsi_grader_mean": 0.7615143882550647,
           "n_soft": 238,
-          "ece": 0.14395093243444523,
-          "ece_plus": 0.19487616719046846,
+          "ece": 0.13587140469577236,
+          "ece_plus": 0.16211043281827084,
           "confusion_matrix": [
             [
-              86,
-              46,
+              91,
+              41,
               0
             ],
             [
-              19,
-              19,
-              0
+              11,
+              26,
+              1
             ],
             [
-              0,
-              59,
-              9
+              3,
+              41,
+              24
             ]
           ],
           "classes_present": [
@@ -486,13 +275,18 @@
             1,
             2
           ],
+          "pred_class_counts": {
+            "0": 105,
+            "1": 108,
+            "2": 25
+          },
           "n_nonfinite": 0,
           "n_patients": 10,
           "ci": {
             "auc_plus": {
-              "point": 0.9897923875432526,
-              "lo": 0.9761761761761761,
-              "hi": 0.9995519713261649,
+              "point": 0.9751730103806229,
+              "lo": 0.931917211328976,
+              "hi": 1.0,
               "n_boot_valid": 881,
               "n_boot": 1000,
               "n_patients": 10,
@@ -500,9 +294,9 @@
               "alpha": 0.05
             },
             "auc_preplus_or_worse": {
-              "point": 0.8557747284162378,
-              "lo": 0.5179699573734808,
-              "hi": 0.9977808968185894,
+              "point": 0.8919382504288165,
+              "lo": 0.7062759456700505,
+              "hi": 0.9662573991333535,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -510,9 +304,9 @@
               "alpha": 0.05
             },
             "qwk": {
-              "point": 0.527384536544744,
-              "lo": 0.016054014345107556,
-              "hi": 0.6250913132856984,
+              "point": 0.6306295754026354,
+              "lo": 0.09195399695058641,
+              "hi": 0.7432271205169075,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -520,8 +314,8 @@
               "alpha": 0.05
             },
             "preplus_recall": {
-              "point": 0.5,
-              "lo": 0.09090909090909091,
+              "point": 0.6842105263157895,
+              "lo": 0.18181818181818182,
               "hi": 1.0,
               "n_boot_valid": 970,
               "n_boot": 1000,
@@ -530,9 +324,9 @@
               "alpha": 0.05
             },
             "spearman_vsi_grader_mean": {
-              "point": 0.7046381215094337,
-              "lo": 0.07225152182413994,
-              "hi": 0.8557148892209253,
+              "point": 0.7615143882550647,
+              "lo": 0.3462726548503379,
+              "hi": 0.8425884082009143,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -542,18 +336,18 @@
           },
           "n_disagree": 52,
           "n_agree": 186,
-          "ece_disagree": 0.09452493284211606,
-          "ece_agree": 0.19076307962292163,
-          "soft_nll": 0.9345602787690008,
-          "spearman_unc_grader_disagreement": 0.10611542341110398,
-          "auc_unc_detects_disagreement": 0.5741315136476427,
-          "mean_entropy_disagree": 0.756110358538159,
-          "mean_entropy_agree": 0.7375155205139627,
+          "ece_disagree": 0.25494689255388026,
+          "ece_agree": 0.15132959201119964,
+          "soft_nll": 0.8482682772865248,
+          "spearman_unc_grader_disagreement": 0.13023929233161996,
+          "auc_unc_detects_disagreement": 0.5909842845326716,
+          "mean_entropy_disagree": 0.6910774702974051,
+          "mean_entropy_agree": 0.6498912711629284,
           "ci_extra": {
             "auc_unc_detects_disagreement": {
-              "point": 0.5741315136476427,
-              "lo": 0.3895125782222556,
-              "hi": 0.7826791815210933,
+              "point": 0.5909842845326716,
+              "lo": 0.38490706191265894,
+              "hi": 0.8462370276665027,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -561,9 +355,9 @@
               "alpha": 0.05
             },
             "ece_disagree": {
-              "point": 0.09452493284211606,
-              "lo": 0.09452493284211604,
-              "hi": 0.19913142190369731,
+              "point": 0.25494689255388026,
+              "lo": 0.2464671525478397,
+              "hi": 0.318224729833691,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -576,28 +370,28 @@
           "czech": {
             "n": 1391,
             "n_labelled": 1391,
-            "auc_plus": 0.9081675791808164,
-            "auc_preplus_or_worse": 0.8800921754799362,
-            "macro_auc_ovr": 0.8941321874927808,
+            "auc_plus": 0.6750386952202739,
+            "auc_preplus_or_worse": 0.8089611199667337,
+            "macro_auc_ovr": 0.7419993300529026,
             "plus_threshold": 0.5,
-            "plus_sens": 0.23404255319148937,
+            "plus_sens": 0.11063829787234042,
             "plus_spec": 1.0,
             "preplus_or_worse_threshold": 0.5,
-            "preplus_or_worse_sens": 0.3,
-            "preplus_or_worse_spec": 0.997828447339848,
-            "accuracy": 0.7440690150970525,
+            "preplus_or_worse_sens": 0.14893617021276595,
+            "preplus_or_worse_spec": 0.998914223669924,
+            "accuracy": 0.7045291157440691,
             "preplus_recall": null,
-            "qwk": 0.30817878274506805,
-            "spearman_vsi_label": 0.6255345422673869,
-            "spearman_vsi_grader_mean": 0.6255345422673869,
+            "qwk": 0.16664956523753893,
+            "spearman_vsi_label": 0.4872908376725795,
+            "spearman_vsi_grader_mean": 0.4872908376725795,
             "n_soft": 1391,
-            "ece": 0.16362769044215902,
-            "ece_plus": 0.25794461580587885,
+            "ece": 0.23503096537088833,
+            "ece_plus": 0.2939259187681666,
             "confusion_matrix": [
               [
-                920,
+                921,
                 0,
-                1
+                0
               ],
               [
                 0,
@@ -605,22 +399,27 @@
                 0
               ],
               [
-                348,
-                7,
-                115
+                406,
+                5,
+                59
               ]
             ],
             "classes_present": [
               0,
               2
             ],
+            "pred_class_counts": {
+              "0": 1327,
+              "1": 5,
+              "2": 59
+            },
             "n_nonfinite": 0,
             "n_patients": 29,
             "ci": {
               "auc_plus": {
-                "point": 0.9081675791808164,
-                "lo": 0.8834461331364647,
-                "hi": 0.929644247343701,
+                "point": 0.6750386952202739,
+                "lo": 0.6245400257999785,
+                "hi": 0.7216482626314069,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -628,9 +427,9 @@
                 "alpha": 0.05
               },
               "auc_preplus_or_worse": {
-                "point": 0.8800921754799362,
-                "lo": 0.8460722870187486,
-                "hi": 0.9077696356638566,
+                "point": 0.8089611199667337,
+                "lo": 0.7552529020046805,
+                "hi": 0.8537443081727509,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -638,9 +437,9 @@
                 "alpha": 0.05
               },
               "qwk": {
-                "point": 0.30817878274506805,
-                "lo": 0.1879173398560018,
-                "hi": 0.32142371626661287,
+                "point": 0.16664956523753893,
+                "lo": 0.09431540569699515,
+                "hi": 0.1745860762262251,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -648,9 +447,238 @@
                 "alpha": 0.05
               },
               "spearman_vsi_grader_mean": {
-                "point": 0.6255345422673869,
-                "lo": 0.5684578391995438,
-                "hi": 0.6924186642312592,
+                "point": 0.4872908376725795,
+                "lo": 0.3918942938167269,
+                "hi": 0.5873208284751203,
+                "n_boot_valid": 140,
+                "n_boot": 200,
+                "n_patients": 29,
+                "n_images": 1391,
+                "alpha": 0.05
+              }
+            }
+          }
+        }
+      },
+      "2": {
+        "run": "sev_soft_s2",
+        "temperature": 1.3227835169191162,
+        "farfum_test": {
+          "n": 238,
+          "n_labelled": 238,
+          "auc_plus": 0.9362456747404845,
+          "auc_preplus_or_worse": 0.8973341909662664,
+          "macro_auc_ovr": 0.8193950429548819,
+          "plus_threshold": 0.5,
+          "plus_sens": 0.3382352941176471,
+          "plus_spec": 0.9941176470588236,
+          "preplus_or_worse_threshold": 0.5,
+          "preplus_or_worse_sens": 0.8867924528301887,
+          "preplus_or_worse_spec": 0.5681818181818182,
+          "accuracy": 0.5462184873949579,
+          "preplus_recall": 0.6578947368421053,
+          "qwk": 0.6106870229007634,
+          "spearman_vsi_label": 0.7503533587864739,
+          "spearman_vsi_grader_mean": 0.7545987186582569,
+          "n_soft": 238,
+          "ece": 0.13961527489306186,
+          "ece_plus": 0.16164898380457632,
+          "confusion_matrix": [
+            [
+              79,
+              52,
+              1
+            ],
+            [
+              12,
+              25,
+              1
+            ],
+            [
+              0,
+              42,
+              26
+            ]
+          ],
+          "classes_present": [
+            0,
+            1,
+            2
+          ],
+          "pred_class_counts": {
+            "0": 91,
+            "1": 119,
+            "2": 28
+          },
+          "n_nonfinite": 0,
+          "n_patients": 10,
+          "ci": {
+            "auc_plus": {
+              "point": 0.9362456747404845,
+              "lo": 0.8634137493197895,
+              "hi": 0.9895266024298283,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "auc_preplus_or_worse": {
+              "point": 0.8973341909662664,
+              "lo": 0.6303895371518886,
+              "hi": 0.9977803334967601,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "qwk": {
+              "point": 0.6106870229007634,
+              "lo": 0.036054313196954714,
+              "hi": 0.7426114640670308,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "preplus_recall": {
+              "point": 0.6578947368421053,
+              "lo": 0.18181818181818182,
+              "hi": 1.0,
+              "n_boot_valid": 970,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "spearman_vsi_grader_mean": {
+              "point": 0.7545987186582569,
+              "lo": 0.22373947551233847,
+              "hi": 0.8636710040053884,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            }
+          },
+          "n_disagree": 52,
+          "n_agree": 186,
+          "ece_disagree": 0.17801909142326033,
+          "ece_agree": 0.1504269866059983,
+          "soft_nll": 0.9270688509115003,
+          "spearman_unc_grader_disagreement": 0.3978218383947664,
+          "auc_unc_detects_disagreement": 0.7779156327543424,
+          "mean_entropy_disagree": 0.7695540537823551,
+          "mean_entropy_agree": 0.636953901145374,
+          "ci_extra": {
+            "auc_unc_detects_disagreement": {
+              "point": 0.7779156327543424,
+              "lo": 0.6474875625917293,
+              "hi": 0.9043541528239203,
+              "n_boot_valid": 886,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ece_disagree": {
+              "point": 0.17801909142326033,
+              "lo": 0.1381253706505345,
+              "hi": 0.2980979756753279,
+              "n_boot_valid": 886,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            }
+          }
+        },
+        "other_test": {
+          "czech": {
+            "n": 1391,
+            "n_labelled": 1391,
+            "auc_plus": 0.7750479358698916,
+            "auc_preplus_or_worse": 0.8302654376602675,
+            "macro_auc_ovr": 0.8026503338184674,
+            "plus_threshold": 0.5,
+            "plus_sens": 0.17872340425531916,
+            "plus_spec": 1.0,
+            "preplus_or_worse_threshold": 0.5,
+            "preplus_or_worse_sens": 0.20638297872340425,
+            "preplus_or_worse_spec": 0.998914223669924,
+            "accuracy": 0.7275341480948958,
+            "preplus_recall": null,
+            "qwk": 0.24124833947649083,
+            "spearman_vsi_label": 0.5398819268976347,
+            "spearman_vsi_grader_mean": 0.5398819268976347,
+            "n_soft": 1391,
+            "ece": 0.23239952797357238,
+            "ece_plus": 0.2758942979961165,
+            "confusion_matrix": [
+              [
+                921,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                379,
+                0,
+                91
+              ]
+            ],
+            "classes_present": [
+              0,
+              2
+            ],
+            "pred_class_counts": {
+              "0": 1300,
+              "2": 91
+            },
+            "n_nonfinite": 0,
+            "n_patients": 29,
+            "ci": {
+              "auc_plus": {
+                "point": 0.7750479358698916,
+                "lo": 0.7229246970005802,
+                "hi": 0.8111856581963662,
+                "n_boot_valid": 140,
+                "n_boot": 200,
+                "n_patients": 29,
+                "n_images": 1391,
+                "alpha": 0.05
+              },
+              "auc_preplus_or_worse": {
+                "point": 0.8302654376602675,
+                "lo": 0.77623480275408,
+                "hi": 0.8659980012962822,
+                "n_boot_valid": 140,
+                "n_boot": 200,
+                "n_patients": 29,
+                "n_images": 1391,
+                "alpha": 0.05
+              },
+              "qwk": {
+                "point": 0.24124833947649083,
+                "lo": 0.14205408498588334,
+                "hi": 0.2516646047368497,
+                "n_boot_valid": 140,
+                "n_boot": 200,
+                "n_patients": 29,
+                "n_images": 1391,
+                "alpha": 0.05
+              },
+              "spearman_vsi_grader_mean": {
+                "point": 0.5398819268976347,
+                "lo": 0.4550876900702529,
+                "hi": 0.6212142323528201,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -665,42 +693,42 @@
     "hard": {
       "42": {
         "run": "sev_hard_s42",
-        "temperature": 1.7373115030028363,
+        "temperature": 2.322673919736534,
         "farfum_test": {
           "n": 238,
           "n_labelled": 238,
-          "auc_plus": 0.9948961937716263,
-          "auc_preplus_or_worse": 0.9476843910806175,
-          "macro_auc_ovr": 0.905860194950748,
+          "auc_plus": 0.9942041522491349,
+          "auc_preplus_or_worse": 0.9382146941109205,
+          "macro_auc_ovr": 0.9032185628217729,
           "plus_threshold": 0.5,
-          "plus_sens": 0.08823529411764706,
+          "plus_sens": 0.5441176470588235,
           "plus_spec": 1.0,
           "preplus_or_worse_threshold": 0.5,
-          "preplus_or_worse_sens": 0.9716981132075472,
-          "preplus_or_worse_spec": 0.5227272727272727,
-          "accuracy": 0.47058823529411764,
-          "preplus_recall": 0.8947368421052632,
-          "qwk": 0.4888525260789528,
-          "spearman_vsi_label": 0.8307474030572036,
-          "spearman_vsi_grader_mean": 0.761590313399922,
+          "preplus_or_worse_sens": 0.8867924528301887,
+          "preplus_or_worse_spec": 0.8257575757575758,
+          "accuracy": 0.7310924369747899,
+          "preplus_recall": 0.6842105263157895,
+          "qwk": 0.796711509715994,
+          "spearman_vsi_label": 0.8206428587888622,
+          "spearman_vsi_grader_mean": 0.809930556847525,
           "n_soft": 238,
-          "ece": 0.1828185373432243,
-          "ece_plus": 0.19914145905436867,
+          "ece": 0.05172557922548038,
+          "ece_plus": 0.13761171994420898,
           "confusion_matrix": [
             [
-              70,
-              62,
+              110,
+              22,
               0
             ],
             [
-              4,
-              34,
+              12,
+              26,
               0
             ],
             [
               0,
-              60,
-              8
+              30,
+              38
             ]
           ],
           "classes_present": [
@@ -708,13 +736,18 @@
             1,
             2
           ],
+          "pred_class_counts": {
+            "0": 122,
+            "1": 78,
+            "2": 38
+          },
           "n_nonfinite": 0,
           "n_patients": 10,
           "ci": {
             "auc_plus": {
-              "point": 0.9948961937716263,
-              "lo": 0.9865497076023392,
-              "hi": 1.0,
+              "point": 0.9942041522491349,
+              "lo": 0.9844470046082949,
+              "hi": 0.9997521224515089,
               "n_boot_valid": 881,
               "n_boot": 1000,
               "n_patients": 10,
@@ -722,9 +755,9 @@
               "alpha": 0.05
             },
             "auc_preplus_or_worse": {
-              "point": 0.9476843910806175,
-              "lo": 0.7618097392981807,
-              "hi": 1.0,
+              "point": 0.9382146941109205,
+              "lo": 0.7230990027296047,
+              "hi": 0.997865808331384,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -732,9 +765,9 @@
               "alpha": 0.05
             },
             "qwk": {
-              "point": 0.4888525260789528,
-              "lo": 0.14652539713440993,
-              "hi": 0.6138613996179682,
+              "point": 0.796711509715994,
+              "lo": 0.03960825126958306,
+              "hi": 0.8597014925373134,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -742,9 +775,9 @@
               "alpha": 0.05
             },
             "preplus_recall": {
-              "point": 0.8947368421052632,
-              "lo": 0.7272727272727273,
-              "hi": 1.0,
+              "point": 0.6842105263157895,
+              "lo": 0.0,
+              "hi": 0.9230769230769231,
               "n_boot_valid": 970,
               "n_boot": 1000,
               "n_patients": 10,
@@ -752,9 +785,9 @@
               "alpha": 0.05
             },
             "spearman_vsi_grader_mean": {
-              "point": 0.761590313399922,
-              "lo": 0.1641792571760076,
-              "hi": 0.8908145133015785,
+              "point": 0.809930556847525,
+              "lo": 0.30330369683816644,
+              "hi": 0.9031804405844981,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -764,18 +797,18 @@
           },
           "n_disagree": 52,
           "n_agree": 186,
-          "ece_disagree": 0.1766130590119584,
-          "ece_agree": 0.19333259504493466,
-          "soft_nll": 0.8525386816068147,
-          "spearman_unc_grader_disagreement": -0.1567311483854381,
-          "auc_unc_detects_disagreement": 0.3905086848635236,
-          "mean_entropy_disagree": 0.6813156472267041,
-          "mean_entropy_agree": 0.7351809669156723,
+          "ece_disagree": 0.09159338876139178,
+          "ece_agree": 0.05734596453713869,
+          "soft_nll": 0.6901773637494528,
+          "spearman_unc_grader_disagreement": 0.03270782227873638,
+          "auc_unc_detects_disagreement": 0.5228494623655914,
+          "mean_entropy_disagree": 0.5659386882355998,
+          "mean_entropy_agree": 0.5515724218300467,
           "ci_extra": {
             "auc_unc_detects_disagreement": {
-              "point": 0.3905086848635236,
-              "lo": 0.2496933842981637,
-              "hi": 0.6231955261336102,
+              "point": 0.5228494623655914,
+              "lo": 0.37585728275819164,
+              "hi": 0.6890213402999971,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -783,9 +816,9 @@
               "alpha": 0.05
             },
             "ece_disagree": {
-              "point": 0.1766130590119584,
-              "lo": 0.1172910985037511,
-              "hi": 0.3566466794583313,
+              "point": 0.09159338876139178,
+              "lo": 0.09159338876139178,
+              "hi": 0.24152771802149212,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -798,27 +831,27 @@
           "czech": {
             "n": 1391,
             "n_labelled": 1391,
-            "auc_plus": 0.8935176842932058,
-            "auc_preplus_or_worse": 0.891458174509668,
-            "macro_auc_ovr": 0.8924896620232402,
+            "auc_plus": 0.642084228521265,
+            "auc_preplus_or_worse": 0.7649894887610599,
+            "macro_auc_ovr": 0.7035426340471735,
             "plus_threshold": 0.5,
-            "plus_sens": 0.18085106382978725,
+            "plus_sens": 0.17659574468085107,
             "plus_spec": 1.0,
             "preplus_or_worse_threshold": 0.5,
-            "preplus_or_worse_sens": 0.3021276595744681,
+            "preplus_or_worse_sens": 0.21914893617021278,
             "preplus_or_worse_spec": 0.997828447339848,
-            "accuracy": 0.728253055355859,
+            "accuracy": 0.7253774263120057,
             "preplus_recall": null,
-            "qwk": 0.30160513818098833,
-            "spearman_vsi_label": 0.6416953045340091,
-            "spearman_vsi_grader_mean": 0.6416953045340091,
+            "qwk": 0.2452120052357305,
+            "spearman_vsi_label": 0.42108451018858783,
+            "spearman_vsi_grader_mean": 0.42108451018858783,
             "n_soft": 1391,
-            "ece": 0.1684755929892383,
-            "ece_plus": 0.27330240591097665,
+            "ece": 0.21097789198541914,
+            "ece_plus": 0.2791515539975568,
             "confusion_matrix": [
               [
-                921,
-                0,
+                920,
+                1,
                 0
               ],
               [
@@ -827,22 +860,27 @@
                 0
               ],
               [
-                336,
-                42,
-                92
+                374,
+                7,
+                89
               ]
             ],
             "classes_present": [
               0,
               2
             ],
+            "pred_class_counts": {
+              "0": 1294,
+              "1": 8,
+              "2": 89
+            },
             "n_nonfinite": 0,
             "n_patients": 29,
             "ci": {
               "auc_plus": {
-                "point": 0.8935176842932058,
-                "lo": 0.8492943688033285,
-                "hi": 0.9224471617156844,
+                "point": 0.642084228521265,
+                "lo": 0.5965028138956299,
+                "hi": 0.6786134290157185,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -850,9 +888,9 @@
                 "alpha": 0.05
               },
               "auc_preplus_or_worse": {
-                "point": 0.891458174509668,
-                "lo": 0.843330645089977,
-                "hi": 0.9229637465323918,
+                "point": 0.7649894887610599,
+                "lo": 0.7041787954713487,
+                "hi": 0.8126043166164858,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -860,9 +898,9 @@
                 "alpha": 0.05
               },
               "qwk": {
-                "point": 0.30160513818098833,
-                "lo": 0.18359901900674436,
-                "hi": 0.3135504361048307,
+                "point": 0.2452120052357305,
+                "lo": 0.1446710707210287,
+                "hi": 0.25513331594525795,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -870,9 +908,9 @@
                 "alpha": 0.05
               },
               "spearman_vsi_grader_mean": {
-                "point": 0.6416953045340091,
-                "lo": 0.5666622288778427,
-                "hi": 0.7195631694931488,
+                "point": 0.42108451018858783,
+                "lo": 0.31983234546865263,
+                "hi": 0.520300454189747,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -885,42 +923,42 @@
       },
       "1": {
         "run": "sev_hard_s1",
-        "temperature": 1.2451367301966934,
+        "temperature": 2.1966931460424313,
         "farfum_test": {
           "n": 238,
           "n_labelled": 238,
-          "auc_plus": 0.9698961937716263,
-          "auc_preplus_or_worse": 0.9378216123499142,
-          "macro_auc_ovr": 0.8199410230931451,
+          "auc_plus": 0.9439446366782007,
+          "auc_preplus_or_worse": 0.9396083476272156,
+          "macro_auc_ovr": 0.8821053807333844,
           "plus_threshold": 0.5,
-          "plus_sens": 0.0,
-          "plus_spec": 1.0,
+          "plus_sens": 0.3235294117647059,
+          "plus_spec": 0.9941176470588236,
           "preplus_or_worse_threshold": 0.5,
-          "preplus_or_worse_sens": 0.6698113207547169,
-          "preplus_or_worse_spec": 0.9924242424242424,
-          "accuracy": 0.5714285714285714,
-          "preplus_recall": 0.13157894736842105,
-          "qwk": 0.6097175827512906,
-          "spearman_vsi_label": 0.818507843926734,
-          "spearman_vsi_grader_mean": 0.7618403108281103,
+          "preplus_or_worse_sens": 0.9433962264150944,
+          "preplus_or_worse_spec": 0.6439393939393939,
+          "accuracy": 0.5882352941176471,
+          "preplus_recall": 0.7894736842105263,
+          "qwk": 0.6490943010170308,
+          "spearman_vsi_label": 0.7953934255753399,
+          "spearman_vsi_grader_mean": 0.7951168203527694,
           "n_soft": 238,
-          "ece": 0.2224140656547528,
-          "ece_plus": 0.2700797849004061,
+          "ece": 0.17330769312405314,
+          "ece_plus": 0.15882030831295316,
           "confusion_matrix": [
             [
-              131,
-              1,
+              88,
+              44,
               0
             ],
             [
-              33,
-              5,
-              0
+              7,
+              30,
+              1
             ],
             [
-              2,
-              66,
-              0
+              0,
+              46,
+              22
             ]
           ],
           "classes_present": [
@@ -928,13 +966,18 @@
             1,
             2
           ],
+          "pred_class_counts": {
+            "0": 95,
+            "1": 120,
+            "2": 23
+          },
           "n_nonfinite": 0,
           "n_patients": 10,
           "ci": {
             "auc_plus": {
-              "point": 0.9698961937716263,
-              "lo": 0.9461789375582479,
-              "hi": 0.9899776244639195,
+              "point": 0.9439446366782007,
+              "lo": 0.8946527172333624,
+              "hi": 0.9867372692631267,
               "n_boot_valid": 881,
               "n_boot": 1000,
               "n_patients": 10,
@@ -942,9 +985,9 @@
               "alpha": 0.05
             },
             "auc_preplus_or_worse": {
-              "point": 0.9378216123499142,
-              "lo": 0.7356496839949531,
-              "hi": 0.9995542186315731,
+              "point": 0.9396083476272156,
+              "lo": 0.7919322728863328,
+              "hi": 0.9943744107688366,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -952,9 +995,9 @@
               "alpha": 0.05
             },
             "qwk": {
-              "point": 0.6097175827512906,
-              "lo": 0.0,
-              "hi": 0.71587266181039,
+              "point": 0.6490943010170308,
+              "lo": 0.2264487796712147,
+              "hi": 0.7303986715856817,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -962,9 +1005,9 @@
               "alpha": 0.05
             },
             "preplus_recall": {
-              "point": 0.13157894736842105,
-              "lo": 0.0,
-              "hi": 0.19230769230769232,
+              "point": 0.7894736842105263,
+              "lo": 0.7272727272727273,
+              "hi": 1.0,
               "n_boot_valid": 970,
               "n_boot": 1000,
               "n_patients": 10,
@@ -972,9 +1015,9 @@
               "alpha": 0.05
             },
             "spearman_vsi_grader_mean": {
-              "point": 0.7618403108281103,
-              "lo": 0.16431051467366553,
-              "hi": 0.8877737619587966,
+              "point": 0.7951168203527694,
+              "lo": 0.38966739894166674,
+              "hi": 0.8602940741157289,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -984,18 +1027,18 @@
           },
           "n_disagree": 52,
           "n_agree": 186,
-          "ece_disagree": 0.16466138974078715,
-          "ece_agree": 0.3219275815658097,
-          "soft_nll": 1.518129929882889,
-          "spearman_unc_grader_disagreement": -0.2625505734048793,
-          "auc_unc_detects_disagreement": 0.3165839536807279,
-          "mean_entropy_disagree": 0.4201092180029098,
-          "mean_entropy_agree": 0.5238104193856113,
+          "ece_disagree": 0.20032944046201412,
+          "ece_agree": 0.1859228326183329,
+          "soft_nll": 0.9057025070337986,
+          "spearman_unc_grader_disagreement": 0.25470661602581585,
+          "auc_unc_detects_disagreement": 0.6779363110008272,
+          "mean_entropy_disagree": 0.6378113913290715,
+          "mean_entropy_agree": 0.4991238230974913,
           "ci_extra": {
             "auc_unc_detects_disagreement": {
-              "point": 0.3165839536807279,
-              "lo": 0.1615781080248874,
-              "hi": 0.5415498680085794,
+              "point": 0.6779363110008272,
+              "lo": 0.619261456628478,
+              "hi": 0.7166965811965812,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1003,9 +1046,9 @@
               "alpha": 0.05
             },
             "ece_disagree": {
-              "point": 0.16466138974078715,
-              "lo": 0.13249093648780774,
-              "hi": 0.1994054792540049,
+              "point": 0.20032944046201412,
+              "lo": 0.14229228429720006,
+              "hi": 0.3406582972220752,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1018,51 +1061,56 @@
           "czech": {
             "n": 1391,
             "n_labelled": 1391,
-            "auc_plus": 0.9038949338138471,
-            "auc_preplus_or_worse": 0.9320153856816135,
-            "macro_auc_ovr": 0.9179551597477302,
+            "auc_plus": 0.8063668075865733,
+            "auc_preplus_or_worse": 0.894144893386005,
+            "macro_auc_ovr": 0.8502523852426825,
             "plus_threshold": 0.5,
-            "plus_sens": 0.1702127659574468,
+            "plus_sens": 0.11702127659574468,
             "plus_spec": 1.0,
             "preplus_or_worse_threshold": 0.5,
-            "preplus_or_worse_sens": 0.20425531914893616,
-            "preplus_or_worse_spec": 1.0,
-            "accuracy": 0.7225017972681524,
+            "preplus_or_worse_sens": 0.16595744680851063,
+            "preplus_or_worse_spec": 0.995656894679696,
+            "accuracy": 0.7052480230050323,
             "preplus_recall": null,
-            "qwk": 0.2264504609786241,
-            "spearman_vsi_label": 0.707144599408028,
-            "spearman_vsi_grader_mean": 0.707144599408028,
+            "qwk": 0.17588218592506155,
+            "spearman_vsi_label": 0.6325352042740401,
+            "spearman_vsi_grader_mean": 0.6325352042740401,
             "n_soft": 1391,
-            "ece": 0.21927978998307893,
-            "ece_plus": 0.28628921232508,
+            "ece": 0.2064002481322822,
+            "ece_plus": 0.2884908620758655,
             "confusion_matrix": [
               [
-                921,
-                0,
-                0
-              ],
-              [
-                0,
-                0,
-                0
-              ],
-              [
-                384,
+                919,
                 2,
-                84
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                401,
+                7,
+                62
               ]
             ],
             "classes_present": [
               0,
               2
             ],
+            "pred_class_counts": {
+              "0": 1320,
+              "1": 9,
+              "2": 62
+            },
             "n_nonfinite": 0,
             "n_patients": 29,
             "ci": {
               "auc_plus": {
-                "point": 0.9038949338138471,
-                "lo": 0.8709901437474914,
-                "hi": 0.9279322899834631,
+                "point": 0.8063668075865733,
+                "lo": 0.7402103054426149,
+                "hi": 0.8570219463046345,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1070,9 +1118,9 @@
                 "alpha": 0.05
               },
               "auc_preplus_or_worse": {
-                "point": 0.9320153856816135,
-                "lo": 0.886745323050321,
-                "hi": 0.9595311136180456,
+                "point": 0.894144893386005,
+                "lo": 0.8155315526489346,
+                "hi": 0.9463008478412462,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1080,9 +1128,9 @@
                 "alpha": 0.05
               },
               "qwk": {
-                "point": 0.2264504609786241,
-                "lo": 0.13227990402523526,
-                "hi": 0.23642690294489468,
+                "point": 0.17588218592506155,
+                "lo": 0.09992539833689518,
+                "hi": 0.18339084564313468,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1090,9 +1138,9 @@
                 "alpha": 0.05
               },
               "spearman_vsi_grader_mean": {
-                "point": 0.707144599408028,
-                "lo": 0.6283098841808081,
-                "hi": 0.7857899513671558,
+                "point": 0.6325352042740401,
+                "lo": 0.5001333211990615,
+                "hi": 0.7416219639693881,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1105,42 +1153,42 @@
       },
       "2": {
         "run": "sev_hard_s2",
-        "temperature": 1.2738935879494524,
+        "temperature": 2.998900259458866,
         "farfum_test": {
           "n": 238,
           "n_labelled": 238,
-          "auc_plus": 0.9926470588235294,
-          "auc_preplus_or_worse": 0.8878644939965694,
-          "macro_auc_ovr": 0.8192933246242434,
+          "auc_plus": 0.916955017301038,
+          "auc_preplus_or_worse": 0.9342838765008576,
+          "macro_auc_ovr": 0.8717726137234388,
           "plus_threshold": 0.5,
-          "plus_sens": 0.16176470588235295,
-          "plus_spec": 1.0,
+          "plus_sens": 0.39705882352941174,
+          "plus_spec": 0.9941176470588236,
           "preplus_or_worse_threshold": 0.5,
-          "preplus_or_worse_sens": 0.8584905660377359,
-          "preplus_or_worse_spec": 0.6212121212121212,
-          "accuracy": 0.5084033613445378,
-          "preplus_recall": 0.6052631578947368,
-          "qwk": 0.5569169079973266,
-          "spearman_vsi_label": 0.7572523988972899,
-          "spearman_vsi_grader_mean": 0.728823983812047,
+          "preplus_or_worse_sens": 0.9056603773584906,
+          "preplus_or_worse_spec": 0.696969696969697,
+          "accuracy": 0.6386554621848739,
+          "preplus_recall": 0.7368421052631579,
+          "qwk": 0.6957396075727542,
+          "spearman_vsi_label": 0.7860631720786924,
+          "spearman_vsi_grader_mean": 0.7691643095576256,
           "n_soft": 238,
-          "ece": 0.12396185663230157,
-          "ece_plus": 0.2007808611527831,
+          "ece": 0.12724075719140698,
+          "ece_plus": 0.14251896969704222,
           "confusion_matrix": [
             [
-              87,
-              45,
-              0
+              97,
+              34,
+              1
             ],
             [
-              15,
-              23,
+              10,
+              28,
               0
             ],
             [
               0,
-              57,
-              11
+              41,
+              27
             ]
           ],
           "classes_present": [
@@ -1148,13 +1196,18 @@
             1,
             2
           ],
+          "pred_class_counts": {
+            "0": 107,
+            "1": 103,
+            "2": 28
+          },
           "n_nonfinite": 0,
           "n_patients": 10,
           "ci": {
             "auc_plus": {
-              "point": 0.9926470588235294,
-              "lo": 0.9838079572324457,
-              "hi": 0.9991186321170457,
+              "point": 0.916955017301038,
+              "lo": 0.8577919127669241,
+              "hi": 0.9627311522048364,
               "n_boot_valid": 881,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1162,9 +1215,9 @@
               "alpha": 0.05
             },
             "auc_preplus_or_worse": {
-              "point": 0.8878644939965694,
-              "lo": 0.5881714977792105,
-              "hi": 1.0,
+              "point": 0.9342838765008576,
+              "lo": 0.7631900034195538,
+              "hi": 0.9979099407025362,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1172,9 +1225,9 @@
               "alpha": 0.05
             },
             "qwk": {
-              "point": 0.5569169079973266,
-              "lo": 0.06750727728622076,
-              "hi": 0.639267793800623,
+              "point": 0.6957396075727542,
+              "lo": 0.203961879557567,
+              "hi": 0.760186839274813,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1182,8 +1235,8 @@
               "alpha": 0.05
             },
             "preplus_recall": {
-              "point": 0.6052631578947368,
-              "lo": 0.18181818181818182,
+              "point": 0.7368421052631579,
+              "lo": 0.5454545454545454,
               "hi": 1.0,
               "n_boot_valid": 970,
               "n_boot": 1000,
@@ -1192,9 +1245,9 @@
               "alpha": 0.05
             },
             "spearman_vsi_grader_mean": {
-              "point": 0.728823983812047,
-              "lo": 0.10450549626900629,
-              "hi": 0.8702766753327125,
+              "point": 0.7691643095576256,
+              "lo": 0.2769327995727995,
+              "hi": 0.8620161006780581,
               "n_boot_valid": 1000,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1204,18 +1257,18 @@
           },
           "n_disagree": 52,
           "n_agree": 186,
-          "ece_disagree": 0.14221503476941189,
-          "ece_agree": 0.16234181099138315,
-          "soft_nll": 0.8725866043299425,
-          "spearman_unc_grader_disagreement": 0.058607681549228983,
-          "auc_unc_detects_disagreement": 0.5409429280397022,
-          "mean_entropy_disagree": 0.7682614888686344,
-          "mean_entropy_agree": 0.7555057219620056,
+          "ece_disagree": 0.10857734241477414,
+          "ece_agree": 0.17029697262768081,
+          "soft_nll": 0.8733528707581165,
+          "spearman_unc_grader_disagreement": 0.3364021721247411,
+          "auc_unc_detects_disagreement": 0.7350082712985939,
+          "mean_entropy_disagree": 0.690295021569072,
+          "mean_entropy_agree": 0.5158224938631472,
           "ci_extra": {
             "auc_unc_detects_disagreement": {
-              "point": 0.5409429280397022,
-              "lo": 0.3618297568914853,
-              "hi": 0.763977908136828,
+              "point": 0.7350082712985939,
+              "lo": 0.6264909133271203,
+              "hi": 0.8028337828094703,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1223,9 +1276,9 @@
               "alpha": 0.05
             },
             "ece_disagree": {
-              "point": 0.14221503476941189,
-              "lo": 0.10828637485597818,
-              "hi": 0.28363498020414474,
+              "point": 0.10857734241477414,
+              "lo": 0.10857734241477414,
+              "hi": 0.20084973063998132,
               "n_boot_valid": 886,
               "n_boot": 1000,
               "n_patients": 10,
@@ -1238,23 +1291,23 @@
           "czech": {
             "n": 1391,
             "n_labelled": 1391,
-            "auc_plus": 0.8935823688405294,
-            "auc_preplus_or_worse": 0.8806142721833344,
-            "macro_auc_ovr": 0.8871017857555386,
+            "auc_plus": 0.6452376002032942,
+            "auc_preplus_or_worse": 0.7772737773465475,
+            "macro_auc_ovr": 0.7112585764779265,
             "plus_threshold": 0.5,
-            "plus_sens": 0.23617021276595745,
+            "plus_sens": 0.15531914893617021,
             "plus_spec": 1.0,
             "preplus_or_worse_threshold": 0.5,
-            "preplus_or_worse_sens": 0.3191489361702128,
-            "preplus_or_worse_spec": 0.997828447339848,
-            "accuracy": 0.7476635514018691,
+            "preplus_or_worse_sens": 0.2148936170212766,
+            "preplus_or_worse_spec": 0.998914223669924,
+            "accuracy": 0.723939611790079,
             "preplus_recall": null,
-            "qwk": 0.31934665872705015,
-            "spearman_vsi_label": 0.6264108073604407,
-            "spearman_vsi_grader_mean": 0.6264108073604407,
+            "qwk": 0.2369654065891179,
+            "spearman_vsi_label": 0.4279886518798306,
+            "spearman_vsi_grader_mean": 0.4279886518798306,
             "n_soft": 1391,
-            "ece": 0.14432017469199415,
-            "ece_plus": 0.2537816082060975,
+            "ece": 0.211859797567555,
+            "ece_plus": 0.27675053544294986,
             "confusion_matrix": [
               [
                 921,
@@ -1267,22 +1320,27 @@
                 0
               ],
               [
-                344,
-                7,
-                119
+                378,
+                6,
+                86
               ]
             ],
             "classes_present": [
               0,
               2
             ],
+            "pred_class_counts": {
+              "0": 1299,
+              "1": 6,
+              "2": 86
+            },
             "n_nonfinite": 0,
             "n_patients": 29,
             "ci": {
               "auc_plus": {
-                "point": 0.8935823688405294,
-                "lo": 0.8716071866939727,
-                "hi": 0.9129818868761655,
+                "point": 0.6452376002032942,
+                "lo": 0.6027552710049039,
+                "hi": 0.6879446907933983,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1290,9 +1348,9 @@
                 "alpha": 0.05
               },
               "auc_preplus_or_worse": {
-                "point": 0.8806142721833344,
-                "lo": 0.8464930997111555,
-                "hi": 0.9058967802351645,
+                "point": 0.7772737773465475,
+                "lo": 0.7196509590245221,
+                "hi": 0.8187893752460755,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1300,9 +1358,9 @@
                 "alpha": 0.05
               },
               "qwk": {
-                "point": 0.31934665872705015,
-                "lo": 0.19635057309870774,
-                "hi": 0.33166091889898497,
+                "point": 0.2369654065891179,
+                "lo": 0.1392090728951474,
+                "hi": 0.24725701389442145,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1310,9 +1368,9 @@
                 "alpha": 0.05
               },
               "spearman_vsi_grader_mean": {
-                "point": 0.6264108073604407,
-                "lo": 0.5705546375101936,
-                "hi": 0.6925257182399835,
+                "point": 0.4279886518798306,
+                "lo": 0.3273910978775578,
+                "hi": 0.5201594940212559,
                 "n_boot_valid": 140,
                 "n_boot": 200,
                 "n_patients": 29,
@@ -1329,117 +1387,173 @@
   "aggregate": {
     "soft": {
       "auc_plus": {
-        "mean": 0.9865340253748558,
-        "sd": 0.006641398076064441,
+        "mean": 0.9573241061130334,
+        "sd": 0.019663589423125388,
         "n_seeds": 3
       },
       "auc_preplus_or_worse": {
-        "mean": 0.8969649323422909,
-        "sd": 0.035714712341059995,
+        "mean": 0.9082928340003811,
+        "sd": 0.023807316192314052,
         "n_seeds": 3
       },
       "qwk": {
-        "mean": 0.6033160963418409,
-        "sd": 0.07877228142657676,
+        "mean": 0.6492911790040713,
+        "sd": 0.05058608282910984,
         "n_seeds": 3
       },
       "preplus_recall": {
-        "mean": 0.3684210526315789,
-        "sd": 0.2988899129368565,
+        "mean": 0.6403508771929824,
+        "sd": 0.05478068419647718,
         "n_seeds": 3
       },
       "spearman_vsi_grader_mean": {
-        "mean": 0.7401933112962088,
-        "sd": 0.03142272012207157,
+        "mean": 0.776481826872336,
+        "sd": 0.03210029163138906,
         "n_seeds": 3
       },
       "ece": {
-        "mean": 0.14836183076056805,
-        "sd": 0.04534163924902772,
+        "mean": 0.10613939992825909,
+        "sd": 0.054771627565782015,
         "n_seeds": 3
       },
       "ece_disagree": {
-        "mean": 0.17713215664999302,
-        "sd": 0.07240584635541955,
+        "mean": 0.23445406000494662,
+        "sd": 0.049480799343237396,
         "n_seeds": 3
       },
       "ece_agree": {
-        "mean": 0.2022033979203425,
-        "sd": 0.06620003775376461,
+        "mean": 0.14001779544002602,
+        "sd": 0.018816340115370627,
         "n_seeds": 3
       },
       "soft_nll": {
-        "mean": 1.0395729329177417,
-        "sd": 0.17702886250056785,
+        "mean": 0.927833273812143,
+        "sd": 0.07994994884255044,
         "n_seeds": 3
       },
       "spearman_unc_grader_disagreement": {
-        "mean": -0.0887995174988318,
-        "sd": 0.2080285983387366,
+        "mean": 0.1695577453574916,
+        "sd": 0.21136566868556977,
         "n_seeds": 3
       },
       "auc_unc_detects_disagreement": {
-        "mean": 0.43796526054590573,
-        "sd": 0.14532736506269564,
+        "mean": 0.6184518886131789,
+        "sd": 0.14765861972867397,
         "n_seeds": 3
       }
     },
     "hard": {
       "auc_plus": {
-        "mean": 0.9858131487889273,
-        "sd": 0.013830283611364472,
+        "mean": 0.9517012687427912,
+        "sd": 0.03920435203260472,
         "n_seeds": 3
       },
       "auc_preplus_or_worse": {
-        "mean": 0.9244568324757004,
-        "sd": 0.03207129600750756,
+        "mean": 0.9373689727463312,
+        "sd": 0.0027611468022810466,
         "n_seeds": 3
       },
       "qwk": {
-        "mean": 0.55182900560919,
-        "sd": 0.06059294962398895,
+        "mean": 0.7138484727685931,
+        "sd": 0.07545633389602964,
         "n_seeds": 3
       },
       "preplus_recall": {
-        "mean": 0.543859649122807,
-        "sd": 0.38526651326311845,
+        "mean": 0.736842105263158,
+        "sd": 0.05263157894736842,
         "n_seeds": 3
       },
       "spearman_vsi_grader_mean": {
-        "mean": 0.7507515360133598,
-        "sd": 0.018990228640922063,
+        "mean": 0.7914038955859733,
+        "sd": 0.02063519050719483,
         "n_seeds": 3
       },
       "ece": {
-        "mean": 0.1763981532100929,
-        "sd": 0.049539129631664215,
+        "mean": 0.11742467651364684,
+        "sd": 0.06138256417677256,
         "n_seeds": 3
       },
       "ece_disagree": {
-        "mean": 0.16116316117405247,
-        "sd": 0.017463797418561154,
+        "mean": 0.13350005721272667,
+        "sd": 0.05849562820874023,
         "n_seeds": 3
       },
       "ece_agree": {
-        "mean": 0.22586732920070915,
-        "sd": 0.08462142894916493,
+        "mean": 0.13785525659438413,
+        "sd": 0.07015947160420322,
         "n_seeds": 3
       },
       "soft_nll": {
-        "mean": 1.0810850719398821,
-        "sd": 0.3786246633437862,
+        "mean": 0.8230775805137892,
+        "sd": 0.11622596720956102,
         "n_seeds": 3
       },
       "spearman_unc_grader_disagreement": {
-        "mean": -0.12022468008036281,
-        "sd": 0.1636618399394743,
+        "mean": 0.20793887014309775,
+        "sd": 0.15715591326230696,
         "n_seeds": 3
       },
       "auc_unc_detects_disagreement": {
-        "mean": 0.4160118555279846,
-        "sd": 0.11433304915599948,
+        "mean": 0.6452646815550042,
+        "sd": 0.10978805299280722,
         "n_seeds": 3
       }
     }
+  },
+  "selection": {
+    "runs": {
+      "sev_mt_effb3_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 6,
+        "epochs_run": 15
+      },
+      "sev_soft_s1": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 16,
+        "epochs_run": 25
+      },
+      "sev_soft_s2": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 5,
+        "epochs_run": 14
+      },
+      "sev_hard_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 7,
+        "epochs_run": 16
+      },
+      "sev_hard_s1": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 9,
+        "epochs_run": 18
+      },
+      "sev_hard_s2": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 11,
+        "epochs_run": 20
+      }
+    },
+    "uniform": true,
+    "monitor": "val_multitask",
+    "patience": 8,
+    "min_epochs": 12
   }
 }

@@ -1,5 +1,5 @@
 {
-  "created": "2026-10-26T11:55:52",
+  "created": "2026-10-29T20:50:32",
   "disclaimer": "Screening support only. Not a diagnosis.",
   "provenance": {
     "tuned_on": "89 hand-marked images (data/interim/quality_marks.csv; marker: claude-visual-v1 x89; AI visual review pending human verification)",
@@ -30,16 +30,16 @@
     "fov_fraction_min": 0.2
   },
   "selected_thresholds": {
-    "blur_min": 15.847642335127466,
-    "brightness_min": 82.70747532653564,
+    "blur_min": 11.408783722487053,
+    "brightness_min": 80.94214443592338,
     "brightness_max": 225.0,
-    "glare_max": 0.00026529830251204056,
+    "glare_max": 0.0018417810310039204,
     "fov_fraction_min": 0.2,
     "glare_mode": "white",
     "brightness_mode": "v",
     "blur_mode": "normalized",
     "method": "rules",
-    "tuned_on": "89 hand-marked images (data/interim/quality_marks.csv; marker: claude-visual-v1 x89; AI visual review pending human verification) (train/val only; 11 test-split marks excluded)",
+    "tuned_on": "89 hand-marked images (data/interim/quality_marks.csv; marker: claude-visual-v1 x89; AI visual review pending human verification) (train/val only; 11 test-split marks excluded); relaxed by the graded-photo floor (5% of any dataset/camera's expert-graded train/val photos per rule): blur_min, brightness_min, glare_max",
     "excluded_test_split_marks": 11,
     "markers": {
       "claude-visual-v1": 89
@@ -62,6 +62,22 @@
       "no_fundus": "default_kept"
     },
     "metrics_on_marked": {
+      "balanced_accuracy": 0.5973715651135005,
+      "sensitivity": 0.25925925925925924,
+      "specificity": 0.9354838709677419,
+      "accuracy": 0.7303370786516854,
+      "confusion": [
+        [
+          58,
+          4
+        ],
+        [
+          20,
+          7
+        ]
+      ]
+    },
+    "metrics_on_marked_tuned": {
       "balanced_accuracy": 0.7084826762246117,
       "sensitivity": 0.48148148148148145,
       "specificity": 0.9354838709677419,
@@ -78,6 +94,57 @@
       ]
     },
     "objective": "balanced_accuracy",
+    "graded_floor": {
+      "applied": true,
+      "rate": 0.05,
+      "before": {
+        "blur_min": 15.847642335127466,
+        "brightness_min": 82.70747532653564,
+        "brightness_max": 225.0,
+        "glare_max": 0.00026529830251204056
+      },
+      "after": {
+        "blur_min": 11.408783722487053,
+        "brightness_min": 80.94214443592338,
+        "brightness_max": 225.0,
+        "glare_max": 0.0018417810310039204
+      },
+      "relaxed": [
+        "blur_min",
+        "brightness_min",
+        "glare_max"
+      ],
+      "set_by_group": {
+        "blur_min": "hvdropdb/retcam",
+        "brightness_min": "farfum/retcam_shuttle",
+        "glare_max": "farfum/retcam_shuttle"
+      },
+      "fail_rate_after": {
+        "czech/phoenix_icon": 0.058333333333333334,
+        "czech/retcam3": 0.06666666666666667,
+        "czech/retcam_envision": 0.008333333333333333,
+        "farfum/retcam_shuttle": 0.1,
+        "hvdropdb/neo": 0.008333333333333333,
+        "hvdropdb/retcam": 0.058333333333333334,
+        "szeh/unknown": 0.025
+      },
+      "metrics_on_marked_after": {
+        "balanced_accuracy": 0.5973715651135005,
+        "sensitivity": 0.25925925925925924,
+        "specificity": 0.9354838709677419,
+        "accuracy": 0.7303370786516854,
+        "confusion": [
+          [
+            58,
+            4
+          ],
+          [
+            20,
+            7
+          ]
+        ]
+      }
+    },
     "scoring": {
       "work_size": 512,
       "erode_frac": 0.03,
@@ -85,7 +152,7 @@
     },
     "cnn_model": null,
     "report": "reports/quality_tuning.json",
-    "created": "2026-10-26T11:55:52",
+    "created": "2026-10-29T20:50:32",
     "disclaimer": "Screening support only. Not a diagnosis."
   },
   "score_definitions": {
@@ -1105,9 +1172,130 @@
   },
   "improvement": {
     "balanced_accuracy_base": 0.5546594982078853,
-    "balanced_accuracy_tuned": 0.7084826762246117
+    "balanced_accuracy_tuned": 0.7084826762246117,
+    "balanced_accuracy_shipped": 0.5973715651135005
   },
   "method": "rules",
+  "graded_floor": {
+    "applied": true,
+    "rate": 0.05,
+    "per_camera_sample": 120,
+    "split": "train+val (never test)",
+    "before": {
+      "blur_min": 15.847642335127466,
+      "brightness_min": 82.70747532653564,
+      "brightness_max": 225.0,
+      "glare_max": 0.00026529830251204056
+    },
+    "after": {
+      "blur_min": 11.408783722487053,
+      "brightness_min": 80.94214443592338,
+      "brightness_max": 225.0,
+      "glare_max": 0.0018417810310039204
+    },
+    "relaxed": [
+      "blur_min",
+      "brightness_min",
+      "glare_max"
+    ],
+    "set_by_group": {
+      "blur_min": "hvdropdb/retcam",
+      "brightness_min": "farfum/retcam_shuttle",
+      "glare_max": "farfum/retcam_shuttle"
+    },
+    "fail_rate_before": {
+      "czech/phoenix_icon": 0.075,
+      "czech/retcam3": 0.10833333333333334,
+      "czech/retcam_envision": 0.03333333333333333,
+      "farfum/retcam_shuttle": 0.175,
+      "hvdropdb/neo": 0.175,
+      "hvdropdb/retcam": 0.21666666666666667,
+      "szeh/unknown": 0.05
+    },
+    "fail_rate_after": {
+      "czech/phoenix_icon": 0.058333333333333334,
+      "czech/retcam3": 0.06666666666666667,
+      "czech/retcam_envision": 0.008333333333333333,
+      "farfum/retcam_shuttle": 0.1,
+      "hvdropdb/neo": 0.008333333333333333,
+      "hvdropdb/retcam": 0.058333333333333334,
+      "szeh/unknown": 0.025
+    },
+    "quantiles": [
+      {
+        "group": "czech/phoenix_icon",
+        "n": 120,
+        "blur_lo": 20.3595380597,
+        "bright_lo": 86.1017449807,
+        "bright_hi": 219.2982487901,
+        "glare_hi": 0.0
+      },
+      {
+        "group": "czech/retcam3",
+        "n": 120,
+        "blur_lo": 11.6618434306,
+        "bright_lo": 99.98775977,
+        "bright_hi": 199.3451861159,
+        "glare_hi": 0.0
+      },
+      {
+        "group": "czech/retcam_envision",
+        "n": 120,
+        "blur_lo": 38.9881057066,
+        "bright_lo": 85.0912293911,
+        "bright_hi": 178.9275544412,
+        "glare_hi": 0.0
+      },
+      {
+        "group": "farfum/retcam_shuttle",
+        "n": 120,
+        "blur_lo": 49.321088478,
+        "bright_lo": 80.9421444359,
+        "bright_hi": 181.9903484535,
+        "glare_hi": 0.001841781
+      },
+      {
+        "group": "hvdropdb/neo",
+        "n": 120,
+        "blur_lo": 13.9357870878,
+        "bright_lo": 109.1547944761,
+        "bright_hi": 206.2199021221,
+        "glare_hi": 0.0
+      },
+      {
+        "group": "hvdropdb/retcam",
+        "n": 120,
+        "blur_lo": 11.4087837225,
+        "bright_lo": 129.5413937782,
+        "bright_hi": 214.3817204764,
+        "glare_hi": 0.0
+      },
+      {
+        "group": "szeh/unknown",
+        "n": 120,
+        "blur_lo": 26.2382731138,
+        "bright_lo": 106.075946185,
+        "bright_hi": 175.5477993207,
+        "glare_hi": 5.285e-07
+      }
+    ],
+    "metrics_on_marked_after": {
+      "balanced_accuracy": 0.5973715651135005,
+      "sensitivity": 0.25925925925925924,
+      "specificity": 0.9354838709677419,
+      "accuracy": 0.7303370786516854,
+      "confusion": [
+        [
+          58,
+          4
+        ],
+        [
+          20,
+          7
+        ]
+      ]
+    }
+  },
   "cnn": {
     "evaluated": false,
     "reason": "not requested (run with --cnn)"

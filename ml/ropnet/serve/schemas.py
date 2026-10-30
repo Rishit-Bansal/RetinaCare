@@ -2,8 +2,9 @@
 
 Every key of the B8 response is required. Numbers are finite floats (``allow_inf_nan=False``); a value that is
 truly unavailable (e.g. the OOD distance when no detector is loaded) is ``null``. Extra keys are allowed only
-where the contract allows them (``severity.stage_probs``, ``rop_prob``, ``timing_ms``, ``stub_components``) and
-for small explanatory fields inside sub-objects (``bleeding.reason``, ``evidence.disc.found``, ...).
+where the contract allows them (``severity.stage_probs`` / ``rop_prob`` / ``rop_threshold`` / ``rop_flag``,
+top-level ``rop_prob``, ``timing_ms``, ``stub_components``) and for small explanatory fields inside sub-objects
+(``bleeding.reason``, ``evidence.disc.found``, ...).
 """
 from __future__ import annotations
 
@@ -89,6 +90,11 @@ class Severity(_Open):
     calibrated: bool
     stage_probs: StageProbs | None = None
     temperature: float | None = None
+    # "ROP signs" (ridge / demarcation line) head; null in stub mode or when the release has no ROP head
+    rop_prob: float | None = Field(None, ge=0.0, le=1.0)
+    rop_threshold: float | None = Field(None, ge=0.0, le=1.0,
+                                        description="release policy t_rop used by the ROP-signs decision rule")
+    rop_flag: bool | None = Field(None, description="rop_prob >= rop_threshold; null when either is null")
 
 
 class Bleeding(_Open):

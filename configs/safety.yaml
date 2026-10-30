@@ -27,6 +27,11 @@ quality:
     min_positives_per_reason: 3    # fewer marked images of a failure type -> keep the default threshold
     min_specificity: 0.9           # cap per rule: reject at most 10% of the good marked images (usability, O6;
                                    # null = pure balanced accuracy). Chosen because the uncapped blur rule retook ~19% of good photos
+    # Graded-photo floor (2026-10-29, at the project owner's request): a rule may reject at most this share of any
+    # infant dataset/camera's expert-graded TRAIN/VAL photos (never test); thresholds are only relaxed, never
+    # tightened. The AI-marked thresholds rejected ~15-21% of graded HVDROPDB photos as blurry.
+    graded_floor_rate: 0.05
+    graded_floor_per_camera: 120   # photos sampled per dataset/camera
     marks_csv: data/interim/quality_marks.csv
     sample_csv: data/interim/quality_marking/sample_100.csv
   marking_sheet:

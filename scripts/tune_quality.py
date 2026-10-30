@@ -201,6 +201,66 @@ def run_cnn(marked: pd.DataFrame, rule_ok: list[bool], thresholds: dict[str, Any
     return out
 
 
+# ----------------------------------------------------------------------------------------------- graded-photo floor
+def graded_floor(thresholds: dict[str, Any], manifest_path: Path, params: dict[str, Any], rate: float,
+                 per_camera: int, seed: int, splits_path: Path | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Relax (never tighten) the blur / dark / bright / glare thresholds so that, for every infant dataset and
+    camera, at most ``rate`` of its expert-graded TRAIN/VAL photos fail that rule.
+
+    Every photo in the infant datasets was graded by specialists, so it was gradable; a rule that rejects many of one
+    camera's photos is tuned to that camera, not to quality (the marks behind the tuned thresholds are an AI visual
+    review pending human verification, and most of its "blurry" marks are HVDROPDB photos). Test-split photos are
+    never read. Returns ``(thresholds, record)``; ``record`` holds the per-camera quantiles and fail rates.
+    """
+    splits_p = Path(splits_path) if splits_path is not None else ROOT / "data" / "interim" / "splits_base.parquet"
+    if rate <= 0 or not manifest_path.exists() or not splits_p.exists():
+        return thresholds, {"applied": False, "reason": "disabled or manifest / splits not found"}
+    man = pd.read_parquet(manifest_path, columns=["image_id", "path", "dataset", "camera", "domain"])
+    man = man.merge(pd.read_parquet(splits_p)[["image_id", "split"]], on="image_id")
+    man = man[(man["domain"] == "baby") & man["split"].isin(["train", "val"])]
+    rows: list[dict[str, Any]] = []
+    for (ds, cam), g in man.groupby(["dataset", "camera"], sort=True):
+        for p in g.sample(n=min(len(g), per_camera), random_state=seed)["path"].astype(str):
+            try:
+                rgb = load_image(_abs(p))
+            except (FileNotFoundError, ValueError, OSError):
+                continue
+            s = quality_scores(rgb, glare_mode=thresholds["glare_mode"], brightness_mode=thresholds["brightness_mode"],
+                               params=params, blur_mode=thresholds.get("blur_mode", "raw"))
+            if s["fov_found"]:
+                rows.append({"group": f"{ds}/{cam}", "blur": s["blur"], "brightness": s["brightness"],
+                             "glare": s["glare"]})
+    if not rows:
+        return thresholds, {"applied": False, "reason": "no train/val infant photo could be scored"}
+    d = pd.DataFrame(rows)
+    q = d.groupby("group").agg(n=("blur", "size"), blur_lo=("blur", lambda x: x.quantile(rate)),
+                               bright_lo=("brightness", lambda x: x.quantile(rate)),
+                               bright_hi=("brightness", lambda x: x.quantile(1 - rate)),
+                               glare_hi=("glare", lambda x: x.quantile(1 - rate)))
+    out = dict(thresholds)
+    out["blur_min"] = min(float(thresholds["blur_min"]), float(q["blur_lo"].min()))
+    out["brightness_min"] = min(float(thresholds["brightness_min"]), float(q["bright_lo"].min()))
+    out["brightness_max"] = max(float(thresholds["brightness_max"]), float(q["bright_hi"].max()))
+    out["glare_max"] = max(float(thresholds["glare_max"]), float(q["glare_hi"].max()))
+    out = validate_thresholds(out)
+
+    def fail_rates(th: dict[str, Any]) -> dict[str, float]:
+        bad = (d["blur"] < th["blur_min"]) | (d["brightness"] < th["brightness_min"]) | \
+              (d["brightness"] > th["brightness_max"]) | (d["glare"] > th["glare_max"])
+        return {str(k): float(v) for k, v in bad.groupby(d["group"]).mean().items()}
+
+    keys = ("blur_min", "brightness_min", "brightness_max", "glare_max")
+    set_by = {"blur_min": str(q["blur_lo"].idxmin()), "brightness_min": str(q["bright_lo"].idxmin()),
+              "brightness_max": str(q["bright_hi"].idxmax()), "glare_max": str(q["glare_hi"].idxmax())}
+    record = {"applied": True, "rate": rate, "per_camera_sample": per_camera, "split": "train+val (never test)",
+              "before": {k: float(thresholds[k]) for k in keys}, "after": {k: float(out[k]) for k in keys},
+              "relaxed": [k for k in keys if float(out[k]) != float(thresholds[k])],
+              "set_by_group": {k: set_by[k] for k in keys if float(out[k]) != float(thresholds[k])},
+              "fail_rate_before": fail_rates(thresholds), "fail_rate_after": fail_rates(out),
+              "quantiles": json.loads(q.reset_index().to_json(orient="records"))}
+    return out, record
+
+
 # ----------------------------------------------------------------------------------------------- main
 def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -213,6 +273,9 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
     ap.add_argument("--cnn", action="store_true", help="also train/evaluate the optional quality CNN")
     ap.add_argument("--cnn-sources", type=int, default=200)
     ap.add_argument("--device", default=None)
+    ap.add_argument("--graded-floor-rate", type=float, default=None,
+                    help="max share of any camera's expert-graded train/val photos a rule may reject "
+                         "(default quality.tuning.graded_floor_rate, 0 = off)")
     args = ap.parse_args(argv)
 
     cfg = load_safety_config(args.config)
@@ -250,6 +313,12 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
     res = tuned["result"]
     sel = tuned["selected"]
     thresholds = validate_thresholds({**base, **res["thresholds"], **sel})
+    floor_rate = float(args.graded_floor_rate if args.graded_floor_rate is not None
+                       else tcfg.get("graded_floor_rate", 0.0) or 0.0)
+    thresholds, floor = graded_floor(thresholds, args.manifest, params, floor_rate,
+                                     int(tcfg.get("graded_floor_per_camera", 120)), seed)
+    if floor.get("applied"):
+        log(f"graded-photo floor ({floor_rate:.0%}): {floor['before']} -> {floor['after']}")
     prov = provenance(marks, args.marks)
 
     marked = marks.merge(scores, on="image_id", how="inner")
@@ -258,6 +327,18 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
     if f"blur_{sel.get('blur_mode', 'raw')}" in marked.columns:
         marked["blur"] = marked[f"blur_{sel.get('blur_mode', 'raw')}"]
     rule_ok = [bool(quality_check_scores(r, thresholds)["ok"]) for r in marked.to_dict("records")]
+    if floor.get("applied"):
+        # the marked-image metrics with the final (floored) thresholds, next to the tuned ones
+        bad = (marked["label"] != "good").to_numpy()
+        flagged = ~np.asarray(rule_ok, bool)
+        sens = float((flagged & bad).sum() / max(1, bad.sum()))
+        spec = float((~flagged & ~bad).sum() / max(1, (~bad).sum()))
+        floor["metrics_on_marked_after"] = {
+            "balanced_accuracy": (sens + spec) / 2, "sensitivity": sens, "specificity": spec,
+            "accuracy": float((flagged == bad).mean()),
+            # same layout as the tuning confusion: rows good / bad marks, columns passed / flagged
+            "confusion": [[int((~bad & ~flagged).sum()), int((~bad & flagged).sum())],
+                          [int((bad & ~flagged).sum()), int((bad & flagged).sum())]]}
 
     method = "rules"
     cnn_info: dict[str, Any] = {"evaluated": False, "reason": "not requested (run with --cnn)"}
@@ -270,6 +351,14 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
         log(f"CNN: {cnn_info.get('comparison', {}).get('better', cnn_info.get('reason'))}")
 
     overall, overall_base = res["overall"], res["overall_base"]
+    tuned_metrics = {k: overall.get(k) for k in ("balanced_accuracy", "sensitivity", "specificity", "accuracy",
+                                                 "confusion")}
+    # the metrics of the thresholds that ship: after the graded-photo floor when it was applied
+    shipped_metrics = floor["metrics_on_marked_after"] if floor.get("applied") else tuned_metrics
+    tuned_on = prov["tuned_on"] + f" (train/val only; {n_test_marks} test-split marks excluded)"
+    if floor.get("applied") and floor.get("relaxed"):
+        tuned_on += (f"; relaxed by the graded-photo floor ({floor['rate']:.0%} of any dataset/camera's expert-graded "
+                     f"train/val photos per rule): {', '.join(floor['relaxed'])}")
     created = _dt.datetime.now().isoformat(timespec="seconds")
     quality_json: dict[str, Any] = {
         **{k: thresholds[k] for k in THRESHOLD_KEYS},
@@ -277,7 +366,7 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
         "brightness_mode": thresholds["brightness_mode"],
         "blur_mode": thresholds.get("blur_mode", "raw"),
         "method": method,
-        "tuned_on": prov["tuned_on"] + f" (train/val only; {n_test_marks} test-split marks excluded)",
+        "tuned_on": tuned_on,
         "excluded_test_split_marks": n_test_marks,
         "markers": prov["markers"],
         "pending_human_verification": prov["pending_human_verification"],
@@ -285,9 +374,11 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
         "n_scored": int(len(scores)),
         "label_counts": res["label_counts"],
         "threshold_status": {r: info["status"] for r, info in res["per_reason"].items()},
-        "metrics_on_marked": {k: overall.get(k) for k in ("balanced_accuracy", "sensitivity", "specificity",
-                                                         "accuracy", "confusion")},
+        "metrics_on_marked": shipped_metrics,
+        "metrics_on_marked_tuned": tuned_metrics,  # before the graded-photo floor
         "objective": res["objective"],
+        "graded_floor": {k: floor.get(k) for k in ("applied", "rate", "before", "after", "relaxed", "set_by_group",
+                                                   "fail_rate_after", "metrics_on_marked_after")},
         "scoring": params,
         "cnn_model": cnn_info.get("model_path") if method == "cnn" else None,
         "report": "reports/quality_tuning.json",
@@ -307,8 +398,10 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
                               "min_mode_gain": tuned["min_mode_gain"]},
         "tuning": res,
         "improvement": {"balanced_accuracy_base": overall_base.get("balanced_accuracy"),
-                        "balanced_accuracy_tuned": overall.get("balanced_accuracy")},
+                        "balanced_accuracy_tuned": overall.get("balanced_accuracy"),
+                        "balanced_accuracy_shipped": shipped_metrics.get("balanced_accuracy")},
         "method": method,
+        "graded_floor": floor,
         "cnn": cnn_info,
         "scores": scores.to_dict("records"),
         "notes": [

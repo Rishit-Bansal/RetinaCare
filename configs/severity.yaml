@@ -31,9 +31,14 @@ train:
   grad_clip: 5.0
   num_workers: 4            # Windows spawn workers; persistent_workers + pin_memory are set automatically
   device: auto
+  # Best checkpoint + early stopping on the mean of validation plus macro-AUC, ROP AUC and stage QWK (2026-10-29,
+  # at the project owner's request: selecting on plus macro-AUC alone kept the epoch-4 checkpoint, right after the
+  # 3-epoch warm-up, whose ROP and stage heads were barely trained). "auto" = the former plus-only rule.
+  monitor: val_multitask
   early_stopping:
-    patience: 6             # epochs without improvement of the monitor (val plus macro-AUC; ROP AUC fallback)
+    patience: 8             # epochs without improvement of the monitor
     min_delta: 0.0
+    min_epochs: 12          # never stop before this many epochs (warm-up is 3)
   temp_limit_c: 87          # pause between epochs while the GPU is hotter (B12)
   temp_poll_s: 30
   temp_max_wait_s: 1800

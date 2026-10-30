@@ -396,3 +396,59 @@ def test_plus_thresholds_do_not_lean_on_the_rop_rule() -> None:
     without = tune_policy(df.drop(columns=["rop_prob"]), min_coverage=0.5)["thresholds"]
     for k in ("t_plus", "v_urg", "t_review", "tau_conf"):
         assert out["thresholds"][k] == pytest.approx(without[k]), k
+
+
+def test_evaluate_policy_does_not_count_rop_rescued_unconfident_images_as_kept():
+    """Review finding (2026-10-29): a not-confident image sent to REFER_REVIEW by the ROP-signs rule has no decided plus
+    label, so it is reported in ``rop_review_plus_uncertain_rate`` and left out of coverage / kept error."""
+    import pandas as pd
+
+    from ropnet.safety.tuning import evaluate_policy
+
+    df = pd.DataFrame({
+        "p_normal": [0.40, 0.95], "p_preplus": [0.35, 0.04], "p_plus": [0.25, 0.01],
+        "plus_label": [0, 0], "rop_label": [1, 0], "rop_prob": [0.9, 0.01], "vsi": [None, None],
+        "quality_ok": [True, True], "ood_flag": [False, False], "dataset": ["a", "a"],
+    })
+    th = {"tau_conf": 0.5, "t_plus": 0.5, "v_urg": 7.0, "t_review": 0.5, "t_rop": 0.5, "t_bleed": 0.5}
+    o = evaluate_policy(df, th)["overall"]
+    assert o["decision_counts"]["REFER_REVIEW"] == 1 and o["decision_counts"]["NO_REFERRAL"] == 1
+    assert o["coverage"] == 0.5                      # only the confident image is kept
+    assert o["rop_review_plus_uncertain_rate"] == 0.5
+    assert o["n_kept_labeled"] == 1 and o["kept_error_rate"] == 0.0
+
+
+def test_graded_floor_ignores_test_photos_and_never_tightens(tmp_path, make_fundus):
+    """scripts/tune_quality.py graded_floor (2026-10-29): thresholds are relaxed from expert-graded TRAIN/VAL photos
+    only (test-split photos never move them) and are never tightened."""
+    from ropnet.safety.quality import DEFAULT_SCORE_PARAMS, validate_thresholds
+
+    mod = _load_script("tune_quality")
+    rows, splits = [], []
+    for i in range(6):
+        img = make_fundus(seed=i)
+        split = "train" if i < 4 else "test"
+        if i == 3 or split == "test":   # one blurred train photo; the test photos are blurred much more
+            img, _ = D.apply_degradation(img, "gaussian_blur", -1)
+            if split == "test":
+                img, _ = D.apply_degradation(img, "gaussian_blur", -1)
+        p = tmp_path / "img" / f"{i}.png"
+        _write(p, img)
+        rows.append({"image_id": f"g/{i}", "path": str(p), "dataset": "d", "camera": "c", "domain": "baby"})
+        splits.append({"image_id": f"g/{i}", "split": split})
+    pd.DataFrame(splits).to_parquet(tmp_path / "splits.parquet")
+    strict = validate_thresholds({"blur_min": 1e9})
+    params = dict(DEFAULT_SCORE_PARAMS)
+
+    def floor(manifest_rows, th):
+        man = tmp_path / f"m{len(manifest_rows)}.parquet"
+        pd.DataFrame(manifest_rows).to_parquet(man)
+        return mod.graded_floor(th, man, params, 0.3, 50, 0, splits_path=tmp_path / "splits.parquet")
+
+    with_test, rec = floor(rows, strict)
+    without_test, _ = floor(rows[:4], strict)
+    assert rec["applied"] and "blur_min" in rec["relaxed"]
+    assert with_test["blur_min"] == without_test["blur_min"] < 1e9   # test photos do not move the threshold
+    loose = validate_thresholds({"blur_min": 0.0, "brightness_min": 0.0, "brightness_max": 255.0, "glare_max": 1.0})
+    kept, rec2 = floor(rows, loose)
+    assert rec2["relaxed"] == [] and all(kept[k] == loose[k] for k in rec2["before"])  # never tightened

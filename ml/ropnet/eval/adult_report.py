@@ -20,7 +20,7 @@ from ropnet.data.splits import LODO_TASKS
 from ropnet.eval import metrics as M
 from ropnet.eval.bootstrap import resample_indices
 from ropnet.eval.report_utils import fmt, fmt_ci, md_table, report_header, write_report
-from ropnet.eval.runs import load_run
+from ropnet.eval.runs import load_run, recipe_sentence, selection_recipe
 from ropnet.eval.task_metrics import plus_task, rop_task, stage_task
 
 
@@ -136,9 +136,14 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
     # S2: ViT-L/16 with RETFound weights vs the same ViT-L with MAE ImageNet weights (runs exist only after H4)
     s2 = {ds: _pair(ds, f"sev_s2_mae_lodo_{ds}", f"sev_s2_retfound_lodo_{ds}", n_boot) for ds in datasets}
     out["s2_results"] = {ds: e for ds, e in s2.items() if e}
-    s2m = {ds: _macretina_pair(f"sev_s2_mae_lodo_{ds}", f"sev_s2_retfound_lodo_{ds}", n_boot) for ds in datasets}
+    if (out["s2"] or {}).get("state") == "available":  # weights present: an unfinished S2 run is pending, not skipped
+        out["missing"] += [n for ds in datasets for n in (f"sev_s2_mae_lodo_{ds}", f"sev_s2_retfound_lodo_{ds}")
+                           if load_run(n) is None]
+    s2m ={ds: _macretina_pair(f"sev_s2_mae_lodo_{ds}", f"sev_s2_retfound_lodo_{ds}", n_boot) for ds in datasets}
     out["s2_macretina"] = {ds: e for ds, e in s2m.items() if e}
     out["adult_pool"] = adult_pool()
+    out["selection"] = selection_recipe([f"sev_{k}_lodo_{ds}" for k in ("soft", "s4") for ds in datasets])
+    out["selection_s2"] = selection_recipe([f"sev_s2_{k}_lodo_{ds}" for k in ("mae", "retfound") for ds in datasets])
     ex = REPORTS / "explainability.json"
     if ex.exists():
         out["s3"] = load_json(ex).get("segmentation_ablation", {})
@@ -154,8 +159,11 @@ def render(res: dict) -> list[str]:
     s2 = res.get("s2") or {}
     s2_res = res.get("s2_results") or {}
     pool = res.get("adult_pool") or []
+    # the status file's reason holds a local weights path when available: never printed
     s2_status = (f"run on {len(s2_res)} LODO fold(s): ViT-L/16 at 224 px; control = the same ViT-L with MAE ImageNet "
-                 "weights" if s2_res else s2.get("reason", "not run — RETFound weights not available (human step H4)"))
+                 "weights" if s2_res else
+                 "RETFound weights available; LODO runs not finished yet" if s2.get("state") == "available" else
+                 s2.get("reason", "not run — RETFound weights not available (human step H4)"))
     names = {"fives": "FIVES", "hrf": "HRF", "drive": "DRIVE", "stare": "STARE", "chase": "CHASE_DB1", "aptos": "APTOS"}
     pool_txt = ", ".join(names.get(d, d) for d in pool) or "none"
     aptos_txt = ("APTOS 2019 is included." if "aptos" in pool else
@@ -171,7 +179,7 @@ def render(res: dict) -> list[str]:
                    ["Strategy", "What changes", "Evaluated by", "Status"]), "",
           "Same splits, model (EfficientNet-B3), sampler, schedule and fine-tuning budget for S1 and S4; only the "
           f"initial weights differ. SimCLR pretraining for fold D never sees dataset D. Adult unlabelled pool: {pool_txt}. "
-          f"{aptos_txt}", ""]
+          f"{aptos_txt}", "", recipe_sentence(res.get("selection") or {}, "the S1 and S4 runs"), ""]
     rows = []
     for ds, e in res.get("strategies", {}).items():
         for task, key in (("rop", "auc"), ("plus", "auc_plus"), ("stage", "qwk")):
@@ -211,7 +219,7 @@ def render(res: dict) -> list[str]:
               "To fit the 8 GB GPU the patch embedding and the first 12 of 24 transformer blocks stay frozen in both "
               "arms. Both arms see the project's preprocessed inputs (FOV crop, illumination correction, CLAHE; "
               "ImageNet mean/std), not the raw photographs RETFound was pretrained on; this input gap may "
-              "disadvantage the RETFound arm.", "",
+              "disadvantage the RETFound arm. " + recipe_sentence(res.get("selection_s2") or {}, "the S2 runs"), "",
               md_table(rows, ["Unseen dataset", "Task (metric)", "ViT-L MAE ImageNet", "ViT-L RETFound",
                               "RETFound − ImageNet (paired bootstrap 95% CI)"]), ""]
         s2m = res.get("s2_macretina") or {}

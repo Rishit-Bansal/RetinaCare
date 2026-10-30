@@ -1,7 +1,11 @@
 """reports/lodo_results.md — RQ2 / G2: performance on unseen datasets and cameras, and which fixes reduce the drop.
 
 Design (CLAUDE.md B3, B6):
-* **Home** = the main model (sev_soft_s42) trained on the TRAIN split of every dataset, scored on dataset D's TEST split.
+* **Home** = the research home model (``runs.RESEARCH_HOME``, sev_mt_effb3_s42) trained on the TRAIN split of every
+  dataset with the same recipe as the LODO runs (EfficientNet-B3, configs/severity.yaml checkpoint selection), scored
+  on dataset D's TEST split. The checkpoint-selection recipe of every run is read from its own files and stated in the
+  report (``runs.selection_recipe``). The app's released model is ``release.severity`` in configs/experiments.yaml
+  (backbone chosen on validation; its own home-test numbers are in reports/model_card.md).
 * **Unseen** = the LODO model sev_soft_lodo_D that never saw D, scored on the *same* D test images (fair drop) and
   on *all* of D.
 * Per camera: RetCam vs Neo (HVDROPDB) and the three Czech cameras.
@@ -19,12 +23,19 @@ from ropnet.config import REPORTS, RUNS, save_json
 from ropnet.data.splits import LODO_TASKS
 from ropnet.eval import metrics as M
 from ropnet.eval.report_utils import fmt, fmt_ci, md_table, report_header, write_report
-from ropnet.eval.runs import calibrate, load_run, with_base_split
+from ropnet.eval.runs import (MONITOR_TEXT, RESEARCH_HOME, calibrate, load_run, recipe_match, recipe_sentence,
+                              release_severity_run, selection_recipe, with_base_split)
 from ropnet.eval.task_metrics import plus_task, rop_task, stage_task
 
 TASK_FN = {"plus": plus_task, "rop": rop_task, "stage": stage_task}
 KEY = {"plus": ("auc_plus", "AUC plus vs rest"), "rop": ("auc", "AUC ROP vs normal"), "stage": ("qwk", "Stage QWK")}
 CAMERAS = {"czech": ["retcam3", "phoenix_icon", "retcam_envision"], "hvdropdb": ["retcam", "neo"]}
+#: Research home model: same recipe as the sev_soft_lodo_* runs, so home vs unseen differ only in the held-out data.
+HOME = RESEARCH_HOME
+LODO_DATASETS = ("farfum", "czech", "hvdropdb", "szeh")
+#: Release candidates (B5.1, configs/experiments.yaml): the released backbone is the one with the higher validation
+#: monitor (mean of validation plus macro-AUC, ROP AUC and stage QWK); test results below never re-select it.
+RELEASE_CANDIDATES = ("sev_mt_effb3_s42", "sev_mt_convnext_s42")
 
 
 def _key_ci(res: dict, task: str) -> dict | None:
@@ -62,11 +73,24 @@ def _dedupe(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
-    home = load_run("sev_soft_s42")
-    out: dict[str, Any] = {"home_run": "sev_soft_s42", "tasks": {}, "cameras": {}, "fixes": {}, "missing": []}
+    home = load_run(HOME)
+    release = release_severity_run()
+    out: dict[str, Any] = {"home_run": HOME, "release_run": release, "tasks": {}, "cameras": {}, "fixes": {},
+                           "missing": []}
     if home is None:
-        out["missing"].append("sev_soft_s42")
+        out["missing"].append(HOME)
         return out
+    sel = {}
+    for name in dict.fromkeys((*RELEASE_CANDIDATES, release)):
+        r = load_run(name)
+        if r is not None:
+            sel[name] = {k: r.metrics.get(k) for k in ("backbone", "monitor", "best_val_metric", "best_epoch",
+                                                      "epochs_run")}
+    out["release_selection"] = sel
+    out["research_selection"] = selection_recipe([HOME, *(f"sev_soft_lodo_{d}" for d in LODO_DATASETS),
+                                                  "sev_soft_farfum_only"])
+    out["release_recipe"] = selection_recipe([release])
+    out["backbone_selection"] = selection_recipe(list(RELEASE_CANDIDATES))
     home_test = _dedupe(home.preds.get("test", pd.DataFrame()))
     lodo_runs = {}
     for ds in sorted({d for v in LODO_TASKS.values() for d in v}):
@@ -179,8 +203,8 @@ def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
     from ropnet.eval import external as X
 
     if X.available():
-        ext_runs = ["sev_soft_s42"] + [f"sev_soft_lodo_{d}" for d in ("farfum", "czech", "hvdropdb", "szeh")] + \
-                   ["sev_soft_farfum_only", "sev_soft_convnext"]
+        ext_runs = list(dict.fromkeys([HOME, *(f"sev_soft_lodo_{d}" for d in LODO_DATASETS), "sev_soft_farfum_only",
+                                       *RELEASE_CANDIDATES, release]))
         mac = {}
         for name in ext_runs:
             if load_run(name) is None:
@@ -188,21 +212,46 @@ def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
             pred = X.severity_preds(name)
             mac[name] = rop_task(pred, n_boot)
         out["external_macretina"] = mac
-    # backbone comparison (B5.1): EfficientNet-B3 vs ConvNeXt-Tiny, same data, splits and recipe; release fixed in advance
-    cnx = load_run("sev_soft_convnext")
-    if cnx is not None:
+    # backbone comparison (B5.1): EfficientNet-B3 vs ConvNeXt-Tiny, the two release candidates (one recipe; the
+    # EfficientNet-B3 one is the research home model). Test results are reported only; the release was chosen on
+    # validation.
+    models = []
+    for name in RELEASE_CANDIDATES:
+        r = load_run(name)
+        if r is not None:
+            tag = ("released" if name == release else "release candidate") + (", research home" if name == HOME else "")
+            models.append((f"{r.metrics.get('backbone') or name} ({name}, {tag})", r))
+    if len(models) >= 2:
         bb = {}
         for ds in LODO_TASKS["plus"]:
-            for name, r in (("efficientnet_b3 (release)", home), ("convnext_tiny", cnx)):
+            for name, r in models:
                 t = r.preds.get("test", pd.DataFrame())
                 bb.setdefault(ds, {})[name] = plus_task(t[t.dataset == ds], n_boot)
         for ds in LODO_TASKS["rop"]:
-            for name, r in (("efficientnet_b3 (release)", home), ("convnext_tiny", cnx)):
+            for name, r in models:
                 t = r.preds.get("test", pd.DataFrame())
                 bb.setdefault(ds, {})[name + " rop"] = rop_task(t[t.dataset == ds], n_boot)
         out["backbones"] = bb
-        out["backbones_val"] = {"efficientnet_b3 (release)": (home.metrics.get("best_val_metric")),
-                                "convnext_tiny": (cnx.metrics.get("best_val_metric"))}
+        out["backbones_val"] = {name: {"monitor": r.metrics.get("monitor"), "best_val_metric": r.metrics.get("best_val_metric")}
+                                for name, r in models}
+    return out
+
+
+PLUS_CLASSES = {"0": "normal", "1": "pre-plus", "2": "plus"}
+
+
+def one_class_notes(plus_rows: dict) -> list[str]:
+    """Sentences for plus results whose calibrated argmax is one class on every image (QWK, pre-plus recall and
+    sensitivity at 0.5 are then 0 by construction while the AUCs still measure ranking)."""
+    out = []
+    for ds, e in plus_rows.items():
+        for label, r in (("home", e.get("home_test")), ("unseen", e.get("unseen_test"))):
+            counts = (r or {}).get("pred_class_counts") or {}
+            if len(counts) == 1:
+                k, n = next(iter(counts.items()))
+                out.append(f"The {label} model on {ds} assigns all {n} scored images to {PLUS_CLASSES.get(k, k)} at the "
+                           "calibrated argmax, so its QWK, pre-plus recall and plus sensitivity at 0.5 are 0 by "
+                           "construction; its AUCs still measure how it ranks the images.")
     return out
 
 
@@ -216,15 +265,43 @@ def _cell(res: dict | None, task: str, metric: str | None = None) -> str:
 
 def render(res: dict) -> list[str]:
     L = report_header("Leave-one-dataset-out and per-camera results", "lodo",
-                      ["models/runs/sev_soft_s42/test_preds.parquet", "models/runs/sev_soft_lodo_*/external_preds.parquet",
-                       "models/runs/sev_soft_farfum_only/external_preds.parquet", "reports/lodo_results.json"])
+                      [f"models/runs/{res.get('home_run', HOME)}/test_preds.parquet",
+                       "models/runs/sev_soft_lodo_*/external_preds.parquet",
+                       "models/runs/sev_soft_farfum_only/external_preds.parquet", "models/runs/sev_mt_*/metrics.json",
+                       "models/runs/sev_mt_*/test_preds.parquet", "models/runs/*/macretina_preds.parquet",
+                       "reports/lodo_results.json"])
     if res.get("missing"):
         L += [f"**Runs not available yet:** {', '.join(res['missing'])} — their cells show n/a.", ""]
+    rsel = res.get("research_selection") or {}
+    home_in = res.get("home_run", HOME) in (rsel.get("runs") or {})
     L += ["## How to read this", "",
-          "*Home* = main model trained on the training split of every dataset, scored on the dataset's test split. "
+          f"*Home* = the research home model `{res.get('home_run', HOME)}` (EfficientNet-B3"
+          + (", same checkpoint-selection recipe as the leave-one-dataset-out runs" if home_in and rsel.get("uniform")
+             else "") + ") trained on the training split of every dataset, scored on the dataset's test split. "
           "*Unseen* = a model trained without that dataset at all (leave-one-dataset-out), scored on the **same** test "
           "images, and on every image of the dataset. Drop = home − unseen on the key metric. Brackets are "
-          "patient-level bootstrap 95% CIs (1,000 resamples).", ""]
+          "patient-level bootstrap 95% CIs (1,000 resamples).", "",
+          recipe_sentence(rsel, "the research home and leave-one-dataset-out runs"), ""]
+    sel = res.get("release_selection") or {}
+    rel = res.get("release_run")
+    if rel:
+        rel_mon = (sel.get(rel) or {}).get("monitor")
+        cands = [f"{k} ({v.get('backbone')}) {fmt(v.get('best_val_metric'))}" for k, v in sel.items()
+                 if v.get("monitor") == rel_mon]
+        same = recipe_match(rsel, res.get("release_recipe") or {})
+        home_run = res.get("home_run", HOME)
+        L += [f"*Released model:* the app serves `{rel}` (configs/experiments.yaml `release.severity`)"
+              + (", which is also the research home model" if rel == home_run else ", not the research home model")
+              + ". Its best checkpoint and its backbone were chosen on validation only, on "
+              f"`{rel_mon or 'n/a'}` ({MONITOR_TEXT.get(str(rel_mon), 'not recorded')})"
+              + (": " + ", ".join(cands) if cands else "") + ". Its home test results are in reports/model_card.md "
+              "and in the backbone table below. "
+              + {True: "The research runs above were trained with the same checkpoint-selection recipe (monitor, "
+                       "patience and minimum epochs).",
+                 False: "The research runs above were trained with a different checkpoint-selection recipe "
+                        "(sentence above).",
+                 None: "The released run's checkpoint-selection recipe is not recorded yet."}[same],
+              ""]
     names = {"plus": "Plus status (normal / pre-plus / plus)", "rop": "ROP vs normal", "stage": "Stage (0-3)"}
     for task, rows in res.get("tasks", {}).items():
         L += [f"## {names[task]} — {KEY[task][1]}", ""]
@@ -256,6 +333,9 @@ def render(res: dict) -> list[str]:
             L += ["Secondary plus metrics:", "",
                   md_table(tab, ["Dataset", "Model", "AUC pre-plus or worse", "QWK", "Pre-plus recall", "ECE (15 bins)",
                                  "Plus sens @0.5", "Plus spec @0.5"]), ""]
+            notes = one_class_notes(rows)
+            if notes:
+                L += [" ".join(notes), ""]
     if res.get("cameras"):
         L += ["## Per camera", ""]
         tab = []
@@ -293,10 +373,15 @@ def render(res: dict) -> list[str]:
               md_table(tab, ["Unseen dataset", "Metric", "No TTA", "Flip TTA"]), ""]
     mac = res.get("external_macretina") or {}
     if mac:
-        labels = {"sev_soft_s42": "main model (all four infant datasets)", "sev_soft_lodo_farfum": "without FARFUM-RoP",
-                  "sev_soft_lodo_czech": "without Czech", "sev_soft_lodo_hvdropdb": "without HVDROPDB",
-                  "sev_soft_lodo_szeh": "without SZEH", "sev_soft_farfum_only": "FARFUM-RoP only",
-                  "sev_soft_convnext": "main recipe, ConvNeXt-Tiny"}
+        labels = {"sev_soft_lodo_farfum": "without FARFUM-RoP", "sev_soft_lodo_czech": "without Czech",
+                  "sev_soft_lodo_hvdropdb": "without HVDROPDB", "sev_soft_lodo_szeh": "without SZEH",
+                  "sev_soft_farfum_only": "FARFUM-RoP only"}
+        home_run = res.get("home_run", HOME)
+        for name in dict.fromkeys((home_run, *RELEASE_CANDIDATES)):
+            roles = (["research home model"] if name == home_run else []) + \
+                (["released model"] if name == res.get("release_run") else
+                 ["release candidate"] if name in RELEASE_CANDIDATES else [])
+            labels[name] = " and ".join(roles) + f" ({name}, all four infant datasets)"
         rows = [[labels.get(k, k), _cell(v, "rop", "auc"), _cell(v, "rop", "accuracy"), fmt(v.get("sens")),
                  fmt(v.get("spec")), v.get("n", 0)] for k, v in mac.items()]
         L += ["## Second Indian test set: Macretina (3nethra Neo, Indore) — never used for training or tuning", "",
@@ -318,9 +403,13 @@ def render(res: dict) -> list[str]:
                              fmt(r.get("ece")) if task == "plus" else fmt(r.get("ece"))])
         bv = res.get("backbones_val") or {}
         L += ["## Backbone comparison (B5.1): EfficientNet-B3 vs ConvNeXt-Tiny", "",
-              "Same data, splits, recipe and budget; the release backbone (EfficientNet-B3) was fixed in advance and is "
-              "not re-selected on these test results. Best validation plus macro-AUC: " +
-              ", ".join(f"{k} {fmt(v)}" for k, v in bv.items()) + ".", "",
+              "Same data, splits and budget; only the backbone differs. "
+              + recipe_sentence(res.get("backbone_selection") or {}, "the backbone candidates") + " The released "
+              "backbone was chosen on the validation score only; these test results are reported, not used to "
+              "re-select it. Best validation monitor: " +
+              ", ".join(f"{k} {fmt(v.get('best_val_metric') if isinstance(v, dict) else v)}"
+                        + (f" ({v.get('monitor')})" if isinstance(v, dict) and v.get("monitor") else "")
+                        for k, v in bv.items()) + ".", "",
               md_table(rows, ["Dataset (home test)", "Backbone", "Task", "AUC", "QWK", "ECE"]), ""]
     L += ["## Comparison reference points (prior work; not tuned on test data)", ""]
     ref = res.get("reference_hvdropdb_cls")

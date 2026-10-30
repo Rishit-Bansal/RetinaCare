@@ -41,6 +41,8 @@ def plus_task(df: pd.DataFrame, n_boot: int = N_BOOT, calibrated: bool = True,
     vsi = d["vsi"].to_numpy() if calibrated else d["vsi_raw"].to_numpy()
     out = M.severity_metrics(P, y, soft=soft, vsi=vsi, thresholds=thresholds)
     out["classes_present"] = sorted(int(c) for c in np.unique(y))
+    # predicted classes at the argmax: one class only means QWK / pre-plus recall / sens@0.5 are 0 by construction
+    out["pred_class_counts"] = {str(int(k)): int(v) for k, v in zip(*np.unique(P.argmax(1), return_counts=True))}
     out["n_nonfinite"] = n_bad
     out["n_patients"] = int(d["patient_id"].nunique())
     cols = ["p_normal_cal", "p_preplus_cal", "p_plus_cal"] if calibrated else ["p_normal", "p_preplus", "p_plus"]

@@ -18,10 +18,16 @@ from ropnet.config import REPORTS, load_config, save_json
 from ropnet.eval import metrics as M
 from ropnet.eval.bootstrap import patient_bootstrap_cis
 from ropnet.eval.report_utils import fmt, fmt_ci, md_table, report_header, write_report
-from ropnet.eval.runs import grader_mean, load_run, probs_cal
+from ropnet.eval.runs import RESEARCH_HOME, grader_mean, load_run, probs_cal, recipe_sentence, selection_recipe
 from ropnet.eval.task_metrics import plus_task
 
 SEEDS = (42, 1, 2)
+
+
+def arm_run(arm: str, seed: int) -> str:
+    """Run of one arm and seed. The soft arm with seed 42 is the research home model (same config as sev_soft_s42 had,
+    trained with the current recipe), so it is not trained twice."""
+    return RESEARCH_HOME if (arm, seed) == ("soft", 42) else f"sev_{arm}_s{seed}"
 
 
 def _entropy(p: np.ndarray) -> np.ndarray:
@@ -65,7 +71,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
     out: dict[str, Any] = {"arms": {}, "missing": []}
     for arm in ("soft", "hard"):
         for seed in SEEDS:
-            name = f"sev_{arm}_s{seed}"
+            name = arm_run(arm, seed)
             r = load_run(name)
             if r is None:
                 out["missing"].append(name)
@@ -85,13 +91,14 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
             agg[arm][k] = {"mean": float(np.mean(vals)) if vals else float("nan"),
                            "sd": float(np.std(vals, ddof=1)) if len(vals) > 1 else float("nan"), "n_seeds": len(vals)}
     out["aggregate"] = agg
+    out["selection"] = selection_recipe([arm_run(a, s) for a in ("soft", "hard") for s in SEEDS])
     return out
 
 
 def render(res: dict) -> list[str]:
     L = report_header("Soft labels vs majority vote (FARFUM-RoP graders)", "softlabel",
-                      ["models/runs/sev_soft_s{42,1,2}/test_preds.parquet", "models/runs/sev_hard_s{42,1,2}/test_preds.parquet",
-                       "reports/softlabel_ablation.json"])
+                      [f"models/runs/{arm_run('soft', 42)}/test_preds.parquet", "models/runs/sev_soft_s{1,2}/test_preds.parquet",
+                       "models/runs/sev_hard_s{42,1,2}/test_preds.parquet", "reports/softlabel_ablation.json"])
     if res.get("missing"):
         L += [f"**Runs not available yet:** {', '.join(res['missing'])}.", ""]
     L += ["## Setup", "",
@@ -100,7 +107,8 @@ def render(res: dict) -> list[str]:
           "per image in the public release) with the soft-label CORN loss. *Hard*: the majority vote of the same "
           "graders (ties broken by the official consensus). Evaluation uses the FARFUM-RoP test split with the "
           "official consensus label as ground truth, calibrated probabilities (temperature fitted on validation) and "
-          "three seeds per arm.", ""]
+          f"three seeds per arm (soft seed 42 is the research home model `{arm_run('soft', 42)}`).", "",
+          recipe_sentence(res.get("selection") or {}, "the soft-label and majority-vote runs"), ""]
     agg = res.get("aggregate", {})
     rows = []
     labels = {"auc_plus": "AUC plus vs rest", "auc_preplus_or_worse": "AUC pre-plus or worse", "qwk": "QWK",

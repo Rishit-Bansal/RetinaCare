@@ -193,7 +193,9 @@ Response `201`:
         "id": "…", "modelVersion": "…", "demoMode": false, "vsi": 5.6,
         "probs": { "normal": 0.2, "preplus": 0.45, "plus": 0.35 },
         "decision": { "code": "REFER_REVIEW", "reasons": ["…"] },
-        "severity": { "vsi": 5.6, "probs": {…}, "label": "preplus", "confidence": 0.45, "calibrated": true },
+        "severity": { "vsi": 5.6, "probs": {…}, "label": "preplus", "confidence": 0.45, "calibrated": true,
+                      "rop_prob": 0.62, "rop_threshold": 0.12, "rop_flag": true,
+                      "stage_probs": { "none": 0.2, "stage1": 0.25, "stage2": 0.45, "stage3": 0.1 } },
         "quality": { "ok": true, "reasons": [], "scores": {…} },
         "ood": { "flag": false, "distance": 8.2, "threshold": 20.4 },
         "bleeding": { "prob": null, "available": false },
@@ -246,8 +248,18 @@ Response `201`:
   the summary decision badge.
 - One block per photo: decision badge in words + colour + symbol (▲ refer urgently, ● refer for review, ? not sure,
   ↻ retake, ✓ no referral; white text on fills that all reach WCAG AA ≥ 4.5:1, amber is #975A16, checked in
-  `tests/unit.test.js`), VSI 1–9 gauge with normal (1–3) / pre-plus (3–7) / plus (7–9) display zones (the zones of the
-  nearest grade anchor 1 / 5 / 9; referral decisions come from the ML policy, not from these zones), class probabilities,
+  `tests/unit.test.js`); next to it the ROP-signs reading in the wording of docs/INTERFACES.md §6 ("Signs of ROP:
+  likely (62%)" with "Stage 2 — rough estimate (stage head 61%)" or "Stage unclear — specialist to decide"; "Signs of
+  ROP: not detected (4%)" with "No ROP stage suggested" only for no referral, and with "Ridge or demarcation line not
+  detected by the model — the specialist still checks the stage" next to a referral or "not sure"; "Signs of ROP:
+  unknown" with "Demo mode: no ROP reading", "No review threshold applies", "Older result: no threshold stored" or "No
+  reading from this model"; "Signs of ROP: not read" for a retake). Each of the two lines takes its full wording when
+  it fits beside the badge (measured with pdfkit `widthOfString`), else a shorter form with the same meaning: the stage
+  line "Stage 2 — rough estimate (61%)", then "Stage 2 — rough est. (61%)"; the referral line "The specialist still
+  checks the stage", then "Specialist still checks the stage". `tests/unit.test.js` checks that every longest variant
+  fits next to the widest badge ("Refer for specialist review"). Then the plus-disease
+  VSI 1–9 gauge with normal (1–3) / pre-plus (3–7) / plus (7–9) display zones (the zones of the
+  nearest grade anchor 1 / 5 / 9; referral decisions come from the ML policy, not from these zones), plus status probabilities,
   confidence (calibrated or not), photo quality with reasons, unusual-image flag with distance and threshold, bleeding
   probability (or "probe not available — covered by the unusual-image flag"), "why this result" reasons, vessel
   measurements (tortuosity top-10 and median, width of the widest 20 %, density, branches) and thumbnails of the photo and

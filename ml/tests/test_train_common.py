@@ -362,3 +362,39 @@ def test_sampler_classes_and_monitor_choice() -> None:
     assert choose_monitor(df) == "val_plus_macro_auc"
     assert choose_monitor(df.assign(plus_label=[0, -1, 0, -1])) == "val_rop_auc"
     assert choose_monitor(df.assign(plus_label=-1, rop_label=[1, 1, -1, -1])) == "val_neg_loss"
+
+
+def test_monitor_request_and_multitask_summary() -> None:
+    """``train.monitor`` overrides the automatic choice; ``val_multitask`` = mean of plus macro-AUC, ROP AUC and
+    stage QWK (hand-checked: perfectly separated ROP and stage give 1.0 each)."""
+    import numpy as np
+    from ropnet.train.train_severity import choose_monitor, validation_summary
+
+    df = pd.DataFrame({"plus_label": [0, 2], "stage_label": [-1, -1], "rop_label": [1, 0]})
+    assert choose_monitor(df, "val_multitask") == "val_multitask"
+    assert choose_monitor(df, "auto") == "val_plus_macro_auc"
+    with pytest.raises(ValueError, match="train.monitor"):
+        choose_monitor(df, "val_multitsk")  # a typo must not silently keep the epoch-1 checkpoint
+    big = 10.0
+    o = {
+        # plus: class 0, 1, 2, 0 (CORN: logit0 = worse than normal, logit1 = plus given worse)
+        "plus_logits": np.array([[-big, 0.0], [big, -big], [big, big], [-big, 0.0]], np.float32),
+        "plus_soft": np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0]], np.float32),
+        "plus_mask": np.array([1, 1, 1, 1], bool),
+        "plus_label": np.array([0, 1, 2, 0]),
+        "rop_logit": np.array([-big, big, big, -big], np.float32),
+        "rop_label": np.array([0, 1, 1, 0]),
+        # stage: classes 0, 1, 2, 3 from 3 CORN logits
+        "stage_logits": np.array([[-big, -big, -big], [big, -big, -big], [big, big, -big], [big, big, big]],
+                                 np.float32),
+        "stage_label": np.array([0, 1, 2, 3]),
+    }
+    res = validation_summary(o, {"w_plus": 1.0, "w_rop": 0.5, "w_stage": 0.5})
+    assert res["val_rop_auc"] == pytest.approx(1.0)
+    assert res["val_stage_qwk"] == pytest.approx(1.0)
+    assert res["val_multitask"] == pytest.approx(np.mean([res["val_plus_macro_auc"], 1.0, 1.0]))
+    # a missing part (no stage labels) is left out of the mean, not counted as 0
+    o2 = {**o, "stage_label": np.array([-1, -1, -1, -1])}
+    res2 = validation_summary(o2, {"w_plus": 1.0, "w_rop": 0.5, "w_stage": 0.5})
+    assert np.isnan(res2["val_stage_qwk"])
+    assert res2["val_multitask"] == pytest.approx(np.mean([res2["val_plus_macro_auc"], 1.0]))

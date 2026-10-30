@@ -279,16 +279,84 @@ describe('misc normalisers', () => {
 });
 
 describe('ROP signs (stage evidence)', () => {
-  it('reads the ROP probability and picks the most likely stage', () => {
+  it('reads the ROP probability and the stage head’s own most likely class', () => {
     const r = normalizeResult({
       severity: { probs: { normal: 0.5, preplus: 0.4, plus: 0.1 }, rop_prob: 0.97, stage_probs: { none: 0.05, stage1: 0.1, stage2: 0.25, stage3: 0.6 } },
       decision: { code: 'NOT_SURE', reasons: [] },
     }, '/img');
-    expect(r.ropSigns).toEqual({ prob: 0.97, stageProbs: { none: 0.05, stage1: 0.1, stage2: 0.25, stage3: 0.6 }, likelyStage: 3 });
+    expect(r.ropSigns).toEqual({
+      prob: 0.97,
+      threshold: null,
+      thresholdState: 'notStored',
+      flag: null,
+      stageProbs: { none: 0.05, stage1: 0.1, stage2: 0.25, stage3: 0.6 },
+      likelyStage: 3,
+      likelyStageProb: 0.6,
+      estimatedStage: null,
+    });
   });
 
   it('is empty when an older result has no such readings', () => {
     const r = normalizeResult({ severity: { probs: { normal: 1, preplus: 0, plus: 0 } }, decision: 'NO_REFERRAL' }, '/img');
-    expect(r.ropSigns).toEqual({ prob: null, stageProbs: null, likelyStage: null });
+    expect(r.ropSigns).toEqual({
+      prob: null,
+      threshold: null,
+      thresholdState: 'notStored',
+      flag: null,
+      stageProbs: null,
+      likelyStage: null,
+      likelyStageProb: null,
+      estimatedStage: null,
+    });
+  });
+
+  /** Stage head whose top class is "no stage" (55%); stage 2 is the most probable of stages 1-3. */
+  const sev = (extra) => ({
+    probs: { normal: 0.9, preplus: 0.08, plus: 0.02 },
+    stage_probs: { none: 0.55, stage1: 0.1, stage2: 0.3, stage3: 0.05 },
+    ...extra,
+  });
+  const stage2 = { none: 0.2, stage1: 0.1, stage2: 0.61, stage3: 0.09 };
+
+  it('derives the flag from the probability and the release threshold', () => {
+    const likely = normalizeResult({ severity: sev({ rop_prob: 0.62, rop_threshold: 0.12, rop_flag: false }), decision: 'REFER_REVIEW' }, '/img');
+    // the probability against the threshold wins over a stored flag
+    expect(likely.ropSigns).toMatchObject({ prob: 0.62, threshold: 0.12, thresholdState: 'stored', flag: true });
+    const unlikely = normalizeResult({ severity: sev({ rop_prob: 0.05, rop_threshold: 0.12 }), decision: 'NO_REFERRAL' }, '/img');
+    expect(unlikely.ropSigns).toMatchObject({ prob: 0.05, threshold: 0.12, flag: false, estimatedStage: null });
+    const atThreshold = normalizeResult({ severity: sev({ rop_prob: 0.12, rop_threshold: 0.12 }) }, '/img');
+    expect(atThreshold.ropSigns.flag).toBe(true);
+  });
+
+  it('never picks a stage the stage head did not pick: likely ROP signs with "no stage" on top give no stage', () => {
+    // Stage head: none 55% > stage 2 30%. The estimate must not say "stage 2" against the head's own top class.
+    const unclear = normalizeResult({ severity: sev({ rop_prob: 0.62, rop_threshold: 0.12 }), decision: 'REFER_REVIEW' }, '/img');
+    expect(unclear.ropSigns).toMatchObject({ flag: true, likelyStage: 0, likelyStageProb: 0.55, estimatedStage: null });
+    // Stage head: stage 2 61% on top -> estimated stage 2 with that probability.
+    const clear = normalizeResult({ severity: sev({ rop_prob: 0.62, rop_threshold: 0.12, stage_probs: stage2 }), decision: 'REFER_REVIEW' }, '/img');
+    expect(clear.ropSigns).toMatchObject({ flag: true, likelyStage: 2, likelyStageProb: 0.61, estimatedStage: 2 });
+    // Not flagged: no estimated stage even when the stage head's top class is a stage.
+    const notFlagged = normalizeResult({ severity: sev({ rop_prob: 0.05, rop_threshold: 0.12, stage_probs: stage2 }), decision: 'NO_REFERRAL' }, '/img');
+    expect(notFlagged.ropSigns).toMatchObject({ flag: false, likelyStage: 2, estimatedStage: null });
+  });
+
+  it('tells a threshold sent as null (no rule applied) from one never stored (older result)', () => {
+    const ruleOff = normalizeResult({ severity: sev({ rop_prob: 0.3, rop_threshold: null, rop_flag: null }) }, '/img');
+    expect(ruleOff.ropSigns).toMatchObject({ threshold: null, thresholdState: 'notApplied', flag: null });
+    const older = normalizeResult({ severity: sev({ rop_prob: 0.3 }) }, '/img');
+    expect(older.ropSigns).toMatchObject({ threshold: null, thresholdState: 'notStored', flag: null });
+  });
+
+  it('uses the service flag when there is no threshold, and accepts camelCase', () => {
+    const r = normalizeResult({ severity: sev({ ropProb: 0.4, ropFlag: true, stage_probs: undefined, stageProbs: stage2 }) }, '/img');
+    expect(r.ropSigns).toMatchObject({ prob: 0.4, threshold: null, flag: true, estimatedStage: 2 });
+  });
+
+  it('falls back to the ROP-signs decision reason for older results', () => {
+    const reason = 'Signs of ROP (ridge or demarcation line) — specialist review advised';
+    const r = normalizeResult({ severity: sev({ rop_prob: 0.3, stage_probs: stage2 }), decision: { code: 'REFER_REVIEW', reasons: [reason] } }, '/img');
+    expect(r.ropSigns).toMatchObject({ flag: true, estimatedStage: 2 });
+    const none = normalizeResult({ severity: sev({ rop_prob: 0.3 }), decision: { code: 'NO_REFERRAL', reasons: ['No referral signs'] } }, '/img');
+    expect(none.ropSigns).toMatchObject({ flag: null, estimatedStage: null });
   });
 });

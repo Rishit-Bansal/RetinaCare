@@ -61,7 +61,7 @@ const KINDS = {
 
 /**
  * The B8 response shape as [path, kind], parents before children. Unknown extra keys are allowed and kept
- * (e.g. severity.stage_probs, timing_ms).
+ * (e.g. severity.stage_probs, severity.rop_prob / rop_threshold / rop_flag, timing_ms).
  */
 const B8_SHAPE = [
   ['model_version', 'nonEmptyString'],

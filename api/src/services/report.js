@@ -3,9 +3,10 @@
  *
  * Layout: header (project name, disclaimer box, demo banner when the stub model produced the results,
  * baby / visit details, summary decision) -> one block per photo (decision badge in words + colour +
- * symbol, VSI gauge 1-9 with normal / pre-plus / plus zones, class probabilities, confidence, quality /
- * unusual-image / bleeding flags with reasons, vessel measurements, thumbnails of the photo and the vessel
- * overlay) -> footer (model version, demo-mode note, generation time, disclaimer again).
+ * symbol, signs of ROP with the rough stage estimate, plus-disease VSI gauge 1-9 with normal / pre-plus / plus
+ * zones, plus status probabilities, confidence, quality / unusual-image / bleeding flags with reasons, vessel
+ * measurements, thumbnails of the photo and the vessel overlay) -> footer (model version, demo-mode note,
+ * generation time, disclaimer again).
  *
  * Every number printed is a stored model output for that photo; no metric is computed or invented here.
  * Text uses the bundled DejaVu Sans TTF (npm `dejavu-fonts-ttf`) so Unicode renders correctly.
@@ -78,7 +79,7 @@ export function resolveFontPaths() {
 }
 
 /** Register the fonts; `unicode` is false when the TTF is missing and Helvetica (ASCII symbols only) is used. */
-function setupFonts(doc) {
+export function setupFonts(doc) {
   const paths = resolveFontPaths();
   if (paths) {
     doc.registerFont('Body', paths.regular);
@@ -116,6 +117,29 @@ function isoMinute(d) {
 
 const ASCII_SYMBOLS = { '▲': '!', '●': '*', '✓': 'OK', '↻': '<>', '—': '-', '·': '-', '–': '-' };
 
+/** `s` as drawn with `fonts`: the symbols swapped for ASCII when the TTF is missing (Helvetica). */
+function fontSymbols(fonts, s) {
+  if (fonts.unicode) return s;
+  return s.replace(/[▲●✓↻—·–]/g, (c) => ASCII_SYMBOLS[c] ?? '');
+}
+
+/** Width of the decision badge `PageWriter.badge` draws for `code` at `size`. */
+export function badgeWidth(doc, fonts, code, size = 8) {
+  const d = isDecisionCode(code) ? DECISION_DISPLAY[code] : DECISION_DISPLAY.NOT_SURE;
+  doc.font(fonts.bold).fontSize(size);
+  return doc.widthOfString(fontSymbols(fonts, `${d.symbol}  ${d.label}`)) + 12;
+}
+
+/** Largest photo thumbnail in a photo block (pt); the text column next to the thumbnails is narrowest then. */
+export const MAX_THUMB = 96;
+
+/** Left edge and width of the text column of a photo block whose thumbnails are `thumb` wide. */
+export function photoTextColumn(thumb) {
+  const pad = 8;
+  const colX = M + pad + 2 * thumb + 18;
+  return { colX, colW: M + CONTENT_W - pad - colX };
+}
+
 class PageWriter {
   constructor(doc, fonts) {
     this.doc = doc;
@@ -123,8 +147,7 @@ class PageWriter {
   }
 
   sym(s) {
-    if (this.fonts.unicode) return s;
-    return s.replace(/[▲●✓↻—·–]/g, (c) => ASCII_SYMBOLS[c] ?? '');
+    return fontSymbols(this.fonts, s);
   }
 
   /**
@@ -159,8 +182,7 @@ class PageWriter {
   badge(code, x, y, size = 8) {
     const d = isDecisionCode(code) ? DECISION_DISPLAY[code] : DECISION_DISPLAY.NOT_SURE;
     const label = this.sym(`${d.symbol}  ${d.label}`);
-    this.doc.font(this.fonts.bold).fontSize(size);
-    const w = this.doc.widthOfString(label) + 12;
+    const w = badgeWidth(this.doc, this.fonts, code, size);
     const h = size + 8;
     this.doc.save().roundedRect(x, y, w, h, 3).fill(d.color).restore();
     this.doc.fillColor(d.textColor).text(label, x + 6, y + 4, { width: w - 12, lineBreak: false });
@@ -171,7 +193,7 @@ class PageWriter {
   gauge(vsi, x, y, width) {
     const { doc } = this;
     const value = vsi === null ? 'not available' : `${vsi.toFixed(1)} of ${VSI_MAX} (${vsiZoneLabel(vsi)} zone)`;
-    this.text(`Vascular Severity Index (VSI): ${value}`, x, y, width, { size: 7.5, bold: true });
+    this.text(`Plus disease — Vascular Severity Index (VSI): ${value}`, x, y, width, { size: 7.5, bold: true });
     const barY = y + 15;
     const barH = 7;
     const span = VSI_MAX - VSI_MIN;
@@ -225,6 +247,128 @@ class PageWriter {
   }
 }
 
+const STAGE_KEYS = ['none', 'stage1', 'stage2', 'stage3'];
+/** Start of the ML policy's ROP-signs decision reason (ropnet.safety.policy REASONS["rop"]). */
+const ROP_REASON_START = 'signs of rop';
+/** Decisions that send the baby onward: a "not detected" ROP reading must not sound reassuring next to them. */
+const ONWARD_CODES = new Set(['REFER_URGENT', 'REFER_REVIEW', 'NOT_SURE']);
+
+export const ROP_STAGE_UNCLEAR = 'Stage unclear — specialist to decide';
+export const ROP_NO_STAGE = 'No ROP stage suggested';
+export const ROP_NOT_DETECTED_ONWARD = 'Ridge or demarcation line not detected by the model — the specialist still checks the stage';
+
+/**
+ * ROP-signs reading of a stored result (same rules as the web app's normalisation, web/src/api/normalize.js):
+ * `{ prob, threshold, thresholdState, flag, likelyStage, likelyStageProb, estimatedStage }`.
+ * `flag` is true / false from the probability against the release threshold `t_rop` (severity.rop_threshold), else
+ * the stored severity.rop_flag; results stored before those fields existed count as true when a decision reason names
+ * ROP signs, else null (unknown). `thresholdState` is 'stored', 'notApplied' (severity.rop_threshold is there but null:
+ * stub mode, no ROP head or the rule switched off) or 'notStored' (no such key: an older result). `likelyStage` (0-3,
+ * 3 = stage 3 or worse) is the stage head's own most probable class and `likelyStageProb` its probability;
+ * `estimatedStage` is that class when ROP signs are likely and it is a stage (1-3), else null ("stage unclear").
+ */
+export function ropSignsReading(severity, reasons) {
+  const sev = asObj(severity);
+  const prob = asNum(sev.rop_prob);
+  const threshold = asNum(sev.rop_threshold);
+  let thresholdState = 'notStored';
+  if (threshold !== null) thresholdState = 'stored';
+  else if (sev.rop_threshold !== undefined) thresholdState = 'notApplied';
+  let flag = prob !== null && threshold !== null ? prob >= threshold : typeof sev.rop_flag === 'boolean' ? sev.rop_flag : null;
+  if (flag === null && asStrings(reasons).some((r) => r.trim().toLowerCase().startsWith(ROP_REASON_START))) flag = true;
+  const raw = sev.stage_probs;
+  const sp = Array.isArray(raw) ? raw.map(asNum) : STAGE_KEYS.map((k) => asNum(asObj(raw)[k]));
+  const stageProbs = sp.length === 4 && sp.every((v) => v !== null) ? sp : null;
+  let likelyStage = null;
+  if (stageProbs) {
+    likelyStage = 0;
+    for (let k = 1; k <= 3; k += 1) if (stageProbs[k] > stageProbs[likelyStage]) likelyStage = k;
+  }
+  const likelyStageProb = likelyStage === null ? null : stageProbs[likelyStage];
+  const estimatedStage = flag === true && likelyStage !== null && likelyStage >= 1 ? likelyStage : null;
+  return { prob, threshold, thresholdState, flag, likelyStage, likelyStageProb, estimatedStage };
+}
+
+/** "Stage 2" / "Stage 3 or worse". */
+export function stageText(n) {
+  return n >= 3 ? 'Stage 3 or worse' : `Stage ${n}`;
+}
+
+/**
+ * Per-photo ROP-signs wording, worded exactly like the web app (web/src/lib/rop.js `ropSignsView`):
+ * `{ tone, reading: [full, ...shorter], note: [full, ...shorter] | null }`. `tone` is 'warn' (likely), 'ok' (not
+ * detected with "no referral"), or 'neutral'. The shorter forms are what the PDF falls back to, in order, when a line
+ * does not fit next to the decision badge; they keep the meaning (and the stage's own probability).
+ */
+export function ropSignsWording(r) {
+  if (r.decision === 'RETAKE') {
+    return { tone: 'neutral', reading: ['Signs of ROP: not read'], note: ['The photo must be retaken first'] };
+  }
+  const rs = ropSignsReading(r.severity, r.reasons);
+  const chance = (p) => (p === null ? '' : ` (${pct(p)})`);
+  const unknown = (withChance, note) => ({ tone: 'neutral', reading: [`Signs of ROP: unknown${withChance ? chance(rs.prob) : ''}`], note });
+  // Demo mode first: a placeholder number is never printed as a ROP reading.
+  if (r.modelVersion === STUB_MODEL_VERSION) return unknown(false, ['Demo mode: no ROP reading']);
+  if (rs.flag === true) {
+    const reading = [`Signs of ROP: likely${chance(rs.prob)}`];
+    if (rs.estimatedStage === null) return { tone: 'warn', reading, note: [ROP_STAGE_UNCLEAR] };
+    const stage = stageText(rs.estimatedStage);
+    const p = pct(rs.likelyStageProb);
+    return {
+      tone: 'warn',
+      reading,
+      note: [`${stage} — rough estimate (stage head ${p})`, `${stage} — rough estimate (${p})`, `${stage} — rough est. (${p})`],
+    };
+  }
+  if (rs.flag === false) {
+    const reading = [`Signs of ROP: not detected${chance(rs.prob)}`];
+    if (ONWARD_CODES.has(r.decision)) {
+      return {
+        tone: 'neutral',
+        reading,
+        note: [ROP_NOT_DETECTED_ONWARD, 'The specialist still checks the stage', 'Specialist still checks the stage'],
+      };
+    }
+    // The stage head's own top class being a stage would contradict "no ROP stage": say nothing about a stage then.
+    return { tone: 'ok', reading, note: rs.likelyStage !== null && rs.likelyStage >= 1 ? null : [ROP_NO_STAGE] };
+  }
+  if (rs.prob === null) return unknown(false, ['No reading from this model']);
+  if (rs.thresholdState === 'notApplied') return unknown(true, ['No review threshold applies']);
+  return unknown(true, ['Older result: no threshold stored']);
+}
+
+/**
+ * Per-photo ROP-signs text as `[reading, note]` in full, e.g. `["Signs of ROP: likely (62%)", "Stage 2 — rough estimate
+ * (stage head 61%)"]` or `["Signs of ROP: not detected (4%)", "No ROP stage suggested"]`; the note is null when there
+ * is nothing to add.
+ */
+export function ropSignsLines(r) {
+  const w = ropSignsWording(r);
+  return [w.reading[0], w.note ? w.note[0] : null];
+}
+
+/** The two parts of `ropSignsLines` on one line, joined with " · " (the web report preview shows the same text). */
+export function ropSignsLine(r) {
+  return ropSignsLines(r).filter(Boolean).join(' · ');
+}
+
+/** Font size of the ROP-signs lines next to the decision badge. */
+export const ROP_TEXT_SIZE = 7;
+
+/**
+ * The ROP-signs lines that fit `width` next to the badge: for each line the first form whose rendered width fits
+ * (measured with pdfkit `widthOfString` in the font it is drawn with), else the shortest form (clipped with an ellipsis
+ * when drawn). Returns `{ tone, reading, note }` with `note` null when there is none.
+ */
+export function fitRopSignsLines(doc, fonts, r, width) {
+  const w = ropSignsWording(r);
+  const pick = (forms, bold) => {
+    doc.font(bold ? fonts.bold : fonts.regular).fontSize(ROP_TEXT_SIZE);
+    return forms.find((s) => doc.widthOfString(fontSymbols(fonts, s)) <= width) ?? forms[forms.length - 1];
+  };
+  return { tone: w.tone, reading: pick(w.reading, true), note: w.note ? pick(w.note, false) : null };
+}
+
 function qualityLine(q) {
   if (q.ok === true) return 'Photo quality: acceptable';
   const reasons = asStrings(q.reasons);
@@ -261,14 +405,22 @@ async function drawImageBlock(w, storage, img, index, y, h, textSize) {
   const pad = 8;
   const r = img.result;
   const thumbTop = y + pad + 18;
-  const thumb = Math.max(40, Math.min(h - pad * 2 - 28, 96));
-  const colX = M + pad + 2 * thumb + 18;
-  const colW = M + CONTENT_W - pad - colX;
+  const thumb = Math.max(40, Math.min(h - pad * 2 - 28, MAX_THUMB));
+  const { colX, colW } = photoTextColumn(thumb);
 
   const title = `Photo ${index + 1} · ${EYE_LABELS[img.eye] ?? img.eye}`;
   w.text(title, M + pad, y + pad + 1, colX - M - pad - 6, { size: 9, bold: true });
-  if (r) w.badge(r.decision, colX, y + pad - 2, 8.5);
-  else w.text('Not analysed', colX, y + pad + 1, colW, { size: 8.5, color: COLORS.danger, bold: true });
+  if (r) {
+    // Signs of ROP with the rough stage sit right next to the decision, before the plus-disease measures. Each line
+    // takes its longest wording that fits beside the badge (fitRopSignsLines; checked for the widest badge in tests).
+    const badgeW = w.badge(r.decision, colX, y + pad - 2, 8.5);
+    const ropX = colX + badgeW + 8;
+    const ropW = colW - badgeW - 8;
+    const rop = fitRopSignsLines(doc, w.fonts, r, ropW);
+    const ropColor = rop.tone === 'warn' ? COLORS.danger : COLORS.text;
+    w.text(rop.reading, ropX, y + pad - 2.5, ropW, { size: ROP_TEXT_SIZE, bold: true, color: ropColor });
+    if (rop.note) w.text(rop.note, ropX, y + pad + 6.5, ropW, { size: ROP_TEXT_SIZE, color: ropColor });
+  } else w.text('Not analysed', colX, y + pad + 1, colW, { size: 8.5, color: COLORS.danger, bold: true });
 
   const keys = r ? overlayKeys(r.evidence) : { vessels: null, ridge: null, gradcam: null };
   await w.thumbnail(storage, img.path, M + pad, thumbTop, thumb, 'Photo', 'Photo not available');
@@ -288,7 +440,7 @@ async function drawImageBlock(w, storage, img, index, y, h, textSize) {
   const rows = [
     {
       text:
-        `Normal ${pct(probs.normal)} · pre-plus ${pct(probs.preplus)} · plus ${pct(probs.plus)}` +
+        `Plus status: normal ${pct(probs.normal)} · pre-plus ${pct(probs.preplus)} · plus ${pct(probs.plus)}` +
         ` · confidence ${pct(severity.confidence)} (${calibrated})`,
       lines: 2,
     },

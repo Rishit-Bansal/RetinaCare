@@ -487,6 +487,17 @@ class Analyzer:
         cam = out["cam"][0] if "cam" in out else stub.stub_cam(seed)
         return sev, out["embedding"][0].astype(np.float64), cam, rop_prob
 
+    def _rop_signs(self, rop_prob: float | None) -> dict[str, Any]:
+        """``{"rop_threshold", "rop_flag"}`` for the severity block: the release policy ``t_rop`` the decision rule
+        uses and whether ``rop_prob`` reaches it. Both are ``None`` in stub mode, without the ROP head, or when the
+        policy switches the rule off (``t_rop`` above 1, so no probability can reach it)."""
+        if "severity" not in self.models or rop_prob is None or not math.isfinite(float(rop_prob)):
+            return {"rop_threshold": None, "rop_flag": None}
+        t_rop = self.policy_th.get("t_rop")
+        if t_rop is None or not math.isfinite(float(t_rop)) or not 0.0 <= float(t_rop) <= 1.0:
+            return {"rop_threshold": None, "rop_flag": None}
+        return {"rop_threshold": float(t_rop), "rop_flag": bool(float(rop_prob) >= float(t_rop))}
+
     def _ood(self, emb: np.ndarray | None) -> dict[str, Any]:
         if self.ood is None or emb is None:
             return {"flag": False, "distance": None, "threshold": None}
@@ -631,6 +642,7 @@ class Analyzer:
             t = lap("quality", t)
 
             severity, emb, cam, rop_prob = self._severity(rgb, seed)
+            severity.update(self._rop_signs(rop_prob))
             t = lap("severity", t)
             ood = self._ood(emb)
             t = lap("ood", t)

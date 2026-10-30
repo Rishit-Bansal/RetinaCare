@@ -13,7 +13,9 @@ Protocol:
    that label. ``--label-mode hard`` trains the plus head on the majority vote (FARFUM-RoP) / one-hot labels.
 4. Dataset-balanced then class-balanced sampler; an epoch is ``samples_per_epoch`` sampler draws (the Czech set is
    highly redundant). AdamW (backbone 3e-5, heads 3e-4), cosine with 3 warm-up epochs, AMP, gradient accumulation,
-   out-of-memory recovery, early stopping on validation plus macro-AUC (fallback: ROP AUC).
+   out-of-memory recovery; best checkpoint and early stopping on ``train.monitor`` (configs/severity.yaml:
+   ``val_multitask``, the mean of validation plus macro-AUC, ROP AUC and stage QWK; ``auto`` = plus macro-AUC,
+   fallback ROP AUC).
 5. Best checkpoint -> predictions on train / val / test / external (full splits), temperature fitted on validation
    only, ``*_preds.parquet`` + aligned ``*_embeddings.npy``, ``calibration.json``, ``metrics.json`` (per split, per
    dataset, per camera), ``model_card.json``, ``config.yaml`` and finally ``DONE``.
@@ -48,7 +50,15 @@ from ropnet.data.splits import (
     load_base_splits,
 )
 from ropnet.eval.calibration import calibration_report
-from ropnet.eval.metrics import auc, binary_metrics, json_safe, macro_auc_ovr, ordinal_metrics, severity_metrics
+from ropnet.eval.metrics import (
+    auc,
+    binary_metrics,
+    json_safe,
+    macro_auc_ovr,
+    ordinal_metrics,
+    quadratic_weighted_kappa,
+    severity_metrics,
+)
 from ropnet.losses.corn_soft import corn_loss, corn_probs, corn_probs_k, corn_soft_loss
 from ropnet.models.severity import SeverityNet, backbone_short, load_backbone_weights, param_groups
 from ropnet.train.common import (
@@ -275,9 +285,24 @@ def collect_outputs(model: SeverityNet, loader: Any, device: torch.device, amp: 
     return {k: (np.concatenate(v) if v else np.zeros((0,))) for k, v in acc.items()}
 
 
-def choose_monitor(val_df: pd.DataFrame) -> str:
-    """Early-stopping metric: plus macro-AUC if validation has >= 2 plus classes, else ROP AUC, else stage
-    macro-AUC, else the negative validation loss."""
+MULTITASK_PARTS: tuple[str, ...] = ("val_plus_macro_auc", "val_rop_auc", "val_stage_qwk")
+#: Values ``train.monitor`` may name (all maximised; see :func:`validation_summary`).
+MONITOR_KEYS: frozenset[str] = frozenset({"val_multitask", "val_plus_macro_auc", "val_rop_auc", "val_stage_qwk",
+                                          "val_stage_macro_auc", "val_neg_loss", "train_neg_loss"})
+
+
+def choose_monitor(val_df: pd.DataFrame, requested: str = "auto") -> str:
+    """Early-stopping / best-checkpoint metric.
+
+    ``requested`` (config ``train.monitor``): ``"auto"`` = plus macro-AUC if validation has >= 2 plus classes, else
+    ROP AUC, else stage macro-AUC, else the negative validation loss; ``"val_multitask"`` = mean of the validation
+    plus macro-AUC, ROP AUC and stage QWK (the parts that can be computed), so the ROP and stage heads are not left
+    under-trained by a plus-only selection; any other value is used as given (a ``validation_summary`` key)."""
+    if requested and requested != "auto":
+        if requested not in MONITOR_KEYS:
+            raise ValueError(f"train.monitor must be 'auto' or one of {sorted(MONITOR_KEYS)}, got {requested!r}")
+        return str(requested)
+
     def n_cls(col: str) -> int:
         v = pd.to_numeric(val_df[col], errors="coerce").fillna(-1).astype(int)
         return int(v[v >= 0].nunique())
@@ -311,6 +336,13 @@ def validation_summary(o: dict[str, np.ndarray], w: dict[str, float]) -> dict[st
         "val_rop_auc": auc(o["rop_label"], rop_p),
         "val_stage_macro_auc": macro_auc_ovr(stage_p, o["stage_label"]),
     }
+    y_stage = np.asarray(o["stage_label"]).astype(int).reshape(-1)
+    has_stage = y_stage >= 0
+    res["val_stage_qwk"] = (quadratic_weighted_kappa(y_stage[has_stage], stage_p[has_stage].argmax(axis=1),
+                                                     n_classes=stage_p.shape[1])
+                            if len(np.unique(y_stage[has_stage])) >= 2 else float("nan"))
+    parts_ok = [float(res[k]) for k in MULTITASK_PARTS if res[k] is not None and np.isfinite(res[k])]
+    res["val_multitask"] = float(np.mean(parts_ok)) if parts_ok else float("nan")
     res["val_neg_loss"] = -res["val_loss"]
     return res
 
@@ -461,13 +493,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                                float(tr.get("min_lr_factor", 0.01)))
     es_cfg = tr.get("early_stopping", {}) or {}
     early = EarlyStopping(int(es_cfg.get("patience", 6)), "max", float(es_cfg.get("min_delta", 0.0)))
-    monitor = choose_monitor(splits["val"]) if len(splits["val"]) else "train_neg_loss"
+    # never stop before min_epochs (an early "best" during warm-up must not end the run)
+    min_epochs = int(es_cfg.get("min_epochs", 0) or 0)
+    monitor = (choose_monitor(splits["val"], str(tr.get("monitor", "auto") or "auto")) if len(splits["val"])
+               else "train_neg_loss")
     w = {k: float(v) for k, v in cfg["loss"].items()}
     gpu = GpuMonitor()
     ml = MLflowLogger(bool(cfg["mlflow"].get("enabled", True)), str(cfg["mlflow"].get("experiment", "severity")),
                       cfg["run_name"], cfg["mlflow"].get("tracking_uri"))
 
     start_epoch, history, ml_run_id = 0, [], None
+    stopped_early = False  # True only when the loop really ended before ``epochs`` because of early stopping
     if args.resume:
         state = run.ckpt.load("last")
         if state is not None and not state.get("slim"):
@@ -476,7 +512,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             history = list(info["extra"].get("history", []))
             ml_run_id = info["extra"].get("mlflow_run_id")
             log.info("resumed from epoch %d (batch %d x accum %d)", info["epoch"], policy.batch_size, policy.accum)
-            if early.should_stop:  # the run had already early-stopped: go straight to evaluation
+            if early.should_stop and start_epoch >= min_epochs:  # already early-stopped: go straight to evaluation
+                stopped_early = True
                 log.info("resumed run had early-stopped after epoch %d; skipping to evaluation", info["epoch"] + 1)
                 start_epoch = epochs
         else:
@@ -525,6 +562,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         row["train_neg_loss"] = -res.loss
         value = row.get(monitor)
         value = float(value) if value is not None and np.isfinite(value) else float("nan")
+        if not np.isfinite(value):
+            # a monitor that cannot be computed never improves: best.pt would stay at the first epoch
+            log.warning("epoch %d: monitor %s is not finite (missing validation labels?); best.pt is not updated",
+                        epoch + 1, monitor)
         is_best = early.step(value, epoch)
         if is_best or best_metric is None:
             best_metric = early.best
@@ -543,7 +584,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         # first epoch always produces a best.pt (even if the monitor is NaN) so evaluation can proceed
         run.ckpt.save(state, is_best or not run.ckpt.best_path.exists())
         run.write_metrics({"status": "training", "history": history, "disclaimer": DISCLAIMER})
-        if early.should_stop:
+        if early.should_stop and epoch + 1 >= min_epochs:
+            stopped_early = epoch + 1 < epochs
             log.info("early stopping after epoch %d (best epoch %d, %s=%.4f)", epoch + 1, early.best_epoch + 1,
                      monitor, early.best if early.best is not None else float("nan"))
             break
@@ -593,7 +635,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "holdout": data.get("holdout") or [], "init": cfg["init"], "backbone": cfg["model"].get("backbone"),
         "seed": seed, "size": size, "temperature": temperature, "monitor": monitor,
         "best_epoch": best_epoch, "best_val_metric": early.best, "epochs_run": len(history),
-        "early_stopped": bool(early.should_stop), "n_images": counts, "n_patients": patients,
+        "early_stopped": bool(stopped_early), "n_images": counts, "n_patients": patients,
         "splits": split_metrics, "history": history, "oom_events": policy.events,
         "calibration": {k: calib.get(k) for k in ("temperature", "fitted_on", "n_val", "ece_val_before",
                                                    "ece_val_after")},

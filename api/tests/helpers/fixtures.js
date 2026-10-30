@@ -73,9 +73,57 @@ export function decisionFromName(name) {
   return 'NO_REFERRAL';
 }
 
+/**
+ * Fixture variant encoded in the uploaded file name: "ropsigns-1.png" -> 'rop' (ROP signs without plus disease, e.g.
+ * stage 2: REFER_REVIEW through the ROP-signs rule with normal plus probabilities); "legacy-1.png" -> 'legacy' (an
+ * older ML response without severity.rop_threshold / rop_flag); "ruleoff-1.png" -> 'ruleoff' (a newer response whose
+ * policy has no ROP rule to apply: rop_threshold and rop_flag sent as null); otherwise null.
+ */
+export function variantFromName(name) {
+  const n = name.toUpperCase();
+  if (n.includes('ROPSIGNS')) return 'rop';
+  if (n.includes('LEGACY')) return 'legacy';
+  if (n.includes('RULEOFF')) return 'ruleoff';
+  return null;
+}
+
+/** ML policy reason of the ROP-signs rule (ropnet.safety.policy REASONS["rop"]). */
+export const ROP_REASON = 'Signs of ROP (ridge or demarcation line) — specialist review advised';
+/** Release t_rop of the fixtures (a test value, not the tuned one). */
+export const FIXTURE_T_ROP = 0.12;
+
 export const OVERLAY_PNG = makePng(8, 8, 7);
 
-export function fixtureResponse(decision, modelVersion = FIXTURE_MODEL_VERSION) {
+export function fixtureResponse(decision, modelVersion = FIXTURE_MODEL_VERSION, variant = null) {
+  if (variant === 'rop') {
+    // Stage-2-like photo without plus disease: p = (0.86, 0.12, 0.02) -> VSI = 1 + 4 * (0.12 + 0.04) = 1.64.
+    const body = fixtureResponse('NO_REFERRAL', modelVersion);
+    body.severity = {
+      ...body.severity,
+      vsi: 1.64,
+      probs: { normal: 0.86, preplus: 0.12, plus: 0.02 },
+      label: 'normal',
+      confidence: 0.86,
+      rop_prob: 0.62,
+      rop_threshold: FIXTURE_T_ROP,
+      rop_flag: true,
+    };
+    body.decision = { code: 'REFER_REVIEW', reasons: [ROP_REASON] };
+    body.rop_prob = 0.62;
+    return body;
+  }
+  if (variant === 'legacy') {
+    const body = fixtureResponse(decision, modelVersion);
+    delete body.severity.rop_threshold;
+    delete body.severity.rop_flag;
+    return body;
+  }
+  if (variant === 'ruleoff') {
+    const body = fixtureResponse(decision, modelVersion);
+    body.severity.rop_threshold = null;
+    body.severity.rop_flag = null;
+    return body;
+  }
   const vsi = FIXTURE_VSI[decision];
   // Probabilities consistent with the VSI: VSI = 1 + 4 * (p1 + 2 * p2).
   // e.g. NO_REFERRAL: p = (0.80, 0.10, 0.10) -> 1 + 4 * (0.10 + 0.20) = 2.2.
@@ -87,6 +135,7 @@ export function fixtureResponse(decision, modelVersion = FIXTURE_MODEL_VERSION) 
     REFER_URGENT: [0.05, 0.075, 0.875], // 1 + 4 * (0.075 + 1.75) = 8.3
   };
   const [p0, p1, p2] = probs[decision];
+  const likely = decision === 'REFER_REVIEW' || decision === 'REFER_URGENT';
   return {
     model_version: modelVersion,
     quality: {
@@ -101,7 +150,12 @@ export function fixtureResponse(decision, modelVersion = FIXTURE_MODEL_VERSION) 
       label: p2 >= p1 && p2 >= p0 ? 'plus' : p1 >= p0 ? 'preplus' : 'normal',
       confidence: Math.max(p0, p1, p2),
       calibrated: true,
-      stage_probs: [0.7, 0.2, 0.05, 0.05],
+      stage_probs: { none: 0.2, stage1: 0.25, stage2: 0.45, stage3: 0.1 },
+      // ROP-signs head against the release t_rop: likely for the referrals, not detected otherwise. The stub service
+      // sends its placeholder rop_prob with no threshold or flag (ropnet.serve.inference `_rop_signs`).
+      rop_prob: likely ? 0.62 : 0.04,
+      rop_threshold: modelVersion === 'STUB' ? null : FIXTURE_T_ROP,
+      rop_flag: modelVersion === 'STUB' ? null : likely,
     },
     bleeding: { prob: null, available: false, reason: 'fewer than 50 positive babies' },
     decision: {

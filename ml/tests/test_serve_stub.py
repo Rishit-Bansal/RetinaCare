@@ -89,6 +89,8 @@ def test_analyze_stub_is_clearly_labelled(client: TestClient) -> None:
     AnalyzeResponse.model_validate(body)
     assert body["model_version"] == "STUB"
     assert body["severity"]["calibrated"] is False
+    # no release policy is applied to a stub ROP head: the app shows the ROP-signs reading as unknown
+    assert body["severity"]["rop_threshold"] is None and body["severity"]["rop_flag"] is None
     assert body["decision"]["reasons"][0] == stub.DEMO_REASON == "Demo mode — not trained"
     assert set(body["stub_components"]) == ALL_STUB
     assert body["ood"] == {"flag": False, "distance": None, "threshold": None}

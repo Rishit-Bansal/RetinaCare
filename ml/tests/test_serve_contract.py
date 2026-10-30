@@ -97,6 +97,12 @@ def test_analyze_matches_b8_contract(client: TestClient, image, ctype: str) -> N
     assert 1.0 <= sev["vsi"] <= 9.0
     assert sev["confidence"] == pytest.approx(max(p))
     assert sev["label"] == ("normal", "preplus", "plus")[p.index(max(p))]
+    # ROP-signs reading (docs/INTERFACES.md section 6): the flag is the probability against the release t_rop
+    assert {"rop_prob", "rop_threshold", "rop_flag"} <= set(sev)
+    if sev["rop_threshold"] is None:
+        assert sev["rop_flag"] is None
+    else:
+        assert sev["rop_flag"] is (sev["rop_prob"] >= sev["rop_threshold"])
     assert body["decision"]["code"] in DECISION_CODES and body["decision"]["reasons"]
     for key in ("vessels_png", "ridge_png", "gradcam_png"):
         assert base64.b64decode(body["evidence"]["overlays"][key], validate=True).startswith(b"\x89PNG")

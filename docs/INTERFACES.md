@@ -128,7 +128,12 @@ diameter = 0.12 x FOV width, found=False).
   `available=false` and bleeding is folded into the OOD flag (documented in `reports/safety.md`).
 - `policy.decide(quality, ood, probs, vsi, bleeding_prob, th, rop_prob=None) -> {"code": str, "reasons": [str]}`
   implementing CLAUDE.md B5.6 in that exact order (including the ROP-signs rule `rop_prob >= t_rop -> REFER_REVIEW`,
-  skipped when `rop_prob` is `None`); codes `RETAKE, NOT_SURE, REFER_URGENT, REFER_REVIEW, NO_REFERRAL`;
+  skipped when `rop_prob` is `None`); codes `RETAKE, NOT_SURE, REFER_URGENT, REFER_REVIEW, NO_REFERRAL`.
+  Rule order (changed 2026-10-29 at the project owner's request): quality fail -> RETAKE; OOD flag -> NOT_SURE;
+  max calibrated prob < tau_conf -> NOT_SURE, **except** when P(ROP signs) >= t_rop -> REFER_REVIEW (REFER_URGENT when
+  the urgent plus rule also fires) with the ROP-signs reason and a "plus status uncertain" note (a clear ROP finding is no longer hidden behind "not sure"); then the plus
+  rules (REFER_URGENT, REFER_REVIEW), the ROP-signs rule, bleeding, otherwise NO_REFERRAL. The ROP-signs reason starts
+  with "Signs of ROP" (the web app and the PDF read it for results stored before `severity.rop_flag` existed);
   thresholds file `policy.json`: `{"tau_conf","t_plus","v_urg","t_review","t_rop","t_bleed","target_plus_sensitivity",
   "target_rop_sensitivity","tuned_on"}`.
 
@@ -148,8 +153,39 @@ FastAPI (`ropnet.serve.app:app`, port 8000): `GET /health` → `{"status":"ok","
 "providers":[...], "components": {"severity": bool, "vessel": bool, "disc": bool, "ridge": bool, "ood": bool, "bleeding": bool}}`;
 `GET /model-card` → contents of `models/model_card.json` (or `{"trained": false, "message": "not trained yet"}`);
 `POST /v1/analyze` multipart: `image` (jpg/png) + optional form fields `ga_weeks`, `bw_grams`, `pma_weeks`, `camera`
-→ exactly the JSON in CLAUDE.md B8 (all keys always present). Extra keys allowed: `severity.stage_probs`, `rop_prob`,
-`timing_ms`, `stub_components`.
+→ exactly the JSON in CLAUDE.md B8 (all keys always present). Extra keys allowed: `severity.stage_probs`,
+`severity.rop_prob`, `severity.rop_threshold`, `severity.rop_flag`, top-level `rop_prob`, `timing_ms`, `stub_components`.
+
+ROP signs (stage evidence) inside `severity`, separate from plus disease (a photo can show ROP signs with normal vessels):
+- `rop_prob`: probability of ROP signs (ridge or demarcation line) from the severity model's ROP head; `null` without
+  that head. Also repeated at the top level.
+- `stage_probs`: `{"none","stage1","stage2","stage3"}` from the stage head (`stage3` = stage 3 or worse); `null`
+  without that head. A rough estimate shown as supporting evidence only.
+- `rop_threshold`: the release policy `t_rop` that the ROP-signs decision rule uses (`policy.json`, tuned on validation
+  only); `null` in stub mode, without the ROP head, or when the policy switches the rule off (`t_rop` above 1).
+- `rop_flag`: `rop_prob >= rop_threshold` (bool); `null` when either is `null`.
+- Key present vs absent: a newer response always carries `rop_threshold` / `rop_flag` (as `null` when no rule applies);
+  a result stored before these fields existed has no such keys. The app and the PDF tell the two apart by whether the
+  key exists, not only by its value.
+
+ROP-signs wording, identical in the web result panel, the report preview, the PDF and these docs (web
+`src/lib/rop.js` `ropSignsView`, API `src/services/report.js` `ropSignsWording`). "Likely" is `rop_prob >= rop_threshold`
+(else the stored `rop_flag`; for older results, a decision reason starting with "Signs of ROP"):
+
+| Reading | Decision | Tone | Line shown under it |
+|---|---|---|---|
+| Signs of ROP: likely (62%) | any | warn | "Stage N — rough estimate (stage head 61%)": N is the stage head's own most likely class (argmax over none / 1 / 2 / 3, 3 = "Stage 3 or worse") with that class's probability; "Stage unclear — specialist to decide" when that class is "none" or there is no stage head |
+| Signs of ROP: not detected (4%) | NO_REFERRAL | ok (tick) | "No ROP stage suggested", or nothing when the stage head's own most likely class is a stage |
+| Signs of ROP: not detected (5%) | REFER_URGENT, REFER_REVIEW, NOT_SURE | neutral | "Ridge or demarcation line not detected by the model — the specialist still checks the stage" (never "no ROP stage") |
+| Signs of ROP: unknown | any (model version `STUB`) | neutral | "Demo mode: no ROP reading" (the stub's placeholder number is not shown) |
+| Signs of ROP: unknown (30%) | any (`rop_threshold` present but `null`) | neutral | "No review threshold applies" |
+| Signs of ROP: unknown (30%) | any (no `rop_threshold` key: older result) | neutral | "Older result: no threshold stored" |
+| Signs of ROP: unknown | any (no `rop_prob`) | neutral | "No reading from this model" |
+| Signs of ROP: not read | RETAKE | neutral | "The photo must be retaken first" |
+
+The web panel shows the chance next to the review threshold; when both round to the same whole percent they are shown
+with one decimal (e.g. "chance 11.6%, review threshold 12.0%"; more only while they still tie). The PDF falls back to shorter forms of a line only when
+it does not fit beside the decision badge (see docs/API.md).
 
 ## 7. Backend API (Node, `api/`, port 4000) — owner M4
 

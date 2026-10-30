@@ -255,7 +255,7 @@ def test_train_severity_resume_after_early_stop_does_not_train_further(synth: di
     def fake_summary(o: Any, w: Any) -> dict[str, float]:
         v = next(values)
         return {k: v for k in ("val_loss", "val_plus_macro_auc", "val_rop_auc", "val_stage_macro_auc",
-                               "val_neg_loss")}
+                               "val_stage_qwk", "val_multitask", "val_neg_loss")}
 
     monkeypatch.setattr(train_severity, "validation_summary", fake_summary)
     real_predict = train_severity.predict_df
@@ -267,10 +267,58 @@ def test_train_severity_resume_after_early_stop_does_not_train_further(synth: di
     args = ["--config", "configs/severity.yaml", "--holdout", "szeh", "--init", "none", "--run-name", "smoke_es",
             "--epochs", "4", *_data_args(synth), "--set", "train.size=64", "train.batch=4", "train.accum=1",
             "train.samples_per_epoch=8", "eval.batch=8", "mlflow.enabled=false", "train.grad_ckpt=false",
-            "train.early_stopping.patience=1", "eval.predict_train=false"]
+            "train.early_stopping.patience=1", "train.early_stopping.min_epochs=0", "eval.predict_train=false"]
     with pytest.raises(RuntimeError, match="simulated"):
         train_severity.main(args)
     monkeypatch.setattr(train_severity, "predict_df", real_predict)
     assert train_severity.main([*args, "--resume"]) == 0
     metrics = json.loads((synth["runs"] / "smoke_es" / "metrics.json").read_text(encoding="utf-8"))
     assert metrics["epochs_run"] == 2 and metrics["best_epoch"] == 0 and metrics["early_stopped"] is True
+
+
+def test_train_severity_min_epochs_blocks_early_stop(synth: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """``train.early_stopping.min_epochs``: a best value in epoch 1 followed by worse epochs must not end the run
+    before min_epochs (the release model was once kept from epoch 4, right after the warm-up)."""
+    from ropnet.train import train_severity
+
+    monkeypatch.setenv("ROPNET_MLFLOW", "0")
+    values = iter([0.9, 0.5, 0.5, 0.5])
+
+    def fake_summary(o: Any, w: Any) -> dict[str, float]:
+        v = next(values)
+        return {k: v for k in ("val_loss", "val_plus_macro_auc", "val_rop_auc", "val_stage_macro_auc",
+                               "val_stage_qwk", "val_multitask", "val_neg_loss")}
+
+    monkeypatch.setattr(train_severity, "validation_summary", fake_summary)
+    args = ["--config", "configs/severity.yaml", "--holdout", "szeh", "--init", "none", "--run-name", "smoke_min",
+            "--epochs", "4", *_data_args(synth), "--set", "train.size=64", "train.batch=4", "train.accum=1",
+            "train.samples_per_epoch=8", "eval.batch=8", "mlflow.enabled=false", "train.grad_ckpt=false",
+            "train.early_stopping.patience=1", "train.early_stopping.min_epochs=3", "eval.predict_train=false"]
+    assert train_severity.main(args) == 0
+    metrics = json.loads((synth["runs"] / "smoke_min" / "metrics.json").read_text(encoding="utf-8"))
+    assert metrics["epochs_run"] == 3 and metrics["best_epoch"] == 0 and metrics["early_stopped"] is True
+    assert metrics["monitor"] == "val_multitask"
+
+
+def test_train_severity_full_run_is_not_reported_as_early_stopped(synth: dict[str, Any],
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review finding: with min_epochs above the epoch budget the loop runs every epoch, so metrics.json must say
+    early_stopped false even though the patience counter ran out."""
+    from ropnet.train import train_severity
+
+    monkeypatch.setenv("ROPNET_MLFLOW", "0")
+    values = iter([0.9, 0.5, 0.5])
+
+    def fake_summary(o: Any, w: Any) -> dict[str, float]:
+        v = next(values)
+        return {k: v for k in ("val_loss", "val_plus_macro_auc", "val_rop_auc", "val_stage_macro_auc",
+                               "val_stage_qwk", "val_multitask", "val_neg_loss")}
+
+    monkeypatch.setattr(train_severity, "validation_summary", fake_summary)
+    args = ["--config", "configs/severity.yaml", "--holdout", "szeh", "--init", "none", "--run-name", "smoke_full",
+            "--epochs", "3", *_data_args(synth), "--set", "train.size=64", "train.batch=4", "train.accum=1",
+            "train.samples_per_epoch=8", "eval.batch=8", "mlflow.enabled=false", "train.grad_ckpt=false",
+            "train.early_stopping.patience=1", "train.early_stopping.min_epochs=12", "eval.predict_train=false"]
+    assert train_severity.main(args) == 0
+    metrics = json.loads((synth["runs"] / "smoke_full" / "metrics.json").read_text(encoding="utf-8"))
+    assert metrics["epochs_run"] == 3 and metrics["early_stopped"] is False

@@ -7,9 +7,10 @@ Pipeline
    tortuosity / thickness / density in the posterior-pole ROI (2.5 x disc diameter, radius sensitivity 2.0-3.0).
 3. Agreement: Spearman of each feature with the VSI and the grader mean; a vessel-only classifier (logistic
    regression, LightGBM; patient-grouped CV) vs the deep model on the same images; does score-vs-vessel
-   disagreement predict deep-model errors? The deep scores come from the leave-one-dataset-out model that never
-   saw the dataset (so every image is unseen), and from the main model on test splits.
-4. Feature agreement per vessel training stage (S3) and a CAM check (share of CAM mass on vessel pixels).
+   disagreement predict deep-model errors? The deep scores come from the leave-one-dataset-out research model that
+   never saw the dataset (so every image is unseen).
+4. Feature agreement per vessel training stage (S3) and a CAM check (share of CAM mass on vessel pixels) of the
+   released severity model (configs/experiments.yaml ``release.severity``), whose heatmap the app shows.
 """
 from __future__ import annotations
 
@@ -120,7 +121,10 @@ def cam_vessel_overlap(vessel_idx: pd.DataFrame, n_max: int = 300) -> dict[str, 
     from ropnet.preprocess.augment import to_tensor
     from ropnet.config import ROOT
 
-    main = load_run("sev_soft_s42")
+    from ropnet.eval.runs import release_severity_run
+
+    run_name = release_severity_run()
+    main = load_run(run_name)
     if main is None:
         return {}
     test = main.preds["test"]
@@ -128,7 +132,7 @@ def cam_vessel_overlap(vessel_idx: pd.DataFrame, n_max: int = 300) -> dict[str, 
     sub = vessel_idx[vessel_idx.image_id.isin(ids)].head(n_max)
     if sub.empty:
         return {}
-    model, size = load_severity("sev_soft_s42")
+    model, size = load_severity(run_name)
     dev = next(model.parameters()).device
     w_emb = model.embed.weight.detach() if hasattr(model, "embed") else None
     w_plus = model.plus_head.weight.detach()
@@ -153,7 +157,8 @@ def cam_vessel_overlap(vessel_idx: pd.DataFrame, n_max: int = 300) -> dict[str, 
             continue
         ratios.append((cam_full[vm].sum() / tot) / (vm.sum() / max(1, res.fov.sum())))
     ratios = np.asarray(ratios)
-    return {"n": int(ratios.size), "median_enrichment": float(np.median(ratios)) if ratios.size else float("nan"),
+    return {"model": run_name, "n": int(ratios.size),
+            "median_enrichment": float(np.median(ratios)) if ratios.size else float("nan"),
             "share_above_1": float((ratios > 1).mean()) if ratios.size else float("nan")}
 
 
@@ -319,7 +324,8 @@ def render(res: dict) -> list[str]:
     cam = res.get("cam_vessel_overlap") or {}
     if cam.get("n"):
         L += ["## Heatmap check (secondary evidence)", "",
-              f"On {cam['n']} test images, the share of the main model's CAM mass that falls on (dilated) vessel pixels, "
+              f"On {cam['n']} test images, the share of the released severity model's (`{cam.get('model', 'n/a')}`) CAM "
+              "mass that falls on (dilated) vessel pixels, "
               f"divided by the vessels' share of the field of view, has a median of {fmt(cam['median_enrichment'])} "
               "(1.0 = no preference for vessels, below 1 = less CAM on vessels than their area would suggest); "
               f"{fmt(cam['share_above_1'], pct=True)} of images exceed 1. The heatmap therefore does not single out "

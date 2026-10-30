@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ropnet.config import INTERIM, RUNS, load_json
+from ropnet.config import CONFIGS, INTERIM, RUNS, load_config, load_json
 from ropnet.losses.corn_soft import np_corn_probs, np_vsi
 
 
@@ -40,6 +40,85 @@ class Run:
     def embeddings(self, split: str) -> np.ndarray | None:
         p = self.dir / f"{split}_embeddings.npy"
         return np.load(p) if p.exists() else None
+
+
+#: Research home model of the leave-one-dataset-out, soft-label and adult-strategy reports: EfficientNet-B3 trained on
+#: every infant dataset with the same recipe (configs/severity.yaml) as the research runs, so home vs unseen differ only
+#: in the held-out data. It is also the release candidate of that backbone and the soft-label arm with seed 42.
+RESEARCH_HOME = "sev_mt_effb3_s42"
+
+#: Plain words for each checkpoint-selection monitor (metrics.json ``monitor``, configs/severity.yaml ``train.monitor``).
+MONITOR_TEXT = {
+    "val_multitask": "the mean of validation plus macro-AUC, ROP AUC and stage QWK",
+    "val_plus_macro_auc": "validation plus macro-AUC alone",
+    "val_rop_auc": "validation ROP AUC",
+    "val_stage_qwk": "validation stage QWK",
+    "val_stage_macro_auc": "validation stage macro-AUC",
+    "val_neg_loss": "validation loss",
+}
+
+
+def selection_recipe(names: list[str] | tuple[str, ...]) -> dict[str, Any]:
+    """Checkpoint-selection recipe of each finished run in ``names``, read from its own files (metrics.json monitor,
+    config.yaml early stopping), so a report can state which recipe its numbers come from and flag a mix."""
+    per: dict[str, dict] = {}
+    for name in names:
+        d = RUNS / name
+        if not (d / "DONE").exists():
+            continue
+        m = load_json(d / "metrics.json") if (d / "metrics.json").exists() else {}
+        cfg = load_config(d / "config.yaml") if (d / "config.yaml").exists() else {}
+        es = (cfg.get("train") or {}).get("early_stopping") or {}
+        per[name] = {"monitor": m.get("monitor"), "patience": es.get("patience"),
+                     "min_epochs": es.get("min_epochs", 0) if es else None, "backbone": m.get("backbone"),
+                     "best_epoch": m.get("best_epoch"), "epochs_run": m.get("epochs_run")}
+    recipes = {tuple(v[k] for k in RECIPE_KEYS) for v in per.values()}
+    out: dict[str, Any] = {"runs": per, "uniform": len(recipes) <= 1}
+    if len(recipes) == 1:
+        out.update(zip(RECIPE_KEYS, next(iter(recipes))))
+    return out
+
+
+#: What makes two runs' checkpoint selection "the same recipe".
+RECIPE_KEYS = ("monitor", "patience", "min_epochs")
+
+
+def recipe_match(a: dict[str, Any], b: dict[str, Any]) -> bool | None:
+    """Do two :func:`selection_recipe` results share one recipe? None when either has no finished run (unknown)."""
+    if not a.get("runs") or not b.get("runs"):
+        return None
+    if not (a.get("uniform") and b.get("uniform")):
+        return False
+    return all(a.get(k) == b.get(k) for k in RECIPE_KEYS)
+
+
+def recipe_sentence(sel: dict[str, Any], what: str = "the severity runs in this report") -> str:
+    """One sentence for a report: the shared checkpoint-selection recipe of ``sel`` or the runs that differ."""
+    per = sel.get("runs") or {}
+    if not per:
+        return f"Checkpoint selection of {what}: no finished runs yet."
+    if not sel.get("uniform"):
+        groups: dict[str, list[str]] = {}
+        for name, v in per.items():
+            groups.setdefault(f"`{v.get('monitor') or 'not recorded'}` (patience {v.get('patience')}, "
+                              f"min epochs {v.get('min_epochs')})", []).append(name)
+        return (f"**Mixed checkpoint-selection recipes** among {what}, so they are not directly comparable: "
+                + "; ".join(f"{k}: {', '.join(sorted(v))}" for k, v in groups.items()) + ".")
+    mon = sel.get("monitor")
+    if not mon:
+        return f"Checkpoint selection of {what}: monitor not recorded in metrics.json."
+    rule = MONITOR_TEXT.get(str(mon), f"`{mon}`")
+    extra = f", patience {sel.get('patience')}" if sel.get("patience") is not None else ""
+    extra += f", at least {sel.get('min_epochs')} epochs" if sel.get("min_epochs") else ""
+    return (f"All {len(per)} of {what} use one recipe: best checkpoint and early stopping on {rule} "
+            f"(`{mon}`{extra}), chosen on validation only.")
+
+
+def release_severity_run(default: str = RESEARCH_HOME) -> str:
+    """The severity run the app serves: ``release.severity`` in configs/experiments.yaml (``default`` if absent)."""
+    p = CONFIGS / "experiments.yaml"
+    cfg = load_config(p) if p.exists() else {}
+    return str((cfg.get("release") or {}).get("severity") or default)
 
 
 def run_done(name: str) -> bool:

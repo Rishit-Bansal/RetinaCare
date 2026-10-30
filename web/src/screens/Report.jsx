@@ -10,6 +10,7 @@ import { ArrowLeft, Download, Loader } from '../components/Icons';
 import { APP_NAME, Callout, DemoResultNotice, Disclaimer, ErrorState, PageHeader, PageSkeleton } from '../components/ui';
 import { decisionMeta } from '../lib/decision';
 import { cameraLabel, eyeLabel, formatDate, formatGrams, formatNumber, formatPercent, formatVsi, formatWeeks, MISSING } from '../lib/format';
+import { ropSignsSummary } from '../lib/rop';
 import { vsiZone } from '../lib/vsi';
 import '../styles/forms.css';
 
@@ -90,7 +91,8 @@ function ReportPreview({ s }) {
                 <tr>
                   <th scope="col">Photo</th>
                   <th scope="col">Suggestion</th>
-                  <th scope="col">VSI (1–9)</th>
+                  <th scope="col">Signs of ROP (stage evidence)</th>
+                  <th scope="col">Plus disease VSI (1–9)</th>
                   <th scope="col" className="col-md">
                     Tortuosity (top 10)
                   </th>
@@ -109,8 +111,9 @@ function ReportPreview({ s }) {
                         {i + 1}. {eyeLabel(im.eye)}
                       </th>
                       <td>{r ? decisionMeta(r.decision.code).title : MISSING}</td>
+                      <td data-testid="report-rop">{ropSignsSummary(r) ?? MISSING}</td>
                       <td className="tabular">
-                        {r && !retake && r.vsi !== null ? `${formatVsi(r.vsi)} (${vsiZone(r.vsi).label.toLowerCase()})` : MISSING}
+                        {r && !retake && r.vsi !== null ? `${formatVsi(r.vsi)} (${vsiZone(r.vsi).label.toLowerCase()} zone)` : MISSING}
                       </td>
                       <td className="tabular col-md">{formatNumber(r?.evidence.vesselFeatures?.tortuosityTop10, 2)}</td>
                       <td className="col-sm">

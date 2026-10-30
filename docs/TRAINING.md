@@ -94,8 +94,8 @@ patient-level hold-out. The model card records Dice / IoU and the small-data cav
 ## 4. Severity model (B5.1; Module 2, O1 / O2 / RQ1)
 
 ```bash
-# main model: soft labels (FARFUM-RoP grader shares), EfficientNet-B3, all datasets
-.venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity.yaml --run-name sev_soft_s42
+# main model: soft labels (FARFUM-RoP grader shares), EfficientNet-B3, all datasets (research home, release candidate)
+.venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity.yaml --run-name sev_mt_effb3_s42
 # RQ1 ablation arm: majority vote (FARFUM-RoP extra.majority_vote, ties -> consensus) / one-hot elsewhere
 .venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity_hard.yaml --run-name sev_hard_s42
 # seeds for the ablation
@@ -103,8 +103,8 @@ patient-level hold-out. The model card records Dice / IoU and the small-data cav
 # leave-one-dataset-out (RQ2 / G2): the held-out dataset becomes the 'external' split
 .venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity.yaml --holdout farfum \
     --run-name sev_soft_lodo_farfum
-# backbone comparison
-.venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity_convnext.yaml --run-name sev_soft_convnext
+# backbone comparison (the other release candidate)
+.venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity_convnext.yaml --run-name sev_mt_convnext_s42
 # adult-data strategy S4: SimCLR-initialised backbone (same splits / budget, only the init changes)
 .venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity.yaml --holdout farfum \
     --init simclr:models/runs/simclr_ex_farfum/backbone.pt --run-name sev_s4_lodo_farfum
@@ -122,8 +122,10 @@ Protocol: experiment split from the base splits (`ropnet.data.splits.experiment_
 `assert_no_patient_overlap`, `assert_external_not_in_train` and the md5 duplicate check; adult rows are excluded
 entirely; baby rows need at least one plus / ROP / stage label. Loss = `w_plus * corn_soft_loss + w_rop * BCE +
 w_stage * corn_loss` (each masked to rows with that label). Dataset-balanced, then class-balanced sampler; an epoch
-is `train.samples_per_epoch` (4,000) draws. AdamW (backbone 3e-5, heads 3e-4), 3 warm-up epochs then cosine,
-30 epochs, early stopping (patience 6) on validation plus macro-AUC (fallback ROP AUC). After training, `best.pt`
+is `train.samples_per_epoch` draws (configs/severity.yaml). AdamW (backbone 3e-5, heads 3e-4), 3 warm-up epochs then cosine,
+30 epochs; best checkpoint and early stopping (patience 8, at least 12 epochs) on `val_multitask`, the mean of
+validation plus macro-AUC, ROP AUC and stage QWK (the parts that can be computed). Every research run uses this
+recipe (CLAUDE.md B5.1). After training, `best.pt`
 predicts the full train / val / test / external splits; one temperature is fitted on validation only.
 
 Outputs (besides the common files):
@@ -157,7 +159,7 @@ Flags: `--config`, `--exclude-dataset DATASET ...`, `--backbone`, `--run-name`, 
 ## 6. ONNX export and release bundle (B8; INTERFACES sections 3, 4, 6)
 
 ```bash
-.venv/Scripts/python.exe scripts/export_onnx.py --severity models/runs/sev_soft_s42 \
+.venv/Scripts/python.exe scripts/export_onnx.py --severity models/runs/sev_mt_convnext_s42 \
     --vessel models/runs/vessel_pseudo_r1 --disc models/runs/disc --ridge models/runs/ridge --out models/release
 ```
 

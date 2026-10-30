@@ -253,8 +253,9 @@ function TaskPanel() {
           <dd>
             <ul className="bullets">
               <li>Decision: {DECISION_PRIORITY.map((c) => DECISION_META[c].title).join('; ')}</li>
-              <li>Vascular severity index (VSI) from 1 to 9</li>
-              <li>Class probabilities: normal, pre-plus, plus</li>
+              <li>Signs of ROP (ridge or demarcation line) with a rough stage estimate</li>
+              <li>Plus disease: vascular severity index (VSI) from 1 to 9</li>
+              <li>Plus status probabilities: normal, pre-plus, plus</li>
               <li>Vessel measurements: tortuosity, width, density, branches</li>
               <li>Image overlays: vessels, ridge, heatmap</li>
               <li>Checks: photo quality, unusual image, bleeding</li>

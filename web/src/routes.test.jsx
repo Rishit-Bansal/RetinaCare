@@ -67,7 +67,8 @@ describe('routing and screens (mock API)', () => {
     const table = await within(panel).findByTestId('vessel-table');
     expect(within(table).getByText('Tortuosity, 10 most twisted branches')).toBeInTheDocument();
     expect(within(panel).getByTestId('probability-table')).toBeInTheDocument();
-    expect(within(panel).getByTestId('rop-signs')).toHaveTextContent('Chance of ROP signs');
+    expect(within(panel).getByTestId('rop-signs')).toHaveTextContent('Review threshold for ROP signs');
+    expect(within(panel).getByTestId('rop-measure')).toHaveTextContent('ROP signs (stage evidence)');
     expect(screen.getByRole('link', { name: 'View report' })).toHaveAttribute('href', '/screenings/s-3/report');
     // Opened from history: the sidebar marks "Screening history".
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Screening history' })).toHaveAttribute('aria-current', 'page');

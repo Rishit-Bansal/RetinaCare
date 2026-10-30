@@ -24,7 +24,10 @@ Policy thresholds (:func:`tune_policy`, validation data only)
        REFER_REVIEW or NOT_SURE; otherwise ``t_plus`` / ``v_urg`` are lowered jointly until it holds.
     6. ``t_rop`` (ROP-signs rule): the largest threshold on ``rop_prob`` such that at least ``target_rop_sensitivity``
        of gradable validation images with ROP (``rop_label == 1``) end in REFER_URGENT, REFER_REVIEW or NOT_SURE with
-       the full rule order (lowest extra referral of images without ROP).
+       the full rule order (lowest extra referral of images without ROP). Since 2026-10-29 a not-confident image
+       whose ROP rule fires is REFER_REVIEW instead of NOT_SURE; both count as sent onward, so this step (and the
+       ROP-off check in step 5) chooses the same thresholds as before -- only the NOT_SURE / REFER_REVIEW split
+       changes (coverage and kept error count confident plus outputs only; see :func:`evaluate_policy`).
     A threshold whose data are missing (e.g. no plus cases) keeps its base value and the step says why.
 
 Policy evaluation (:func:`evaluate_policy`)
@@ -408,11 +411,15 @@ def _rate(mask: np.ndarray, sel: np.ndarray | None = None) -> float:
     return float(m.mean()) if m.size else NAN
 
 
-def _group_metrics(df: pd.DataFrame, codes: np.ndarray, n_bins: int) -> dict[str, Any]:
+def _group_metrics(df: pd.DataFrame, codes: np.ndarray, n_bins: int, tau_conf: float = 0.0) -> dict[str, Any]:
     p = _probs(df)
     y = _labels(df)
     n = len(df)
-    kept = np.isin(codes, KEPT_CODES)
+    # kept = an automatic plus decision: a referral / no-referral code AND a confident plus output. Not-confident
+    # images sent to REFER_REVIEW by the ROP-signs rule are counted separately (their plus label is not decided).
+    decided = np.isin(codes, KEPT_CODES)
+    confident = p.max(axis=1) >= float(tau_conf)
+    kept = decided & confident
     lab = (y >= 0) & (y <= 2)
     pred = p.argmax(axis=1)
     kl = kept & lab
@@ -426,6 +433,7 @@ def _group_metrics(df: pd.DataFrame, codes: np.ndarray, n_bins: int) -> dict[str
         "n_labeled": int(lab.sum()),
         "decision_counts": _policy.decisions_summary(codes.tolist()),
         "coverage": _rate(kept),
+        "rop_review_plus_uncertain_rate": _rate(decided & ~confident),
         "referral_rate": _rate(np.isin(codes, REFERRED_CODES)),
         "urgent_rate": _rate(codes == "REFER_URGENT"),
         "not_sure_rate": _rate(codes == "NOT_SURE"),
@@ -470,7 +478,9 @@ def evaluate_policy(df: pd.DataFrame, th: Mapping[str, Any], n_bins: int = 15,
 
     Metrics (per group):
 
-    - ``coverage``: share of images with an automatic decision (REFER_URGENT, REFER_REVIEW or NO_REFERRAL);
+    - ``coverage``: share of images with an automatic plus decision (REFER_URGENT, REFER_REVIEW or NO_REFERRAL with
+      a confident plus output, max prob >= ``tau_conf``); ``rop_review_plus_uncertain_rate``: share sent to a
+      referral by the ROP-signs rule although the plus output was not confident (not counted as kept);
     - ``referral_rate`` (urgent + review), ``urgent_rate``, ``not_sure_rate``, ``retake_rate``,
       ``refer_or_not_sure_rate``;
     - ``kept_error_rate``: top-label error (argmax of the probabilities != ``plus_label``) among kept labelled
@@ -484,12 +494,13 @@ def evaluate_policy(df: pd.DataFrame, th: Mapping[str, Any], n_bins: int = 15,
     """
     decisions = decisions_for_frame(df, th)
     codes = np.array([d["code"] for d in decisions], dtype=object)
-    out: dict[str, Any] = {"overall": _group_metrics(df, codes, n_bins), "per_dataset": {}}
+    tau = float(_policy.validate_policy(th)["tau_conf"])
+    out: dict[str, Any] = {"overall": _group_metrics(df, codes, n_bins, tau), "per_dataset": {}}
     if dataset_col in df.columns:
         ds = df[dataset_col].astype(str).to_numpy()
         for name in sorted(set(ds)):
             sel = ds == name
-            out["per_dataset"][name] = _group_metrics(df.loc[sel], codes[sel], n_bins)
+            out["per_dataset"][name] = _group_metrics(df.loc[sel], codes[sel], n_bins, tau)
     return json_safe(out)
 
 

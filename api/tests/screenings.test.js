@@ -85,6 +85,9 @@ describe('POST /api/screenings', () => {
     expect(img.result.decision).toEqual({ code: 'NO_REFERRAL', reasons: [] });
     expect(img.result.probs).toEqual({ normal: 0.8, preplus: 0.1, plus: 0.1 });
     expect(img.result.severity).toMatchObject({ vsi: FIXTURE_VSI.NO_REFERRAL, label: 'normal', calibrated: true });
+    // ROP-signs reading for the app, stored and returned as the ML service sent it
+    expect(img.result.severity).toMatchObject({ rop_prob: 0.04, rop_threshold: 0.12, rop_flag: false });
+    expect(img.result.severity.stage_probs).toEqual({ none: 0.2, stage1: 0.25, stage2: 0.45, stage3: 0.1 });
     expect(img.result.quality).toEqual({ ok: true, reasons: [], scores: { blur: 120.5, brightness: 98.2, glare: 0.01 } });
     expect(img.result.ood).toEqual({ flag: false, distance: 8.2, threshold: 20.4 });
     expect(img.result.bleeding).toMatchObject({ prob: null, available: false });
@@ -448,11 +451,52 @@ describe('GET /api/screenings/:id/report.pdf', () => {
     expect(text).toContain('Retake photo');
     expect(text).toContain('RetCam 3');
     expect(text).toContain(FIXTURE_MODEL_VERSION);
-    expect(text).toContain('Vascular Severity Index');
+    expect(text).toContain('Plus disease — Vascular Severity Index');
+    expect(text).toContain('Plus status: normal');
+    // the urgent fixture photo: the stage head's own top class (stage 2, 45%) with its probability
+    expect(text).toContain('Signs of ROP: likely (62%) Stage 2 — rough estimate (stage head 45%)');
+    // no referral, ROP head below its threshold; the stage head's top class is a stage, so no "No ROP stage" against it
+    expect(text).toContain('Signs of ROP: not detected (4%)');
+    // "not sure" with the ROP head below its threshold: neutral, the specialist still checks the stage
+    expect(text).toContain('The specialist still checks the stage');
+    expect(text).not.toMatch(/No ROP stage|not likely|unlikely/i);
+    expect(text).toContain('Signs of ROP: not read The photo must be retaken first');
     expect(text).not.toContain('DEMO MODE');
 
     const [audit] = auditEntries(ctx.db, 'report.download', 'entityId = ?', id);
     expect(audit?.userId).toBe(worker.id);
+  });
+
+  it('shows ROP signs and the rough stage for a photo without plus disease, and handles older results', async () => {
+    const created = await upload(agent, [png('ropsigns-pdf.png', 41), png('legacy-pdf.png', 42)], { eyes: '["OD","OS"]' });
+    expect(created.status).toBe(201);
+    const [rop, legacy] = created.body.screening.images;
+    expect(rop.result.decision.code).toBe('REFER_REVIEW');
+    expect(rop.result.probs).toEqual({ normal: 0.86, preplus: 0.12, plus: 0.02 });
+    expect(rop.result.severity).toMatchObject({ rop_prob: 0.62, rop_threshold: 0.12, rop_flag: true });
+    expect(legacy.result.severity.rop_prob).toBe(0.04);
+    expect(legacy.result.severity).not.toHaveProperty('rop_threshold');
+    expect(legacy.result.severity).not.toHaveProperty('rop_flag');
+
+    const res = await agent.get(`/api/screenings/${created.body.screening.id}/report.pdf`).buffer(true).parse(binaryParser);
+    expect(res.status).toBe(200);
+    const text = (await pdfParse(res.body)).text.replace(/\s+/g, ' ');
+    // next to the wide "Refer for specialist review" badge the stage line keeps the stage, "rough estimate" and the
+    // stage head's probability, and drops only the words "stage head"
+    expect(text).toContain('Signs of ROP: likely (62%) Stage 2 — rough estimate (45%)');
+    expect(text).toContain('Signs of ROP: unknown (4%) Older result: no threshold stored');
+    expect(text).toContain(DISCLAIMER);
+  });
+
+  it('says when no review threshold applies to a newer result', async () => {
+    const created = await upload(agent, [png('ruleoff-pdf.png', 43)]);
+    expect(created.status).toBe(201);
+    const [img] = created.body.screening.images;
+    expect(img.result.severity).toMatchObject({ rop_prob: 0.04, rop_threshold: null, rop_flag: null });
+    const res = await agent.get(`/api/screenings/${created.body.screening.id}/report.pdf`).buffer(true).parse(binaryParser);
+    const text = (await pdfParse(res.body)).text.replace(/\s+/g, ' ');
+    expect(text).toContain('Signs of ROP: unknown (4%) No review threshold applies');
+    expect(text).not.toContain('Older result');
   });
 
   it('marks STUB reports as DEMO MODE — NOT TRAINED', async () => {
@@ -463,6 +507,9 @@ describe('GET /api/screenings/:id/report.pdf', () => {
     expect(res.headers['x-demo-mode']).toBe('true');
     const text = (await pdfParse(res.body)).text.replace(/\s+/g, ' ');
     expect(text).toContain('DEMO MODE — NOT TRAINED');
+    // the stub's placeholder ROP number is not a reading
+    expect(text).toContain('Signs of ROP: unknown Demo mode: no ROP reading');
+    expect(text).not.toContain('(4%)');
     expect(text).toContain(DISCLAIMER);
   });
 

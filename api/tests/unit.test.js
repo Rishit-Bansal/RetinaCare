@@ -5,13 +5,27 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import PDFDocument from 'pdfkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { groupVisits, resolveRepoPath, visitDate } from '../scripts/seed.js';
 import { ConfigError, loadConfig, REPO_ROOT } from '../src/config.js';
 import { DECISION_CODES, DECISION_DISPLAY, DISCLAIMER } from '../src/constants.js';
 import { summaryDecision } from '../src/services/decision.js';
 import { normaliseDeclaredMime, sniffImageMime } from '../src/services/mime.js';
-import { fmt, pct, vsiZoneLabel } from '../src/services/report.js';
+import {
+  badgeWidth,
+  fitRopSignsLines,
+  fmt,
+  MAX_THUMB,
+  pct,
+  photoTextColumn,
+  ROP_TEXT_SIZE,
+  ropSignsLine,
+  ropSignsReading,
+  ropSignsWording,
+  setupFonts,
+  vsiZoneLabel,
+} from '../src/services/report.js';
 import { decodeOverlay, md5Hex, safeOriginalName } from '../src/services/screenings.js';
 import { overlayKeys, resultEnvelope, vsiTrend } from '../src/services/serialize.js';
 import { InvalidStorageKeyError, LocalStorage, StorageNotFoundError } from '../src/storage/local.js';
@@ -286,6 +300,132 @@ describe('report formatting helpers', () => {
   });
 });
 
+describe('report ROP-signs line', () => {
+  /** Stage head with stage 2 on top (45%). */
+  const STAGES = { none: 0.2, stage1: 0.25, stage2: 0.45, stage3: 0.1 };
+  /** Stage head with "no stage" on top (55%), stage 2 second. */
+  const NONE_TOP = { none: 0.55, stage1: 0.1, stage2: 0.3, stage3: 0.05 };
+  const ROP_REASON = 'Signs of ROP (ridge or demarcation line) — specialist review advised';
+  const result = (severity, decision = 'NO_REFERRAL', reasons = [], modelVersion = 'severity-effb3-2026.10.29') => ({
+    decision,
+    reasons,
+    modelVersion,
+    severity: { stage_probs: STAGES, ...severity },
+  });
+
+  it('likely: probability at or above the stored threshold, with the stage head’s own top class and its probability', () => {
+    expect(ropSignsReading({ rop_prob: 0.12, rop_threshold: 0.12, stage_probs: STAGES }, [])).toEqual({
+      prob: 0.12,
+      threshold: 0.12,
+      thresholdState: 'stored',
+      flag: true,
+      likelyStage: 2,
+      likelyStageProb: 0.45,
+      estimatedStage: 2,
+    });
+    expect(ropSignsLine(result({ rop_prob: 0.62, rop_threshold: 0.12, rop_flag: true }, 'REFER_REVIEW'))).toBe(
+      'Signs of ROP: likely (62%) · Stage 2 — rough estimate (stage head 45%)',
+    );
+    // stage 3 is "stage 3 or worse"; the stage head may also come as a [none, 1, 2, 3] array
+    expect(ropSignsLine(result({ rop_prob: 0.9, rop_threshold: 0.12, stage_probs: [0.1, 0.1, 0.2, 0.6] }, 'REFER_URGENT'))).toBe(
+      'Signs of ROP: likely (90%) · Stage 3 or worse — rough estimate (stage head 60%)',
+    );
+  });
+
+  it('likely with "no stage" as the stage head’s top class (or no stage head) is "stage unclear", never a stage it did not pick', () => {
+    const r = result({ rop_prob: 0.62, rop_threshold: 0.12, stage_probs: NONE_TOP }, 'REFER_REVIEW');
+    expect(ropSignsReading(r.severity, [])).toMatchObject({ flag: true, likelyStage: 0, likelyStageProb: 0.55, estimatedStage: null });
+    expect(ropSignsLine(r)).toBe('Signs of ROP: likely (62%) · Stage unclear — specialist to decide');
+    expect(ropSignsLine(result({ rop_prob: 0.62, rop_threshold: 0.12, stage_probs: null }, 'REFER_REVIEW'))).toBe(
+      'Signs of ROP: likely (62%) · Stage unclear — specialist to decide',
+    );
+  });
+
+  it('not detected reassures only with "no referral"', () => {
+    const home = result({ rop_prob: 0.04, rop_threshold: 0.12, rop_flag: false, stage_probs: NONE_TOP });
+    expect(ropSignsLine(home)).toBe('Signs of ROP: not detected (4%) · No ROP stage suggested');
+    expect(ropSignsWording(home).tone).toBe('ok');
+    // the stage head's top class is a stage: no "No ROP stage" against it
+    expect(ropSignsLine(result({ rop_prob: 0.04, rop_threshold: 0.12 }))).toBe('Signs of ROP: not detected (4%)');
+  });
+
+  it.each(['REFER_URGENT', 'REFER_REVIEW', 'NOT_SURE'])('not detected next to %s is neutral and never says "no ROP stage"', (code) => {
+    // e.g. REFER_URGENT from the plus rule while the ROP head stays at 5%
+    const r = result({ rop_prob: 0.05, rop_threshold: 0.12, stage_probs: NONE_TOP }, code);
+    expect(ropSignsWording(r).tone).toBe('neutral');
+    expect(ropSignsLine(r)).toBe(
+      'Signs of ROP: not detected (5%) · Ridge or demarcation line not detected by the model — the specialist still checks the stage',
+    );
+    expect(ropSignsLine(r)).not.toMatch(/No ROP stage|not likely|unlikely/i);
+  });
+
+  it('unknown: demo mode, a rule that did not apply, an older result and no ROP head are told apart', () => {
+    // stub: rop_prob set, threshold and flag null -> no reading; the placeholder number is not shown
+    expect(ropSignsLine(result({ rop_prob: 0.3, rop_threshold: null, rop_flag: null }, 'NO_REFERRAL', [], 'STUB'))).toBe(
+      'Signs of ROP: unknown · Demo mode: no ROP reading',
+    );
+    // newer result, key present but null: the ROP rule did not apply
+    expect(ropSignsReading({ rop_prob: 0.3, rop_threshold: null, rop_flag: null }, []).thresholdState).toBe('notApplied');
+    expect(ropSignsLine(result({ rop_prob: 0.3, rop_threshold: null, rop_flag: null }))).toBe(
+      'Signs of ROP: unknown (30%) · No review threshold applies',
+    );
+    // older stored row: no such key at all
+    expect(ropSignsReading({ rop_prob: 0.3 }, []).thresholdState).toBe('notStored');
+    expect(ropSignsLine(result({ rop_prob: 0.3 }))).toBe('Signs of ROP: unknown (30%) · Older result: no threshold stored');
+    expect(ropSignsLine(result({}))).toBe('Signs of ROP: unknown · No reading from this model');
+  });
+
+  it('older results whose reasons name ROP signs read as likely; a retake is not read', () => {
+    expect(ropSignsLine(result({ rop_prob: 0.3 }, 'REFER_REVIEW', [ROP_REASON]))).toBe(
+      'Signs of ROP: likely (30%) · Stage 2 — rough estimate (stage head 45%)',
+    );
+    expect(ropSignsLine(result({ rop_prob: 0.62, rop_threshold: 0.12 }, 'RETAKE'))).toBe(
+      'Signs of ROP: not read · The photo must be retaken first',
+    );
+  });
+
+  it('every ROP-signs line fits next to the widest decision badge (measured with pdfkit widthOfString)', () => {
+    const doc = new PDFDocument({ autoFirstPage: false });
+    const fonts = setupFonts(doc);
+    expect(fonts.unicode).toBe(true); // the bundled DejaVu Sans the report is drawn with
+    const badges = DECISION_CODES.map((code) => [code, badgeWidth(doc, fonts, code, 8.5)]);
+    const [widestCode, widest] = badges.reduce((a, b) => (b[1] > a[1] ? b : a));
+    expect(widestCode).toBe('REFER_REVIEW');
+    // the text column is narrowest with the largest thumbnails
+    const width = photoTextColumn(MAX_THUMB).colW - widest - 8;
+    const fits = (s, bold) => {
+      doc.font(bold ? fonts.bold : fonts.regular).fontSize(ROP_TEXT_SIZE);
+      return doc.widthOfString(s) <= width;
+    };
+    // the longest variant of each wording: 100% chances, "stage 3 or worse", every unknown reason
+    const cases = [
+      result({ rop_prob: 1, rop_threshold: 0.12, stage_probs: [0, 0, 0, 1] }, 'REFER_REVIEW'),
+      result({ rop_prob: 1, rop_threshold: 0.12, stage_probs: NONE_TOP }, 'REFER_REVIEW'),
+      result({ rop_prob: 0.99, rop_threshold: 1, stage_probs: NONE_TOP }, 'REFER_REVIEW'),
+      result({ rop_prob: 0.99, rop_threshold: 1, stage_probs: NONE_TOP }, 'NOT_SURE'),
+      result({ rop_prob: 0.99, rop_threshold: 1, stage_probs: NONE_TOP }),
+      result({ rop_prob: 1, rop_threshold: null, rop_flag: null }, 'REFER_REVIEW'),
+      result({ rop_prob: 1 }, 'REFER_REVIEW'),
+      result({ rop_prob: 1, rop_threshold: null, rop_flag: null }, 'REFER_REVIEW', [], 'STUB'),
+      result({}, 'REFER_REVIEW'),
+      result({ rop_prob: 1, rop_threshold: 0.12 }, 'RETAKE'),
+    ];
+    for (const r of cases) {
+      const lines = fitRopSignsLines(doc, fonts, r, width);
+      expect(fits(lines.reading, true), lines.reading).toBe(true);
+      if (lines.note) expect(fits(lines.note, false), lines.note).toBe(true);
+    }
+    // the long forms that need it fall back to the shorter wording, keeping the stage and its probability
+    const stage3 = fitRopSignsLines(doc, fonts, cases[0], width);
+    expect(stage3.note).toMatch(/^Stage 3 or worse — rough est(imate|\.) \(100%\)$/);
+    expect(fitRopSignsLines(doc, fonts, cases[2], width).note).toMatch(/specialist still checks the stage$/i);
+    // next to the narrow "Refer urgently" badge the full wording is kept
+    const roomy = photoTextColumn(MAX_THUMB).colW - badgeWidth(doc, fonts, 'REFER_URGENT', 8.5) - 8;
+    expect(fitRopSignsLines(doc, fonts, result({ rop_prob: 0.62, rop_threshold: 0.12 }, 'REFER_URGENT'), roomy).note).toBe(
+      'Stage 2 — rough estimate (stage head 45%)',
+    );
+  });
+});
 describe('seed helpers', () => {
   const e = (babyCode, pmaWeeks, camera = 'neo') => ({
     entry: { path: `data/x/${babyCode}-${pmaWeeks}.png`, babyCode, pmaWeeks, camera },

@@ -28,7 +28,15 @@ runs:
      init: models/runs/vessel_pseudo_r1/best.pt, pseudo-root: data/processed/pseudo_r2}, answers: [O3, S3]}
 
   # ---- Module 2: soft-label severity (main model, O1/O2) ----
-  - {name: sev_soft_s42, kind: severity, args: {config: configs/severity.yaml, label-mode: soft, seed: 42},
+  # Release candidates (2026-10-29, at the project owner's request): best checkpoint on the mean of validation plus
+  # macro-AUC, ROP AUC and stage QWK (configs/severity.yaml monitor: val_multitask), both backbones of B5.1;
+  # the release is the one with the higher validation score (never test). sev_mt_effb3_s42 is also the research home
+  # model of the LODO / soft-label / adult-strategy reports (ropnet.eval.runs.RESEARCH_HOME) and the soft-label arm
+  # with seed 42; it replaces sev_soft_s42, and sev_mt_convnext_s42 replaces sev_soft_convnext (same configs, trained
+  # with the original plus-only selection; kept in models/runs/_superseded/).
+  - {name: sev_mt_effb3_s42, kind: severity, args: {config: configs/severity.yaml, label-mode: soft, seed: 42},
+     answers: [O1, O2, G1, G3]}
+  - {name: sev_mt_convnext_s42, kind: severity, args: {config: configs/severity_convnext.yaml, label-mode: soft, seed: 42},
      answers: [O1, O2, G1, G3]}
 
   # ---- Module 1: leave-one-dataset-out (RQ2, G2) with the main recipe (= adult strategy S1) ----
@@ -46,9 +54,7 @@ runs:
   - {name: sev_soft_s2, kind: severity, args: {config: configs/severity.yaml, label-mode: soft, seed: 2}, answers: [RQ1, G3]}
   - {name: sev_hard_s2, kind: severity, args: {config: configs/severity_hard.yaml, label-mode: hard, seed: 2}, answers: [RQ1, G3]}
 
-  # ---- Backbone comparison (B5.1) ----
-  - {name: sev_soft_convnext, kind: severity, args: {config: configs/severity_convnext.yaml, label-mode: soft, seed: 42},
-     answers: [O1]}
+  # ---- Backbone comparison (B5.1): sev_mt_effb3_s42 vs sev_mt_convnext_s42 above ----
 
   # ---- Module 2: adult-data strategy S4 (SimCLR on unlabelled adult + infant TRAIN images, held-out excluded) ----
   - {name: simclr_ex_farfum, kind: simclr, args: {config: configs/simclr.yaml, exclude-dataset: farfum}, answers: [O4, RQ4, S4]}
@@ -91,7 +97,7 @@ retfound:
   status_if_missing: "not run - RETFound weights not available (human step H4)"
 
 release:
-  severity: sev_soft_s42
+  severity: sev_mt_convnext_s42   # validation val_multitask 0.954 vs 0.936 (sev_mt_effb3_s42); was sev_soft_s42
   vessel: best_of [vessel_pseudo_r2, vessel_pseudo_r1, vessel_adult2infant]   # by held-out infant Dice
   disc: disc
   ridge: ridge

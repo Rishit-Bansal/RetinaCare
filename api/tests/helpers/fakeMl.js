@@ -8,7 +8,7 @@
  */
 import express from 'express';
 import multer from 'multer';
-import { decisionFromName, fixtureResponse, FIXTURE_MODEL_VERSION } from './fixtures.js';
+import { decisionFromName, fixtureResponse, FIXTURE_MODEL_VERSION, variantFromName } from './fixtures.js';
 
 const initialState = () => ({
   mode: 'ok',
@@ -63,7 +63,7 @@ export async function startFakeMl() {
       res.json({ model_version: state.modelVersion, unexpected: true });
       return;
     }
-    res.json(fixtureResponse(decisionFromName(file.originalname), state.modelVersion));
+    res.json(fixtureResponse(decisionFromName(file.originalname), state.modelVersion, variantFromName(file.originalname)));
   });
 
   const server = await new Promise((resolve) => {

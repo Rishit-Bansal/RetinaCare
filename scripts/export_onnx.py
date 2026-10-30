@@ -1,6 +1,6 @@
 """Export trained runs to the ONNX release bundle (CLAUDE.md B8, B11 ``make export``; docs/INTERFACES.md section 6).
 
-    python scripts/export_onnx.py --severity models/runs/sev_soft_s42 --vessel models/runs/vessel_pseudo_r1 \
+    python scripts/export_onnx.py --severity models/runs/sev_mt_convnext_s42 --vessel models/runs/vessel_pseudo_r1 \
         --disc models/runs/disc --ridge models/runs/ridge --out models/release
 
 Each ``--<component>`` takes a run directory (``best.pt`` preferred) or a checkpoint file; components left out are

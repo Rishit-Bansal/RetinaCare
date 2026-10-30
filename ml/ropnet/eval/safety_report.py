@@ -14,13 +14,15 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ropnet.config import RELEASE, REPORTS, ROOT, load_json, save_json
+from ropnet.config import RELEASE, REPORTS, ROOT, load_config, load_json, save_json
 from ropnet.data.manifest import load_manifest, parse_extra
 from ropnet.eval import metrics as M
 from ropnet.eval.report_utils import fmt, md_table, report_header, write_report
-from ropnet.eval.runs import load_run, with_base_split
+from ropnet.eval.runs import RESEARCH_HOME, load_run, recipe_sentence, selection_recipe, with_base_split
 
-MAIN = "sev_soft_s42"
+#: The released severity run (configs/experiments.yaml ``release.severity``): the OOD detector, bleeding probe and
+#: decision thresholds written here must match the severity model the app serves.
+MAIN = str((load_config(ROOT / "configs" / "experiments.yaml").get("release") or {}).get("severity") or RESEARCH_HOME)
 
 
 def _quality_one(task: tuple) -> dict:
@@ -120,27 +122,37 @@ def visit_key(row: Any) -> str:
 
 
 def grouped_policy(df: pd.DataFrame, th: dict, level: str) -> dict[str, Any]:
-    """Policy at the visit or baby level: the most urgent photo decides (as in the app's screening summary)."""
-    from ropnet.safety.policy import DECISION_PRIORITY
-    from ropnet.safety.tuning import decisions_for_frame
+    """Policy at the visit or baby level: the most urgent photo decides (as in the app's screening summary).
+
+    Coverage matches :func:`ropnet.safety.tuning.evaluate_policy`: a unit is covered when its deciding photo has an
+    automatic plus decision (REFER_URGENT, REFER_REVIEW or NO_REFERRAL) AND a confident plus output (max calibrated
+    probability >= tau_conf). A deciding photo that is referred by the ROP-signs rule although its plus output is not
+    confident counts as ``rop_review_plus_uncertain_rate``. Among equally urgent photos the most confident one decides.
+    """
+    from ropnet.safety.policy import DECISION_PRIORITY, validate_policy
+    from ropnet.safety.tuning import KEPT_CODES, decisions_for_frame
 
     d = df[df.plus_label >= 0].reset_index(drop=True)
     if len(d) == 0:
         return {"n": 0}
     codes = [x["code"] for x in decisions_for_frame(d, th)]
-    d = d.assign(code=codes, rank=[DECISION_PRIORITY[c] for c in codes])
+    tau = float(validate_policy(th)["tau_conf"])
+    conf = d[["p_normal", "p_preplus", "p_plus"]].to_numpy(np.float64).max(axis=1)
     key = d.apply(visit_key, axis=1) if level == "visit" else d.patient_id
-    g = d.assign(_k=key).groupby("_k").agg(label=("plus_label", "max"), rank=("rank", "max"),
-                                           dataset=("dataset", "first"))
-    inv = {v: k for k, v in DECISION_PRIORITY.items()}
-    g["code"] = g["rank"].map(inv)
-    auto = g.code.isin(["REFER_URGENT", "REFER_REVIEW", "NO_REFERRAL"])
+    d = d.assign(code=codes, rank=[DECISION_PRIORITY[c] for c in codes], conf=conf, _k=key.to_numpy())
+    deciding = d.sort_values(["rank", "conf"], ascending=False, kind="mergesort").drop_duplicates("_k")
+    g = deciding.set_index("_k")[["code", "conf", "dataset"]].join(d.groupby("_k").plus_label.max().rename("label"))
+    decided = g.code.isin(KEPT_CODES)
+    confident = g.conf >= tau
+    auto = decided & confident
     referred = g.code.isin(["REFER_URGENT", "REFER_REVIEW"])
     onward = g.code.isin(["REFER_URGENT", "REFER_REVIEW", "NOT_SURE"])  # RETAKE is not a referral
     gradable = g.code != "RETAKE"
     sick = g.label >= 1
     plus_g = (g.label == 2) & gradable
-    out = {"n": int(len(g)), "coverage": float(auto.mean()), "referral_rate": float(referred.mean()),
+    out = {"n": int(len(g)), "coverage": float(auto.mean()),
+           "rop_review_plus_uncertain_rate": float((decided & ~confident).mean()),
+           "referral_rate": float(referred.mean()),
            "not_sure_rate": float((g.code == "NOT_SURE").mean()), "retake_rate": float((g.code == "RETAKE").mean()),
            "n_preplus_or_worse": int(sick.sum()), "n_plus": int((g.label == 2).sum()),
            "serious_errors": int((sick & (g.code == "NO_REFERRAL")).sum()),
@@ -207,6 +219,12 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
     det, embs, _ = fit_ood(MAIN, q=q_ood)
     det.save(RELEASE / "ood.json")
     test = main.preds["test"]
+    # "Home test" = the test split of the datasets the model was trained on. Newer runs also score the Macretina
+    # test-only set with their test split; it is never trained on and is reported separately (reports/lodo_results.md).
+    trained_on = set(((main.metrics or {}).get("n_images") or {}).get("train") or {})
+    home = test.dataset.isin(trained_on).to_numpy() if trained_on else np.ones(len(test), bool)
+    test = test[home].reset_index(drop=True)
+    embs["test"] = embs["test"][home]
     in_d = det.distance(embs["test"])
     sets: dict[str, np.ndarray] = {}
     adult = manifest_rows(domain="adult")
@@ -245,7 +263,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
     avail, reason, n_pos = B.decide_bleeding_availability(man[man.dataset == "czech"])
     out["bleeding"] = {"available": avail, "reason": reason, "n_pos_babies": n_pos}
     try:
-        val, tst = main.preds["val"], main.preds["test"]
+        val, tst = main.preds["val"], test  # the home test rows (aligned with embs["test"])
         trn_rows = manifest_rows(domain="baby", base_split="train", dataset="czech")
         trn_rows = trn_rows[trn_rows.bleeding_label >= 0]
         _, trn_emb = predict_rows(MAIN, trn_rows)
@@ -326,6 +344,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
                         "without_not_sure": evaluate_policy(ef.assign(ood_flag=False), dict(th2, tau_conf=0.0))["overall"],
                         "ood_flag_rate": float(ef.ood_flag.mean()), "thresholds": th2}
     out["policy"]["external"] = ext_eval
+    out["policy"]["external_selection"] = selection_recipe([f"sev_soft_lodo_{ds}" for ds in ext_eval])
     out["policy"]["macretina"] = macretina_policy(frame, det, th, main.temperature)
     _refresh_release_hashes(["ood.json", "bleeding.json", "policy.json", "quality.json", "calibration.json"])
     return out
@@ -377,7 +396,7 @@ def _refresh_release_hashes(names: list[str]) -> None:
 def render(res: dict) -> list[str]:
     L = report_header("Safety layer: calibration, flags and the 'not sure' option", "safety",
                       ["models/release/{quality,ood,bleeding,policy}.json", "reports/quality_tuning.json",
-                       "models/runs/sev_soft_s42/*_preds.parquet", "models/runs/sev_soft_lodo_*/external_preds.parquet",
+                       f"models/runs/{MAIN}/*_preds.parquet", "models/runs/sev_soft_lodo_*/external_preds.parquet",
                        "reports/safety.json"])
     if res.get("missing"):
         L += [f"**Not available yet:** {', '.join(res['missing'])}.", ""]
@@ -398,6 +417,29 @@ def render(res: dict) -> list[str]:
         if ov:
             L += [f"Overall on the marked set: balanced accuracy {fmt(ov.get('balanced_accuracy'))}, sensitivity "
                   f"{fmt(ov.get('sensitivity'))}, specificity {fmt(ov.get('specificity'))}.", ""]
+    gf = qt.get("graded_floor") or th.get("graded_floor") or {}
+    if gf.get("applied"):
+        keys = [k for k in ("blur_min", "brightness_min", "brightness_max", "glare_max") if k in (gf.get("after") or {})]
+        fb, fa = gf.get("fail_rate_before") or {}, gf.get("fail_rate_after") or {}
+        n_cam = gf.get("per_camera_sample")
+        L += ["**Graded-photo floor.** Every infant photo in these datasets was graded by specialists, so it was "
+              "gradable. After tuning on the marked images, the blur, dark, bright and glare thresholds were relaxed "
+              f"(never tightened) so that each rule on its own fails at most {fmt(gf.get('rate'), pct=True)} of the "
+              "expert-graded TRAIN/VALIDATION photos of every dataset and camera"
+              + (f" (a sample of up to {n_cam} photos per camera)" if n_cam else "") + "; test photos were never read.",
+              "", md_table([[k, fmt((gf.get("before") or {}).get(k)), fmt(gf["after"][k])] for k in keys],
+                           ["Threshold", "Tuned on the marked images", "After the floor (deployed)"]), "",
+              md_table([[grp, fmt(fb.get(grp), pct=True) if fb else "n/a", fmt(v, pct=True)] for grp, v in fa.items()],
+                       ["Dataset/camera (train/val sample)", "Fail rate before", "Fail rate after"]), "",
+              "Fail rates count a photo failing any rule, so they can exceed the per-rule floor."]
+        ma = gf.get("metrics_on_marked_after") or {}
+        mb = th.get("metrics_on_marked") or {}
+        if ma:
+            L += [f"On the marked images, the deployed thresholds give sensitivity {fmt(ma.get('sensitivity'))}, "
+                  f"specificity {fmt(ma.get('specificity'))} and balanced accuracy {fmt(ma.get('balanced_accuracy'))}"
+                  + (f" (before the floor: {fmt(mb.get('sensitivity'))}, {fmt(mb.get('specificity'))} and "
+                     f"{fmt(mb.get('balanced_accuracy'))})." if mb else ".")]
+        L += [""]
     if res.get("synthetic_detection"):
         L += ["Synthetic degradations of good images flagged by the rules:", "",
               md_table([[k, v["n"], fmt(v["detected"], pct=True)] for k, v in res["synthetic_detection"].items()],
@@ -449,13 +491,21 @@ def render(res: dict) -> list[str]:
               "photos with ROP referred): " +
               ", ".join(f"{k} = {fmt(v)}" for k, v in th.items() if isinstance(v, (int, float)) and not isinstance(v, bool)), ""]
         def row(name, m):
-            return [name, fmt(m.get("coverage"), pct=True), fmt(m.get("referral_rate"), pct=True),
+            return [name, fmt(m.get("coverage"), pct=True), fmt(m.get("rop_review_plus_uncertain_rate"), pct=True),
+                    fmt(m.get("referral_rate"), pct=True),
                     fmt(m.get("not_sure_rate"), pct=True), fmt(m.get("kept_error_rate"), pct=True),
                     fmt(m.get("serious_error_rate"), pct=True), m.get("serious_errors", ""),
                     fmt(m.get("plus_referred_gradable")), fmt(m.get("plus_sensitivity_urgent")),
                     fmt(m.get("plus_retake_rate")), fmt(m.get("ece"))]
-        head = ["Setting", "Coverage", "Referral rate", "Not sure", "Error among kept", "Serious errors",
-                "Serious (count)", "Plus referred (gradable)", "Plus urgent", "Plus retake", "ECE"]
+        head = ["Setting", "Coverage", "ROP review, plus uncertain", "Referral rate", "Not sure", "Error among kept",
+                "Serious errors", "Serious (count)", "Plus referred (gradable)", "Plus urgent", "Plus retake", "ECE"]
+        i_plus = head.index("Plus referred (gradable)")
+        cov_note = ("*Coverage* = share of photos with an automatic plus decision: the decision is REFER_URGENT, "
+                    "REFER_REVIEW or NO_REFERRAL **and** the plus output is confident (max calibrated probability ≥ "
+                    f"tau_conf = {fmt(th.get('tau_conf'))}). *ROP review, plus uncertain* = referred by the ROP-signs rule "
+                    "although the plus output was not confident; these photos are referred but not counted as covered, "
+                    "and 'Error among kept' is computed on covered photos only. Without NOT_SURE, tau_conf = 0, so every "
+                    "referral or no-referral counts as covered.")
         e2e = (p.get("steps") or {}).get("end_to_end") or {}
         tgt = th.get("target_plus_sensitivity")
         L += [f"**Target:** at least {fmt(tgt, pct=True)} of gradable plus images (photo not sent back for a retake) "
@@ -469,17 +519,26 @@ def render(res: dict) -> list[str]:
         for ds, e in p.get("external", {}).items():
             rows.append(row(f"Unseen {ds} — with NOT_SURE", e["with_not_sure"]))
             rows.append(row(f"Unseen {ds} — without NOT_SURE", e["without_not_sure"]))
-        missed = [r[0] for r in rows[1:] if r[7] != "n/a" and tgt is not None and float(r[7]) < float(tgt)]
-        L += [md_table(rows, head), "",
+        missed = [r[0] for r in rows[1:] if r[i_plus] != "n/a" and tgt is not None and float(r[i_plus]) < float(tgt)]
+        L += [md_table(rows, head), "", cov_note, "",
               "*Serious error* = a pre-plus or plus image sent to NO_REFERRAL. *Without NOT_SURE* removes the OOD and "
               "confidence rules (tau_conf = 0) while keeping the same referral thresholds. Plus and pre-plus labels "
               "exist only in FARFUM-RoP and Czech, so serious-error rates on HVDROPDB and SZEH are not defined.", ""]
+        if p.get("external"):
+            L += [f"*Unseen <dataset>* rows are not the released model `{MAIN}`: each scores the leave-one-dataset-out "
+                  "research model `sev_soft_lodo_<dataset>` (EfficientNet-B3) on the dataset it never saw, with its "
+                  "own OOD detector and its own policy thresholds tuned by the same procedure and targets on that "
+                  "model's validation split (the thresholds are in reports/safety.json under policy.external). They "
+                  "show how the policy behaves on an unseen dataset, not the released model's own unseen-data "
+                  "performance. " + recipe_sentence(p.get("external_selection") or {},
+                                                    "these leave-one-dataset-out runs"), ""]
         if missed:
             L += [f"The {fmt(tgt, pct=True)} target was met on validation but **not** in: {'; '.join(missed)}.", ""]
         gp = p.get("grouped") or {}
         if gp:
             def grow(name, m):
-                return [name, m.get("n"), fmt(m.get("coverage"), pct=True), fmt(m.get("referral_rate"), pct=True),
+                return [name, m.get("n"), fmt(m.get("coverage"), pct=True),
+                        fmt(m.get("rop_review_plus_uncertain_rate"), pct=True), fmt(m.get("referral_rate"), pct=True),
                         fmt(m.get("not_sure_rate"), pct=True), fmt(m.get("retake_rate"), pct=True),
                         f"{m.get('serious_errors')} / {m.get('n_preplus_or_worse')}",
                         fmt(m.get("plus_referred_gradable")), fmt(m.get("plus_urgent")), fmt(m.get("plus_retake"))]
@@ -489,9 +548,12 @@ def render(res: dict) -> list[str]:
                 rows.append(grow(f"{lvl} — without NOT_SURE", e["without_not_sure"]))
             L += ["**Per visit and per baby** (home test split, FARFUM-RoP + Czech; the most urgent photo decides, as in the "
                   "app's screening summary):", "",
-                  md_table(rows, ["Level", "Units", "Coverage", "Referral rate", "Not sure", "Retake",
-                                  "Serious errors / pre-plus-or-worse", "Plus referred (gradable)", "Plus urgent",
-                                  "Plus retake"]), ""]
+                  md_table(rows, ["Level", "Units", "Coverage", "ROP review, plus uncertain", "Referral rate",
+                                  "Not sure", "Retake", "Serious errors / pre-plus-or-worse", "Plus referred (gradable)",
+                                  "Plus urgent", "Plus retake"]), "",
+                  "Coverage per visit or baby is judged on the deciding photo (the most urgent one; among equally "
+                  "urgent photos, the most confident): covered when it is REFER_URGENT, REFER_REVIEW or NO_REFERRAL "
+                  "with a confident plus output, as for single photos above.", ""]
         if p.get("czech_test_plus_babies"):
             L += [f"Caveat: all Czech plus images in the test split come from {len(p['czech_test_plus_babies'])} baby "
                   f"({', '.join(p['czech_test_plus_babies'])}), an aggressive-ROP case with very hazy photos, so Czech plus "
