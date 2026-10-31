@@ -1,0 +1,9 @@
+# Backbone benchmark (2026-10-30, at the project owner's request): ViT-Base/16 (DeiT III weights; plain vision transformer baseline).
+# Identical to configs/severity.yaml (data, sampler, schedule, budget, val_multitask selection) except the backbone.
+_base_: severity.yaml
+model:
+  backbone: deit3_base_patch16_224.fb_in22k_ft_in1k   # ViT-B/16 with ImageNet mean/std (pipeline normalisation)
+  backbone_kwargs:
+    img_size: 448           # fixed patch/window grid: must equal train.size (448, medium GPU profile)
+train:
+  size: 448                 # pinned: the backbone's img_size above depends on it

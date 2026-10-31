@@ -4544,48 +4544,48 @@
     },
     "hvdropdb": {
       "efficientnet_b3 (sev_mt_effb3_s42, release candidate, research home) rop": {
-        "n": 41,
-        "n_pos": 26,
-        "auc": 0.9564102564102565,
-        "sens": 0.9230769230769231,
+        "n": 37,
+        "n_pos": 22,
+        "auc": 0.9484848484848485,
+        "sens": 0.9090909090909091,
         "spec": 0.9333333333333333,
         "threshold": 0.5,
-        "ece": 0.060915249877657486,
-        "accuracy": 0.926829268292683,
+        "ece": 0.06699681057332488,
+        "accuracy": 0.918918918918919,
         "n_nonfinite": 0,
         "n_patients": 37,
         "ci": {
           "auc": {
-            "point": 0.9564102564102565,
-            "lo": 0.8640788980509745,
+            "point": 0.9484848484848485,
+            "lo": 0.8420711500974658,
             "hi": 1.0,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 37,
-            "n_images": 41,
+            "n_images": 37,
             "alpha": 0.05
           },
           "accuracy": {
-            "point": 0.926829268292683,
-            "lo": 0.8371124031007753,
+            "point": 0.918918918918919,
+            "lo": 0.8108108108108109,
             "hi": 1.0,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 37,
-            "n_images": 41,
+            "n_images": 37,
             "alpha": 0.05
           }
         }
       },
       "convnext_tiny (sev_mt_convnext_s42, released) rop": {
-        "n": 41,
-        "n_pos": 26,
+        "n": 37,
+        "n_pos": 22,
         "auc": 1.0,
-        "sens": 0.9615384615384616,
+        "sens": 0.9545454545454546,
         "spec": 1.0,
         "threshold": 0.5,
-        "ece": 0.04827089080979488,
-        "accuracy": 0.975609756097561,
+        "ece": 0.0523034559169395,
+        "accuracy": 0.972972972972973,
         "n_nonfinite": 0,
         "n_patients": 37,
         "ci": {
@@ -4596,17 +4596,17 @@
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 37,
-            "n_images": 41,
+            "n_images": 37,
             "alpha": 0.05
           },
           "accuracy": {
-            "point": 0.975609756097561,
-            "lo": 0.9230769230769231,
+            "point": 0.972972972972973,
+            "lo": 0.918918918918919,
             "hi": 1.0,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 37,
-            "n_images": 41,
+            "n_images": 37,
             "alpha": 0.05
           }
         }

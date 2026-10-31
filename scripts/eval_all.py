@@ -1,7 +1,7 @@
 """Generate every evaluation report from trained runs (CLAUDE.md B6, `make eval`).
 
-Order: explainability (also feeds S3 into the adult study) -> LODO -> soft-label ablation -> adult-data study ->
-safety (writes ood/bleeding/policy into models/release/) -> model card.
+Order: explainability (also feeds S3 into the adult study) -> LODO -> backbone benchmark -> soft-label ablation ->
+adult-data study -> safety (writes ood/bleeding/policy into models/release/) -> model card.
 A report whose runs are missing is still written, with "n/a" cells and a list of missing runs.
 
 Usage: python scripts/eval_all.py [--only lodo,softlabel,...] [--n-boot 1000] [--no-tta]
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ml"))
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
-STEPS = ["explainability", "lodo", "softlabel", "adult", "safety", "model_card"]
+STEPS = ["explainability", "lodo", "backbone", "softlabel", "adult", "safety", "model_card"]
 
 
 def main() -> None:
@@ -41,6 +41,9 @@ def main() -> None:
             elif step == "lodo":
                 from ropnet.eval import lodo_report as m
                 m.main(args.n_boot, tta=not args.no_tta)
+            elif step == "backbone":
+                from ropnet.eval import backbone_report as m
+                m.main(args.n_boot)
             elif step == "softlabel":
                 from ropnet.eval import softlabel_report as m
                 m.main(args.n_boot)

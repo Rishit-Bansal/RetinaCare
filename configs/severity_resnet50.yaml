@@ -1,0 +1,5 @@
+# Backbone benchmark (2026-10-30, at the project owner's request): ResNet-50 (used for severity in Tong et al. 2020 / ROPDeepX family; CLAUDE.md A2).
+# Identical to configs/severity.yaml (data, sampler, schedule, budget, val_multitask selection) except the backbone.
+_base_: severity.yaml
+model:
+  backbone: resnet50

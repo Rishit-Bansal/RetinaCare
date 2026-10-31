@@ -1,0 +1,1964 @@
+{
+  "release_run": "sev_mt_convnext_s42",
+  "screen_seed": 42,
+  "confirm_seeds": [
+    1,
+    2
+  ],
+  "top_k": 3,
+  "candidates": {
+    "effb3": {
+      "config": "configs/severity.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_mt_effb3_s42",
+          "backbone": "efficientnet_b3",
+          "seed": 42,
+          "val_multitask": 0.9358315678129827,
+          "val_parts": {
+            "val_plus_macro_auc": 0.959179213982504,
+            "val_rop_auc": 0.9546085926806426,
+            "val_stage_qwk": 0.8937068967758016
+          },
+          "best_epoch_1_based": 7,
+          "epochs_run": 15,
+          "early_stopped": true,
+          "train_minutes": 11.0,
+          "test_points": {
+            "Plus AUC FARFUM": 0.960553633217993,
+            "Plus AUC Czech": 0.771238478065008,
+            "Plus QWK FARFUM": 0.7065569387088149,
+            "ROP AUC Czech": 0.9121346414939673,
+            "ROP AUC HVDROPDB": 0.9484848484848485,
+            "ROP AUC SZEH": 0.9994694960212201,
+            "Stage QWK Czech": 0.5597573021024411,
+            "Stage QWK SZEH": 0.9145940872829658,
+            "ECE FARFUM": 0.042931520195943075,
+            "Macretina ROP AUC": 0.9661767441860465
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.960553633217993,
+              "lo": 0.9169169169169169,
+              "hi": 0.9928170594837261,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.771238478065008,
+              "lo": 0.7245959411665638,
+              "hi": 0.8106811015451594,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.7065569387088149,
+              "lo": 0.27787153600335013,
+              "hi": 0.793465420051694,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9121346414939673,
+              "lo": 0.6628388519746462,
+              "hi": 0.95315945329411,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9484848484848485,
+              "lo": 0.8420711500974658,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9994694960212201,
+              "lo": 0.9974711933279914,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.5597573021024411,
+              "lo": 0.0,
+              "hi": 0.64928063594882,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9145940872829658,
+              "lo": 0.8331556277636598,
+              "hi": 0.9695145782311334,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.042931520195943075,
+          "farfum_pred_counts": {
+            "0": 136,
+            "1": 89,
+            "2": 13
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9661767441860465,
+            "lo": 0.9512204834668051,
+            "hi": 0.9788173626282096,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 11.091246,
+          "weights": "efficientnet_b3.ra2_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 55.95609999727458
+        }
+      }
+    },
+    "convnext": {
+      "config": "configs/severity_convnext.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_mt_convnext_s42",
+          "backbone": "convnext_tiny",
+          "seed": 42,
+          "val_multitask": 0.9538952583457317,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9704959949458288,
+            "val_rop_auc": 0.9782717833729558,
+            "val_stage_qwk": 0.9129179967184108
+          },
+          "best_epoch_1_based": 6,
+          "epochs_run": 14,
+          "early_stopped": true,
+          "train_minutes": 10.0,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9985294117647059,
+            "Plus AUC Czech": 0.917222260724929,
+            "Plus QWK FARFUM": 0.7668444541199522,
+            "ROP AUC Czech": 0.9718696364987064,
+            "ROP AUC HVDROPDB": 1.0,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.6985484550984762,
+            "Stage QWK SZEH": 0.9648821218074656,
+            "ECE FARFUM": 0.08519339334335903,
+            "Macretina ROP AUC": 0.9696837209302326
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9985294117647059,
+              "lo": 0.9953165979767703,
+              "hi": 1.0,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.917222260724929,
+              "lo": 0.8425198093544818,
+              "hi": 0.9592928125289542,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.7668444541199522,
+              "lo": 0.1436984039625757,
+              "hi": 0.8713344773070064,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9718696364987064,
+              "lo": 0.8167750571493962,
+              "hi": 0.9861277863691873,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 1.0,
+              "lo": 1.0,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 1.0,
+              "lo": 1.0,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.6985484550984762,
+              "lo": -0.012678523397926899,
+              "hi": 0.8096295301920201,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9648821218074656,
+              "lo": 0.9326235719892669,
+              "hi": 0.9866924985616913,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.08519339334335903,
+          "farfum_pred_counts": {
+            "0": 99,
+            "1": 98,
+            "2": 41
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9696837209302326,
+            "lo": 0.9554014994027696,
+            "hi": 0.9811349782293178,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 28.018534,
+          "weights": "convnext_tiny.in12k_ft_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 86.06679999502376
+        },
+        "1": {
+          "run": "sev_bb_convnext_s1",
+          "backbone": "convnext_tiny",
+          "seed": 1,
+          "val_multitask": 0.9411382615937361,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9685116213570627,
+            "val_rop_auc": 0.9720751386787695,
+            "val_stage_qwk": 0.8828280247453761
+          },
+          "best_epoch_1_based": 6,
+          "epochs_run": 14,
+          "early_stopped": true,
+          "train_minutes": 9.6,
+          "test_points": {
+            "Plus AUC FARFUM": 0.948961937716263,
+            "Plus AUC Czech": 0.7437475454524453,
+            "Plus QWK FARFUM": 0.5501015466333385,
+            "ROP AUC Czech": 0.9706784588979686,
+            "ROP AUC HVDROPDB": 1.0,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.5728933497003392,
+            "Stage QWK SZEH": 0.889546858908342,
+            "ECE FARFUM": 0.1513398365464541,
+            "Macretina ROP AUC": 0.9798139534883721
+          }
+        },
+        "2": {
+          "run": "sev_bb_convnext_s2",
+          "backbone": "convnext_tiny",
+          "seed": 2,
+          "val_multitask": 0.9485868807114611,
+          "val_parts": {
+            "val_plus_macro_auc": 0.967041058097691,
+            "val_rop_auc": 0.9828227433182047,
+            "val_stage_qwk": 0.8958968407184877
+          },
+          "best_epoch_1_based": 4,
+          "epochs_run": 12,
+          "early_stopped": true,
+          "train_minutes": 7.9,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9961072664359861,
+            "Plus AUC Czech": 0.953711275902696,
+            "Plus QWK FARFUM": 0.8688560722944677,
+            "ROP AUC Czech": 0.9834676076542768,
+            "ROP AUC HVDROPDB": 0.9939393939393939,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.67759151127017,
+            "Stage QWK SZEH": 0.8930921052631579,
+            "ECE FARFUM": 0.1789412678645138,
+            "Macretina ROP AUC": 0.9730790697674419
+          }
+        }
+      }
+    },
+    "resnet50": {
+      "config": "configs/severity_resnet50.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_resnet50_s42",
+          "backbone": "resnet50",
+          "seed": 42,
+          "val_multitask": 0.9388023511182793,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9679840673007094,
+            "val_rop_auc": 0.9698306137886319,
+            "val_stage_qwk": 0.8785923722654967
+          },
+          "best_epoch_1_based": 17,
+          "epochs_run": 25,
+          "early_stopped": true,
+          "train_minutes": 14.9,
+          "test_points": {
+            "Plus AUC FARFUM": 0.981401384083045,
+            "Plus AUC Czech": 0.9366749832513226,
+            "Plus QWK FARFUM": 0.7163173037402384,
+            "ROP AUC Czech": 0.9604595213088437,
+            "ROP AUC HVDROPDB": 0.990909090909091,
+            "ROP AUC SZEH": 0.9981432360742706,
+            "Stage QWK Czech": 0.5084155112330392,
+            "Stage QWK SZEH": 0.8913373860182371,
+            "ECE FARFUM": 0.042799355009627726,
+            "Macretina ROP AUC": 0.9334046511627907
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.981401384083045,
+              "lo": 0.955952380952381,
+              "hi": 0.998056743101438,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.9366749832513226,
+              "lo": 0.8823917717735048,
+              "hi": 0.9719073784891665,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.7163173037402384,
+              "lo": 0.09025067556567873,
+              "hi": 0.7804422196463525,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9604595213088437,
+              "lo": 0.7659976476245415,
+              "hi": 0.9819715654620589,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.990909090909091,
+              "lo": 0.9579944178628389,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9981432360742706,
+              "lo": 0.992276195101482,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.5084155112330392,
+              "lo": -0.007513057639830633,
+              "hi": 0.5860601051625633,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.8913373860182371,
+              "lo": 0.8119771677412797,
+              "hi": 0.9453884176765105,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.042799355009627726,
+          "farfum_pred_counts": {
+            "0": 131,
+            "1": 77,
+            "2": 30
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9334046511627907,
+            "lo": 0.9116145493198611,
+            "hi": 0.9527288736116231,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 24.034118,
+          "weights": "resnet50.a1_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 82.11689999734517
+        }
+      }
+    },
+    "resnet101": {
+      "config": "configs/severity_resnet101.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_resnet101_s42",
+          "backbone": "resnet101",
+          "seed": 42,
+          "val_multitask": 0.9387382608003643,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9653409443427198,
+            "val_rop_auc": 0.9645434856998776,
+            "val_stage_qwk": 0.8863303523584956
+          },
+          "best_epoch_1_based": 17,
+          "epochs_run": 25,
+          "early_stopped": true,
+          "train_minutes": 20.8,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9550173010380623,
+            "Plus AUC Czech": 0.9214706493866519,
+            "Plus QWK FARFUM": 0.6877163595756561,
+            "ROP AUC Czech": 0.966815670603103,
+            "ROP AUC HVDROPDB": 0.9636363636363636,
+            "ROP AUC SZEH": 0.9962864721485412,
+            "Stage QWK Czech": 0.470649895178197,
+            "Stage QWK SZEH": 0.8721532091097308,
+            "ECE FARFUM": 0.045047878890602494,
+            "Macretina ROP AUC": 0.9313302325581395
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9550173010380623,
+              "lo": 0.8802534592008276,
+              "hi": 0.9972662657189721,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.9214706493866519,
+              "lo": 0.8546597021139327,
+              "hi": 0.9657359704410968,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.6877163595756561,
+              "lo": 0.09076360609177005,
+              "hi": 0.7973492503122613,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.966815670603103,
+              "lo": 0.8239037846046592,
+              "hi": 0.9834573351178312,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9636363636363636,
+              "lo": 0.8833088235294118,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9962864721485412,
+              "lo": 0.9884045483080537,
+              "hi": 0.9997610896670036,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.470649895178197,
+              "lo": 0.0,
+              "hi": 0.5588812347399361,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.8721532091097308,
+              "lo": 0.7800717462204305,
+              "hi": 0.9308818013537725,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.045047878890602494,
+          "farfum_pred_counts": {
+            "0": 152,
+            "1": 66,
+            "2": 20
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9313302325581395,
+            "lo": 0.9074019052809111,
+            "hi": 0.9510296226831421,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 43.026246,
+          "weights": "resnet101.a1h_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 138.61710000492167
+        }
+      }
+    },
+    "densenet121": {
+      "config": "configs/severity_densenet121.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_densenet121_s42",
+          "backbone": "densenet121",
+          "seed": 42,
+          "val_multitask": 0.9491886994122302,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9562241644749815,
+            "val_rop_auc": 0.985129178373316,
+            "val_stage_qwk": 0.906212755388393
+          },
+          "best_epoch_1_based": 20,
+          "epochs_run": 28,
+          "early_stopped": true,
+          "train_minutes": 23.3,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9879757785467128,
+            "Plus AUC Czech": 0.8658049760898191,
+            "Plus QWK FARFUM": 0.7608557401236296,
+            "ROP AUC Czech": 0.9754944027461127,
+            "ROP AUC HVDROPDB": 0.9878787878787879,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.7580931001890359,
+            "Stage QWK SZEH": 0.9385572139303483,
+            "ECE FARFUM": 0.08233880441457087,
+            "Macretina ROP AUC": 0.9813860465116279
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9879757785467128,
+              "lo": 0.9661971830985916,
+              "hi": 1.0,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.8658049760898191,
+              "lo": 0.8030354459319334,
+              "hi": 0.9154944742031853,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.7608557401236296,
+              "lo": 0.02286325043933876,
+              "hi": 0.8657012991980761,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9754944027461127,
+              "lo": 0.83463687903369,
+              "hi": 0.9902674822816844,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9878787878787879,
+              "lo": 0.9532163742690059,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 1.0,
+              "lo": 1.0,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.7580931001890359,
+              "lo": 0.0,
+              "hi": 0.8278383334659337,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9385572139303483,
+              "lo": 0.889440373225441,
+              "hi": 0.9708416077257889,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.08233880441457087,
+          "farfum_pred_counts": {
+            "0": 109,
+            "1": 77,
+            "2": 52
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9813860465116279,
+            "lo": 0.9697102207058583,
+            "hi": 0.9902114110860066,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 7.217798,
+          "weights": "densenet121.ra_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 82.68189999216702
+        },
+        "1": {
+          "run": "sev_bb_densenet121_s1",
+          "backbone": "densenet121",
+          "seed": 1,
+          "val_multitask": 0.9349893621630647,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9477323840012227,
+            "val_rop_auc": 0.9812412200129673,
+            "val_stage_qwk": 0.8759944824750041
+          },
+          "best_epoch_1_based": 13,
+          "epochs_run": 21,
+          "early_stopped": true,
+          "train_minutes": 13.7,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9937716262975779,
+            "Plus AUC Czech": 0.8310370319033428,
+            "Plus QWK FARFUM": 0.789051094890511,
+            "ROP AUC Czech": 0.9418382987080632,
+            "ROP AUC HVDROPDB": 0.9575757575757575,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.744940107393639,
+            "Stage QWK SZEH": 0.9460860549507517,
+            "ECE FARFUM": 0.0691523359044141,
+            "Macretina ROP AUC": 0.963553488372093
+          }
+        },
+        "2": {
+          "run": "sev_bb_densenet121_s2",
+          "backbone": "densenet121",
+          "seed": 2,
+          "val_multitask": 0.9502053070083614,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9553141971221536,
+            "val_rop_auc": 0.9838335674663209,
+            "val_stage_qwk": 0.9114681564366094
+          },
+          "best_epoch_1_based": 12,
+          "epochs_run": 20,
+          "early_stopped": true,
+          "train_minutes": 13.1,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9839965397923875,
+            "Plus AUC Czech": 0.7799373945988403,
+            "Plus QWK FARFUM": 0.8643101482326112,
+            "ROP AUC Czech": 0.9539656821306282,
+            "ROP AUC HVDROPDB": 0.9545454545454546,
+            "ROP AUC SZEH": 0.9994694960212201,
+            "Stage QWK Czech": 0.7126148443134427,
+            "Stage QWK SZEH": 0.9572368421052632,
+            "ECE FARFUM": 0.15338243020927494,
+            "Macretina ROP AUC": 0.9716558139534883
+          }
+        }
+      }
+    },
+    "inceptionv3": {
+      "config": "configs/severity_inceptionv3.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_inceptionv3_s42",
+          "backbone": "inception_v3.gluon_in1k",
+          "seed": 42,
+          "val_multitask": 0.9431543690818188,
+          "val_parts": {
+            "val_plus_macro_auc": 0.960211352248879,
+            "val_rop_auc": 0.9767138984943448,
+            "val_stage_qwk": 0.8925378565022326
+          },
+          "best_epoch_1_based": 12,
+          "epochs_run": 20,
+          "early_stopped": true,
+          "train_minutes": 13.9,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9142733564013841,
+            "Plus AUC Czech": 0.7323780811791069,
+            "Plus QWK FARFUM": 0.4517433046993431,
+            "ROP AUC Czech": 0.9211015617661876,
+            "ROP AUC HVDROPDB": 0.9727272727272728,
+            "ROP AUC SZEH": 0.9981432360742706,
+            "Stage QWK Czech": 0.6565887921820126,
+            "Stage QWK SZEH": 0.9614434008897677,
+            "ECE FARFUM": 0.11525389229102435,
+            "Macretina ROP AUC": 0.9764837209302326
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9142733564013841,
+              "lo": 0.8624676285608583,
+              "hi": 0.969945945945946,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.7323780811791069,
+              "lo": 0.6852378888024245,
+              "hi": 0.7726325329280648,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.4517433046993431,
+              "lo": 0.057339251498326464,
+              "hi": 0.6206798521558629,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9211015617661876,
+              "lo": 0.6926058672303225,
+              "hi": 0.9539792997754456,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9727272727272728,
+              "lo": 0.9181166150670794,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9981432360742706,
+              "lo": 0.9936073369043782,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.6565887921820126,
+              "lo": 0.0,
+              "hi": 0.7419499806512777,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9614434008897677,
+              "lo": 0.9300288539678286,
+              "hi": 0.9850436538328513,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.11525389229102435,
+          "farfum_pred_counts": {
+            "0": 159,
+            "1": 73,
+            "2": 6
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9764837209302326,
+            "lo": 0.9649040474447612,
+            "hi": 0.9867712407592548,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 22.311654,
+          "weights": "inception_v3.gluon_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 79.95510000910144
+        }
+      }
+    },
+    "effb0": {
+      "config": "configs/severity_effb0.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_effb0_s42",
+          "backbone": "efficientnet_b0",
+          "seed": 42,
+          "val_multitask": 0.945780008405133,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9568217678670993,
+            "val_rop_auc": 0.9794480765074562,
+            "val_stage_qwk": 0.9010701808408437
+          },
+          "best_epoch_1_based": 11,
+          "epochs_run": 19,
+          "early_stopped": true,
+          "train_minutes": 11.7,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9358131487889273,
+            "Plus AUC Czech": 0.872867142560122,
+            "Plus QWK FARFUM": 0.6882865440464665,
+            "ROP AUC Czech": 0.9400632733048134,
+            "ROP AUC HVDROPDB": 0.9545454545454546,
+            "ROP AUC SZEH": 0.9986737400530504,
+            "Stage QWK Czech": 0.6062233236954426,
+            "Stage QWK SZEH": 0.9230587121212122,
+            "ECE FARFUM": 0.06869326368030769,
+            "Macretina ROP AUC": 0.9384558139534884
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9358131487889273,
+              "lo": 0.8181275197849783,
+              "hi": 0.9967170996288895,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.872867142560122,
+              "lo": 0.8133321888577302,
+              "hi": 0.9148362367116166,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.6882865440464665,
+              "lo": 0.17252954455286781,
+              "hi": 0.8446795076766016,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9400632733048134,
+              "lo": 0.7204906302313451,
+              "hi": 0.9636894666490692,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9545454545454546,
+              "lo": 0.8727096861471861,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9986737400530504,
+              "lo": 0.9948555059523809,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.6062233236954426,
+              "lo": -0.016048062760769023,
+              "hi": 0.7011590566441593,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9230587121212122,
+              "lo": 0.8458258847763414,
+              "hi": 0.9757587368033874,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.06869326368030769,
+          "farfum_pred_counts": {
+            "0": 126,
+            "1": 88,
+            "2": 24
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9384558139534884,
+            "lo": 0.9169311547643131,
+            "hi": 0.9571235395205655,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 4.337026,
+          "weights": "efficientnet_b0.ra_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 27.023600006941706
+        }
+      }
+    },
+    "effb4": {
+      "config": "configs/severity_effb4.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_effb4_s42",
+          "backbone": "efficientnet_b4",
+          "seed": 42,
+          "val_multitask": 0.9233786625268632,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9573788237590207,
+            "val_rop_auc": 0.9562160056912327,
+            "val_stage_qwk": 0.8565411581303363
+          },
+          "best_epoch_1_based": 7,
+          "epochs_run": 15,
+          "early_stopped": true,
+          "train_minutes": 13.5,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9713667820069204,
+            "Plus AUC Czech": 0.871753644281193,
+            "Plus QWK FARFUM": 0.6966220522625877,
+            "ROP AUC Czech": 0.9021462544082111,
+            "ROP AUC HVDROPDB": 0.9515151515151515,
+            "ROP AUC SZEH": 0.9785145888594164,
+            "Stage QWK Czech": 0.40330779151809415,
+            "Stage QWK SZEH": 0.8189608998393144,
+            "ECE FARFUM": 0.06072933428753821,
+            "Macretina ROP AUC": 0.8930325581395349
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9713667820069204,
+              "lo": 0.9443323920935861,
+              "hi": 0.9925619834710744,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.871753644281193,
+              "lo": 0.8275218875326019,
+              "hi": 0.9071657414213986,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.6966220522625877,
+              "lo": 0.10564122486560021,
+              "hi": 0.7930686369087175,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9021462544082111,
+              "lo": 0.6902302247301697,
+              "hi": 0.9455079674464298,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9515151515151515,
+              "lo": 0.8592483660130719,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9785145888594164,
+              "lo": 0.9554836175805367,
+              "hi": 0.9948683614330875,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.40330779151809415,
+              "lo": -0.010964362063261412,
+              "hi": 0.44405756217225767,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.8189608998393144,
+              "lo": 0.722965830447318,
+              "hi": 0.8963328867902326,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.06072933428753821,
+          "farfum_pred_counts": {
+            "0": 125,
+            "1": 92,
+            "2": 21
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.8930325581395349,
+            "lo": 0.8625274838717968,
+            "hi": 0.9219225637026205,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 18.009166,
+          "weights": "efficientnet_b4.ra2_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 73.04840000870172
+        }
+      }
+    },
+    "mobilenetv3": {
+      "config": "configs/severity_mobilenetv3.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_mobilenetv3_s42",
+          "backbone": "mobilenetv3_large_100",
+          "seed": 42,
+          "val_multitask": 0.9400899930775948,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9557673036659348,
+            "val_rop_auc": 0.9771438927310713,
+            "val_stage_qwk": 0.8873587828357785
+          },
+          "best_epoch_1_based": 11,
+          "epochs_run": 19,
+          "early_stopped": true,
+          "train_minutes": 9.2,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9453287197231834,
+            "Plus AUC Czech": 0.7730473352276666,
+            "Plus QWK FARFUM": 0.7090306455118452,
+            "ROP AUC Czech": 0.9420368283081862,
+            "ROP AUC HVDROPDB": 0.9757575757575757,
+            "ROP AUC SZEH": 0.9954907161803713,
+            "Stage QWK Czech": 0.59810563704532,
+            "Stage QWK SZEH": 0.9029367844698855,
+            "ECE FARFUM": 0.08750657115230191,
+            "Macretina ROP AUC": 0.8998325581395349
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9453287197231834,
+              "lo": 0.8799816765918461,
+              "hi": 0.9913675601999091,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.7730473352276666,
+              "lo": 0.7181044635485946,
+              "hi": 0.8175476725983657,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.7090306455118452,
+              "lo": 0.14684588085280934,
+              "hi": 0.8080856126871717,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9420368283081862,
+              "lo": 0.7953618379661342,
+              "hi": 0.9659408724978922,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9757575757575757,
+              "lo": 0.9192265082997348,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9954907161803713,
+              "lo": 0.9878837361756474,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.59810563704532,
+              "lo": -0.007520324544552382,
+              "hi": 0.6809263531345235,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9029367844698855,
+              "lo": 0.8236360591720469,
+              "hi": 0.9521698335414781,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.08750657115230191,
+          "farfum_pred_counts": {
+            "0": 150,
+            "1": 62,
+            "2": 26
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.8998325581395349,
+            "lo": 0.8722868494266333,
+            "hi": 0.9262969734096422,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 4.44959,
+          "weights": "mobilenetv3_large_100.ra_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 16.020900002331473
+        }
+      }
+    },
+    "swint": {
+      "config": "configs/severity_swint.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_swint_s42",
+          "backbone": "swin_tiny_patch4_window7_224",
+          "seed": 42,
+          "val_multitask": 0.9530692161328199,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9694492333498248,
+            "val_rop_auc": 0.9853689395576688,
+            "val_stage_qwk": 0.9043894754909665
+          },
+          "best_epoch_1_based": 7,
+          "epochs_run": 15,
+          "early_stopped": true,
+          "train_minutes": 11.4,
+          "test_points": {
+            "Plus AUC FARFUM": 0.970674740484429,
+            "Plus AUC Czech": 0.9146949430544967,
+            "Plus QWK FARFUM": 0.28520428401428,
+            "ROP AUC Czech": 0.9690272476539351,
+            "ROP AUC HVDROPDB": 1.0,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.630988071697391,
+            "Stage QWK SZEH": 0.9290674603174603,
+            "ECE FARFUM": 0.16851061448306756,
+            "Macretina ROP AUC": 0.9875720930232558
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.970674740484429,
+              "lo": 0.9354264444084803,
+              "hi": 0.9961636828644501,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.9146949430544967,
+              "lo": 0.85946194469831,
+              "hi": 0.9564971087155663,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.28520428401428,
+              "lo": 0.0,
+              "hi": 0.44618017048478065,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9690272476539351,
+              "lo": 0.7504098450268484,
+              "hi": 0.9853607292591934,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 1.0,
+              "lo": 1.0,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 1.0,
+              "lo": 1.0,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.630988071697391,
+              "lo": 0.0,
+              "hi": 0.7201075540502028,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9290674603174603,
+              "lo": 0.8790623856426955,
+              "hi": 0.9640580481933789,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.16851061448306756,
+          "farfum_pred_counts": {
+            "0": 199,
+            "1": 36,
+            "2": 3
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9875720930232558,
+            "lo": 0.979455074862942,
+            "hi": 0.9940159084264216,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 27.71776,
+          "weights": "swin_tiny_patch4_window7_224.ms_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 190.51630000467412
+        },
+        "1": {
+          "run": "sev_bb_swint_s1",
+          "backbone": "swin_tiny_patch4_window7_224",
+          "seed": 1,
+          "val_multitask": 0.952010044801817,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9716369397491861,
+            "val_rop_auc": 0.9866465402348534,
+            "val_stage_qwk": 0.8977466544214117
+          },
+          "best_epoch_1_based": 9,
+          "epochs_run": 17,
+          "early_stopped": true,
+          "train_minutes": 12.8,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9641003460207612,
+            "Plus AUC Czech": 0.7824612470256659,
+            "Plus QWK FARFUM": 0.6575685916977692,
+            "ROP AUC Czech": 0.9704393694870678,
+            "ROP AUC HVDROPDB": 1.0,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.7271734130634775,
+            "Stage QWK SZEH": 0.9634083930399181,
+            "ECE FARFUM": 0.11876703688583601,
+            "Macretina ROP AUC": 0.972493023255814
+          }
+        },
+        "2": {
+          "run": "sev_bb_swint_s2",
+          "backbone": "swin_tiny_patch4_window7_224",
+          "seed": 2,
+          "val_multitask": 0.9509537459348136,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9706907068002835,
+            "val_rop_auc": 0.9856289622505583,
+            "val_stage_qwk": 0.8965415687535991
+          },
+          "best_epoch_1_based": 8,
+          "epochs_run": 16,
+          "early_stopped": true,
+          "train_minutes": 12.2,
+          "test_points": {
+            "Plus AUC FARFUM": 0.989273356401384,
+            "Plus AUC Czech": 0.8683161226234204,
+            "Plus QWK FARFUM": 0.744621141253508,
+            "ROP AUC Czech": 0.9440306632169481,
+            "ROP AUC HVDROPDB": 1.0,
+            "ROP AUC SZEH": 1.0,
+            "Stage QWK Czech": 0.7284042080308194,
+            "Stage QWK SZEH": 0.9771700953336678,
+            "ECE FARFUM": 0.0624306108659162,
+            "Macretina ROP AUC": 0.9871348837209303
+          }
+        }
+      }
+    },
+    "vitb16": {
+      "config": "configs/severity_vitb16.yaml",
+      "runs": {
+        "42": {
+          "run": "sev_bb_vitb16_s42",
+          "backbone": "deit3_base_patch16_224.fb_in22k_ft_in1k",
+          "seed": 42,
+          "val_multitask": 0.9431682354890322,
+          "val_parts": {
+            "val_plus_macro_auc": 0.9468594625892915,
+            "val_rop_auc": 0.9760182533679129,
+            "val_stage_qwk": 0.9066269905098923
+          },
+          "best_epoch_1_based": 5,
+          "epochs_run": 13,
+          "early_stopped": true,
+          "train_minutes": 19.0,
+          "test_points": {
+            "Plus AUC FARFUM": 0.9890138408304499,
+            "Plus AUC Czech": 0.881093630882251,
+            "Plus QWK FARFUM": 0.7647475166573109,
+            "ROP AUC Czech": 0.9482488835378402,
+            "ROP AUC HVDROPDB": 0.9939393939393939,
+            "ROP AUC SZEH": 0.9997347480106101,
+            "Stage QWK Czech": 0.537919881405613,
+            "Stage QWK SZEH": 0.9279596977329975,
+            "ECE FARFUM": 0.06925654049666821,
+            "Macretina ROP AUC": 0.9619441860465117
+          },
+          "test": {
+            "Plus AUC FARFUM": {
+              "point": 0.9890138408304499,
+              "lo": 0.9726890756302521,
+              "hi": 1.0,
+              "n_boot_valid": 881,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "Plus AUC Czech": {
+              "point": 0.881093630882251,
+              "lo": 0.7946447408737205,
+              "hi": 0.9315227351400034,
+              "n_boot_valid": 643,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1391,
+              "alpha": 0.05
+            },
+            "Plus QWK FARFUM": {
+              "point": 0.7647475166573109,
+              "lo": 0.0768301437712886,
+              "hi": 0.8945290429094476,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 10,
+              "n_images": 238,
+              "alpha": 0.05
+            },
+            "ROP AUC Czech": {
+              "point": 0.9482488835378402,
+              "lo": 0.7851856960236829,
+              "hi": 0.9704054661587616,
+              "n_boot_valid": 983,
+              "n_boot": 1000,
+              "n_patients": 29,
+              "n_images": 1376,
+              "alpha": 0.05
+            },
+            "ROP AUC HVDROPDB": {
+              "point": 0.9939393939393939,
+              "lo": 0.9707559339525283,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 37,
+              "n_images": 37,
+              "alpha": 0.05
+            },
+            "ROP AUC SZEH": {
+              "point": 0.9997347480106101,
+              "lo": 0.99817753208794,
+              "hi": 1.0,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 71,
+              "n_images": 159,
+              "alpha": 0.05
+            },
+            "Stage QWK Czech": {
+              "point": 0.537919881405613,
+              "lo": -0.017089327141577005,
+              "hi": 0.6517407577361399,
+              "n_boot_valid": 965,
+              "n_boot": 1000,
+              "n_patients": 28,
+              "n_images": 910,
+              "alpha": 0.05
+            },
+            "Stage QWK SZEH": {
+              "point": 0.9279596977329975,
+              "lo": 0.8831985264540191,
+              "hi": 0.9640083801001572,
+              "n_boot_valid": 1000,
+              "n_boot": 1000,
+              "n_patients": 59,
+              "n_images": 104,
+              "alpha": 0.05
+            }
+          },
+          "ece_farfum_test": 0.06925654049666821,
+          "farfum_pred_counts": {
+            "0": 76,
+            "1": 91,
+            "2": 71
+          },
+          "farfum_true_counts": {
+            "0": 132,
+            "1": 38,
+            "2": 68
+          },
+          "macretina_rop": {
+            "point": 0.9619441860465117,
+            "lo": 0.9464070047238935,
+            "hi": 0.9760315231780154,
+            "n_boot_valid": 1000,
+            "n_boot": 1000,
+            "n_patients": 449,
+            "n_images": 465,
+            "alpha": 0.05
+          },
+          "params_m": 86.46631,
+          "weights": "deit3_base_patch16_224.fb_in22k_ft_in1k",
+          "drop_path_max": 0.0,
+          "cpu_ms": 315.33029999991413
+        }
+      }
+    }
+  },
+  "missing": [],
+  "screening_order": [
+    "convnext",
+    "swint",
+    "densenet121",
+    "effb0",
+    "vitb16",
+    "inceptionv3",
+    "mobilenetv3",
+    "resnet50",
+    "resnet101",
+    "effb3",
+    "effb4"
+  ],
+  "top_k_screened": [
+    "convnext",
+    "swint",
+    "densenet121"
+  ],
+  "confirmation_pending": [],
+  "confirmation": {
+    "convnext": {
+      "mean": 0.9478734668836429,
+      "sd": 0.006408350879898676,
+      "n_seeds": 3
+    },
+    "swint": {
+      "mean": 0.9520110022898168,
+      "sd": 0.0010577354240312844,
+      "n_seeds": 3
+    },
+    "densenet121": {
+      "mean": 0.9447944561945522,
+      "sd": 0.0085066605948433,
+      "n_seeds": 3
+    }
+  },
+  "recommended": "swint",
+  "release_key": "convnext",
+  "paired_vs_release": {
+    "Plus AUC FARFUM": {
+      "point": -0.027854671280276855,
+      "lo": -0.05923288558019102,
+      "hi": -0.0034100596760443525,
+      "n_boot_valid": 881,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "Plus AUC Czech": {
+      "point": -0.0025273176704322386,
+      "lo": -0.03064180976378012,
+      "hi": 0.023253622350839078,
+      "n_boot_valid": 643,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "Plus QWK FARFUM": {
+      "point": -0.48164017010567217,
+      "lo": -0.6809608202283178,
+      "hi": -0.004721677524156234,
+      "n_boot_valid": 1000,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "ECE FARFUM": {
+      "point": 0.08331722113970853,
+      "lo": -0.06896492581142047,
+      "hi": 0.21529381958924468,
+      "n_boot_valid": 1000,
+      "higher_is_better": false,
+      "n_boot": 1000
+    },
+    "ROP AUC Czech": {
+      "point": -0.002842388844771282,
+      "lo": -0.04011379147148351,
+      "hi": 0.00832530789744737,
+      "n_boot_valid": 983,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "ROP AUC SZEH": {
+      "point": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n_boot_valid": 1000,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "Stage QWK Czech": {
+      "point": -0.06756038340108517,
+      "lo": -0.24357440325038082,
+      "hi": 0.013323745040053046,
+      "n_boot_valid": 965,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "Stage QWK SZEH": {
+      "point": -0.03581466149000523,
+      "lo": -0.0768905381371201,
+      "hi": -0.00322109635290169,
+      "n_boot_valid": 1000,
+      "higher_is_better": true,
+      "n_boot": 1000
+    },
+    "Macretina ROP AUC": {
+      "point": 0.017888372093023186,
+      "lo": 0.008264493587269873,
+      "hi": 0.028885319478489137,
+      "n_boot_valid": 1000,
+      "higher_is_better": true,
+      "n_boot": 1000
+    }
+  },
+  "owner_decision": {
+    "date": "2026-10-31",
+    "keep": "convnext",
+    "reason": "Swin-T's validation lead is smaller than the seed-to-seed spread; ConvNeXt-Tiny is faster on CPU, is already exported with tuned safety thresholds, and test results are mixed."
+  },
+  "selection": {
+    "runs": {
+      "sev_mt_effb3_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b3",
+        "best_epoch": 6,
+        "epochs_run": 15
+      },
+      "sev_mt_convnext_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "convnext_tiny",
+        "best_epoch": 5,
+        "epochs_run": 14
+      },
+      "sev_bb_convnext_s1": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "convnext_tiny",
+        "best_epoch": 5,
+        "epochs_run": 14
+      },
+      "sev_bb_convnext_s2": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "convnext_tiny",
+        "best_epoch": 3,
+        "epochs_run": 12
+      },
+      "sev_bb_resnet50_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "resnet50",
+        "best_epoch": 16,
+        "epochs_run": 25
+      },
+      "sev_bb_resnet101_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "resnet101",
+        "best_epoch": 16,
+        "epochs_run": 25
+      },
+      "sev_bb_densenet121_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "densenet121",
+        "best_epoch": 19,
+        "epochs_run": 28
+      },
+      "sev_bb_densenet121_s1": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "densenet121",
+        "best_epoch": 12,
+        "epochs_run": 21
+      },
+      "sev_bb_densenet121_s2": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "densenet121",
+        "best_epoch": 11,
+        "epochs_run": 20
+      },
+      "sev_bb_inceptionv3_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "inception_v3.gluon_in1k",
+        "best_epoch": 11,
+        "epochs_run": 20
+      },
+      "sev_bb_effb0_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b0",
+        "best_epoch": 10,
+        "epochs_run": 19
+      },
+      "sev_bb_effb4_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "efficientnet_b4",
+        "best_epoch": 6,
+        "epochs_run": 15
+      },
+      "sev_bb_mobilenetv3_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "mobilenetv3_large_100",
+        "best_epoch": 10,
+        "epochs_run": 19
+      },
+      "sev_bb_swint_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "swin_tiny_patch4_window7_224",
+        "best_epoch": 6,
+        "epochs_run": 15
+      },
+      "sev_bb_swint_s1": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "swin_tiny_patch4_window7_224",
+        "best_epoch": 8,
+        "epochs_run": 17
+      },
+      "sev_bb_swint_s2": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "swin_tiny_patch4_window7_224",
+        "best_epoch": 7,
+        "epochs_run": 16
+      },
+      "sev_bb_vitb16_s42": {
+        "monitor": "val_multitask",
+        "patience": 8,
+        "min_epochs": 12,
+        "backbone": "deit3_base_patch16_224.fb_in22k_ft_in1k",
+        "best_epoch": 4,
+        "epochs_run": 13
+      }
+    },
+    "uniform": true,
+    "monitor": "val_multitask",
+    "patience": 8,
+    "min_epochs": 12
+  }
+}

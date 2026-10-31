@@ -18,6 +18,7 @@ PART_A_MAP = {
     "explainability": ("RQ3", ["G4"], ["O3"]),
     "adult": ("RQ4", ["G5"], ["O4"]),
     "safety": ("RQ5", ["G5"], ["O5", "O6"]),
+    "backbone": ("B5.1 backbone choice", ["G1"], ["O1"]),
 }
 
 

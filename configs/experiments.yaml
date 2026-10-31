@@ -89,6 +89,54 @@ runs:
   - {name: sev_s2_retfound_lodo_szeh, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
      holdout: szeh, init: "weights:{retfound}"}, answers: [O4, RQ4, S2]}
 
+  # ---- Backbone benchmark (2026-10-30, at the project owner's request; B5.1, O1) ----
+  # Frequently used backbones, same data / splits / sampler / budget / val_multitask selection as the release candidates;
+  # only the backbone changes. Screened with seed 42; the top 3 on validation get seeds 1 and 2 (backbone_benchmark).
+  - {name: sev_bb_resnet50_s42, kind: severity, args: {config: configs/severity_resnet50.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_resnet101_s42, kind: severity, args: {config: configs/severity_resnet101.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_densenet121_s42, kind: severity, args: {config: configs/severity_densenet121.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_inceptionv3_s42, kind: severity, args: {config: configs/severity_inceptionv3.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_effb0_s42, kind: severity, args: {config: configs/severity_effb0.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_effb4_s42, kind: severity, args: {config: configs/severity_effb4.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_mobilenetv3_s42, kind: severity, args: {config: configs/severity_mobilenetv3.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_swint_s42, kind: severity, args: {config: configs/severity_swint.yaml, seed: 42}, answers: [O1]}
+  - {name: sev_bb_vitb16_s42, kind: severity, args: {config: configs/severity_vitb16.yaml, seed: 42}, answers: [O1]}
+  # Top 3 of the seed-42 screen on validation val_multitask (2026-10-31): convnext 0.954, swint 0.953, densenet121 0.949
+  # (swint re-run without stochastic depth, drop_path_rate 0, like the others; first runs in models/runs/_superseded/).
+  - {name: sev_bb_convnext_s1, kind: severity, args: {config: configs/severity_convnext.yaml, seed: 1}, answers: [O1]}
+  - {name: sev_bb_convnext_s2, kind: severity, args: {config: configs/severity_convnext.yaml, seed: 2}, answers: [O1]}
+  - {name: sev_bb_swint_s1, kind: severity, args: {config: configs/severity_swint.yaml, seed: 1}, answers: [O1]}
+  - {name: sev_bb_swint_s2, kind: severity, args: {config: configs/severity_swint.yaml, seed: 2}, answers: [O1]}
+  - {name: sev_bb_densenet121_s1, kind: severity, args: {config: configs/severity_densenet121.yaml, seed: 1}, answers: [O1]}
+  - {name: sev_bb_densenet121_s2, kind: severity, args: {config: configs/severity_densenet121.yaml, seed: 2}, answers: [O1]}
+
+# Backbone benchmark (reports/backbone_benchmark.md, ropnet.eval.backbone_report). Ranking = mean validation
+# val_multitask over the seeds a backbone has (never test data). Seed-42 run of a candidate = its `s42` name if given,
+# else sev_bb_<key>_s42; other seeds are sev_bb_<key>_s<seed>.
+backbone_benchmark:
+  screen_seed: 42
+  confirm_seeds: [1, 2]
+  top_k: 3
+  candidates:
+    effb3: {config: configs/severity.yaml, s42: sev_mt_effb3_s42}
+    convnext: {config: configs/severity_convnext.yaml, s42: sev_mt_convnext_s42}
+    resnet50: {config: configs/severity_resnet50.yaml}
+    resnet101: {config: configs/severity_resnet101.yaml}
+    densenet121: {config: configs/severity_densenet121.yaml}
+    inceptionv3: {config: configs/severity_inceptionv3.yaml}
+    effb0: {config: configs/severity_effb0.yaml}
+    effb4: {config: configs/severity_effb4.yaml}
+    mobilenetv3: {config: configs/severity_mobilenetv3.yaml}
+    swint: {config: configs/severity_swint.yaml}
+    vitb16: {config: configs/severity_vitb16.yaml}
+  # The project owner's decision after reading reports/backbone_benchmark.md (shown in that report).
+  owner_decision:
+    date: "2026-10-31"
+    keep: convnext
+    reason: >-
+      Swin-T's validation lead is smaller than the seed-to-seed spread; ConvNeXt-Tiny is faster
+      on CPU, is already exported with tuned safety thresholds, and test results are mixed.
+
 # S2 (RETFound) runs only when weights exist (human step H4): models/pretrained/RETFound*.pth;
 # "{retfound}" in a run's args is replaced by the first matching file. Runs marked `requires: retfound` are skipped
 # with status_if_missing otherwise.

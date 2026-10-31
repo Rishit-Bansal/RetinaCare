@@ -225,11 +225,11 @@ def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
         bb = {}
         for ds in LODO_TASKS["plus"]:
             for name, r in models:
-                t = r.preds.get("test", pd.DataFrame())
+                t = _dedupe(r.preds.get("test", pd.DataFrame()))
                 bb.setdefault(ds, {})[name] = plus_task(t[t.dataset == ds], n_boot)
         for ds in LODO_TASKS["rop"]:
             for name, r in models:
-                t = r.preds.get("test", pd.DataFrame())
+                t = _dedupe(r.preds.get("test", pd.DataFrame()))
                 bb.setdefault(ds, {})[name + " rop"] = rop_task(t[t.dataset == ds], n_boot)
         out["backbones"] = bb
         out["backbones_val"] = {name: {"monitor": r.metrics.get("monitor"), "best_val_metric": r.metrics.get("best_val_metric")}
@@ -406,7 +406,8 @@ def render(res: dict) -> list[str]:
               "Same data, splits and budget; only the backbone differs. "
               + recipe_sentence(res.get("backbone_selection") or {}, "the backbone candidates") + " The released "
               "backbone was chosen on the validation score only; these test results are reported, not used to "
-              "re-select it. Best validation monitor: " +
+              "re-select it. HVDROPDB duplicates are counted once. reports/backbone_benchmark.md compares nine more "
+              "backbones with the same recipe. Best validation monitor: " +
               ", ".join(f"{k} {fmt(v.get('best_val_metric') if isinstance(v, dict) else v)}"
                         + (f" ({v.get('monitor')})" if isinstance(v, dict) and v.get("monitor") else "")
                         for k, v in bv.items()) + ".", "",

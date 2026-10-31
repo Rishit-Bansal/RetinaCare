@@ -1,0 +1,5 @@
+# Backbone benchmark (2026-10-30, at the project owner's request): MobileNetV3-Large (compact model for CPU deployment).
+# Identical to configs/severity.yaml (data, sampler, schedule, budget, val_multitask selection) except the backbone.
+_base_: severity.yaml
+model:
+  backbone: mobilenetv3_large_100

@@ -57,8 +57,15 @@ BACKBONE_SHORT: dict[str, str] = {
     "efficientnet_b3": "effb3",
     "tf_efficientnet_b3": "tfeffb3",
     "convnext_tiny": "convnextt",
+    "efficientnet_b4": "effb4",
     "resnet18": "r18",
     "resnet50": "r50",
+    "resnet101": "r101",
+    "densenet121": "dn121",
+    "inception_v3": "incv3",
+    "mobilenetv3_large_100": "mnv3l",
+    "swin_tiny_patch4_window7_224": "swint",
+    "deit3_base_patch16_224": "deit3b16",
     "vit_large_patch16_224": "vitl16",
     "vit_base_patch16_224": "vitb16",
     "vit_tiny_patch16_224": "vitt16",
@@ -153,8 +160,11 @@ class SeverityNet(nn.Module):
             log.warning("backbone %s does not support gradient checkpointing", self.backbone_name)
 
     def forward_features(self, x: torch.Tensor) -> torch.Tensor:
-        """Last backbone feature map ``[B, C, h, w]`` (ViT patch tokens are reshaped to the patch grid)."""
+        """Last backbone feature map ``[B, C, h, w]`` (ViT patch tokens are reshaped to the patch grid; channels-last
+        maps of hierarchical transformers such as Swin are permuted)."""
         feats = self.backbone.forward_features(x)
+        if feats.ndim == 4 and str(getattr(self.backbone, "output_fmt", "NCHW")) == "NHWC":  # Swin: [B, h, w, C]
+            feats = feats.permute(0, 3, 1, 2)
         if feats.ndim == 3:  # ViT: [B, prefix + h*w, C]
             tokens = feats[:, int(getattr(self.backbone, "num_prefix_tokens", 1)):]
             ps = self.backbone.patch_embed.patch_size

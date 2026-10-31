@@ -1,0 +1,5 @@
+# Backbone benchmark (2026-10-30, at the project owner's request): Inception-v3 (i-ROP lineage and the Hassan & Hasan comparison; CLAUDE.md A2).
+# Identical to configs/severity.yaml (data, sampler, schedule, budget, val_multitask selection) except the backbone.
+_base_: severity.yaml
+model:
+  backbone: inception_v3.gluon_in1k   # ImageNet mean/std weights: the pipeline normalises with ImageNet statistics

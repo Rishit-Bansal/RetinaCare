@@ -105,6 +105,10 @@ patient-level hold-out. The model card records Dice / IoU and the small-data cav
     --run-name sev_soft_lodo_farfum
 # backbone comparison (the other release candidate)
 .venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity_convnext.yaml --run-name sev_mt_convnext_s42
+# backbone benchmark (reports/backbone_benchmark.md): nine more backbones, seed 42 first, then seeds 1 and 2 for the
+# top 3 on validation val_multitask (configs/experiments.yaml backbone_benchmark; only the backbone changes).
+# The runs are the sev_bb_* entries of configs/experiments.yaml; for example two of them:
+.venv/Scripts/python.exe scripts/train_all.py --only sev_bb_resnet50_s42,sev_bb_swint_s42
 # adult-data strategy S4: SimCLR-initialised backbone (same splits / budget, only the init changes)
 .venv/Scripts/python.exe -m ropnet.train.train_severity --config configs/severity.yaml --holdout farfum \
     --init simclr:models/runs/simclr_ex_farfum/backbone.pt --run-name sev_s4_lodo_farfum

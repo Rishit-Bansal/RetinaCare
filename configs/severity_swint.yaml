@@ -1,0 +1,10 @@
+# Backbone benchmark (2026-10-30, at the project owner's request): Swin-Tiny (transformer compared in the cross-centre fusion study; CLAUDE.md A2).
+# Identical to configs/severity.yaml (data, sampler, schedule, budget, val_multitask selection) except the backbone.
+_base_: severity.yaml
+model:
+  backbone: swin_tiny_patch4_window7_224
+  backbone_kwargs:
+    img_size: 448           # fixed patch/window grid: must equal train.size (448, medium GPU profile)
+    drop_path_rate: 0.0     # timm's Swin default is 0.1; every other candidate trains without stochastic depth
+train:
+  size: 448                 # pinned: the backbone's img_size above depends on it

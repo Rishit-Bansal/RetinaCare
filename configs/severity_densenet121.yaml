@@ -1,0 +1,5 @@
+# Backbone benchmark (2026-10-30, at the project owner's request): DenseNet-121 (common fundus / ROP baseline).
+# Identical to configs/severity.yaml (data, sampler, schedule, budget, val_multitask selection) except the backbone.
+_base_: severity.yaml
+model:
+  backbone: densenet121
