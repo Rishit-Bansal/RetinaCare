@@ -1,10 +1,11 @@
 /**
- * Auth routes: POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout, GET /api/me (and GET /api/auth/me).
- * Register, login and me carry the disclaimer.
+ * Auth routes: POST /api/auth/register, POST /api/auth/login, POST /api/auth/guest, POST /api/auth/logout, GET /api/me
+ * (and GET /api/auth/me). Register, login, guest and me carry the disclaimer.
  */
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { clearAuthCookie, currentUser, hashPassword, resolveUser, setAuthCookie, signToken, verifyPassword } from '../auth.js';
-import { DISCLAIMER } from '../constants.js';
+import { DISCLAIMER, GUEST_EMAIL, GUEST_NAME } from '../constants.js';
 import { newId, nowIso, isUniqueViolation } from '../db.js';
 import { HttpError } from '../errors.js';
 import { clientIp, writeAudit } from '../services/audit.js';
@@ -39,7 +40,7 @@ const registerFields = {
   }),
 };
 
-export function authRouter(deps, loginLimiter, registerLimiter) {
+export function authRouter(deps, loginLimiter, registerLimiter, guestLimiter = registerLimiter) {
   const { db, config, logger } = deps;
   const router = Router();
 
@@ -99,6 +100,46 @@ export function authRouter(deps, loginLimiter, registerLimiter) {
       ip: clientIp(req),
     });
     res.status(201).json({ user: serializeUser(user), disclaimer: DISCLAIMER });
+  });
+
+  /**
+   * "Continue as guest": signs in the shared guest account (WORKER role), creating it on first use. Everyone who
+   * continues as a guest shares that account; like every worker it sees all babies and screenings. Its password
+   * hash is of a random secret that is never kept, and its e-mail fails the e-mail check, so password sign-in can
+   * never reach it. Off with ALLOW_GUEST=false (and by default in production). Every call counts towards its own
+   * rate limit.
+   *
+   * The request must be JSON (the web app sends `{}`): a cross-site page cannot send a JSON POST without a CORS
+   * preflight, so it cannot submit a form that silently swaps a signed-in user's session for the guest one (login
+   * CSRF). /auth/login gets the same protection from its JSON body.
+   */
+  router.post('/guest', guestLimiter, async (req, res) => {
+    if (!config.allowGuest) throw new HttpError(403, 'GUEST_DISABLED', 'Guest access is turned off. Sign in with an account.');
+    if (!req.is('application/json')) throw new HttpError(415, 'JSON_REQUIRED', 'Send the request as JSON.');
+    const find = () => db.prepare('SELECT * FROM "User" WHERE email = ?').get(GUEST_EMAIL);
+    let user = find();
+    if (!user) {
+      user = { id: newId(), email: GUEST_EMAIL, name: GUEST_NAME, role: 'WORKER', createdAt: nowIso() };
+      const passwordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
+      try {
+        db.prepare('INSERT INTO "User" (id, email, name, passwordHash, role, createdAt) VALUES (?, ?, ?, ?, ?, ?)').run(
+          user.id, user.email, user.name, passwordHash, user.role, user.createdAt,
+        );
+      } catch (err) {
+        if (!isUniqueViolation(err)) throw err;
+        user = find(); // created at the same moment by another request
+      }
+    }
+    setAuthCookie(res, signToken(user, config), config);
+    writeAudit(db, logger, {
+      userId: user.id,
+      action: 'auth.guest',
+      entity: 'User',
+      entityId: user.id,
+      meta: { role: user.role },
+      ip: clientIp(req),
+    });
+    res.json({ user: serializeUser(user), disclaimer: DISCLAIMER });
   });
 
   /**

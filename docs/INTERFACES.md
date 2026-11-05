@@ -191,7 +191,8 @@ it does not fit beside the decision badge (see docs/API.md).
 
 Base path `/api`. Cookie `rop_token` (httpOnly, sameSite=lax). JSON errors `{ "error": { "code", "message" } }`.
 - `POST /api/auth/register {name,email,password}` → `201 {user}` (signed in, role WORKER; `409 EMAIL_TAKEN`);
-  `POST /api/auth/login {email,password}` → `{user}`; `POST /api/auth/logout`; `GET /api/me` → `{user}`.
+  `POST /api/auth/login {email,password}` → `{user}`; `POST /api/auth/guest {}` → `{user}` (shared guest account, role
+  WORKER; `403 GUEST_DISABLED`); `POST /api/auth/logout`; `GET /api/me` → `{user}`.
 - `GET /api/patients?query=` → list with `latestScreening`, `screeningCount`, `imageCount`; `POST /api/patients {babyCode, gaWeeks?, bwGrams?}`;
   `GET /api/patients/:id` → patient + `screenings[]` (each with results + summary decision) + `vsiTrend[] {date, pmaWeeks, vsi}`.
 - `POST /api/screenings` multipart: `patientId, pmaWeeks?, camera?, eyes` (JSON array aligned with files), files `images`

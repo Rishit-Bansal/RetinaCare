@@ -11,32 +11,41 @@
 import { seedMockDb } from './db';
 import { minimalPdf, MOCK_DISCLAIMER, MOCK_PASSWORD, MOCK_USER, overlaySvg, stubResult } from './fixtures';
 
-/** Session flag kept in memory (unit tests). */
+/**
+ * Session flag kept in memory (unit tests). `setSignedIn(true, userId)` also remembers who signed in, so a new mock
+ * API on the same session (a page reload in the browser mock) answers /api/me with that user; signing out forgets it.
+ */
 export function memorySession(initial = false) {
   let signedIn = initial;
+  let user = null;
   return {
     isSignedIn: () => signedIn,
-    setSignedIn: (v) => {
+    userId: () => user,
+    setSignedIn: (v, userId = null) => {
       signedIn = v;
+      user = v ? userId : null;
     },
   };
 }
 
-/** Session kept in sessionStorage so a page reload stays signed in (browser mock only). */
+/** Session kept in sessionStorage so a page reload stays signed in, as the same user (browser mock only). */
 export function storageSession(key = 'rop.mock.session') {
   const mem = memorySession(false);
+  const stored = () => {
+    try {
+      return window.sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
   return {
-    isSignedIn: () => {
+    isSignedIn: () => stored() !== null || mem.isSignedIn(),
+    // '1' (from ?mock-session=1 or an older build) means signed in without a remembered user: the demo worker.
+    userId: () => (stored() !== null && stored() !== '1' ? stored() : mem.userId()),
+    setSignedIn: (v, userId = null) => {
+      mem.setSignedIn(v, userId);
       try {
-        return window.sessionStorage.getItem(key) === '1' || mem.isSignedIn();
-      } catch {
-        return mem.isSignedIn();
-      }
-    },
-    setSignedIn: (v) => {
-      mem.setSignedIn(v);
-      try {
-        if (v) window.sessionStorage.setItem(key, '1');
+        if (v) window.sessionStorage.setItem(key, userId || '1');
         else window.sessionStorage.removeItem(key);
       } catch {
         /* storage blocked: memory only */
@@ -129,11 +138,14 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
   const route = (method, pattern, handler, list = routes) => list.push({ method, match: compile(pattern), handler });
   const authed = (handler) => (ctx) => (session.isSignedIn() ? handler(ctx) : apiError(401, 'UNAUTHENTICATED', 'Please sign in to continue.'));
 
-  route('GET', '/api/health', () => jsonResponse({ status: 'ok', mode: 'stub', modelVersion: 'STUB', demoMode: true, mock: true, signupEnabled: true, disclaimer: MOCK_DISCLAIMER }));
+  route('GET', '/api/health', () => jsonResponse({ status: 'ok', mode: 'stub', modelVersion: 'STUB', demoMode: true, mock: true, signupEnabled: true, guestEnabled: true, disclaimer: MOCK_DISCLAIMER }));
 
   // Accounts created with "Create account" in this page (the seed worker is always there).
   const accounts = new Map([[MOCK_USER.email, { user: MOCK_USER, password: MOCK_PASSWORD }]]);
-  let currentUser = MOCK_USER;
+  // "Continue as guest": the shared guest account (same shape as the API's).
+  const guest = { id: 'u-guest', email: 'guest@retinacare', name: 'Guest', role: 'WORKER', createdAt: '2026-11-06T00:00:00.000Z' };
+  // Who is signed in after a reload (the session remembers the user id); otherwise the demo worker.
+  let currentUser = session.userId?.() === guest.id ? guest : MOCK_USER;
 
   route('POST', '/api/auth/login', ({ init }) => {
     const body = readJson(init);
@@ -142,7 +154,7 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
       return apiError(401, 'INVALID_CREDENTIALS', 'Email or password is not correct.');
     }
     currentUser = account.user;
-    session.setSignedIn(true);
+    session.setSignedIn(true, currentUser.id);
     return jsonResponse({ user: currentUser, disclaimer: MOCK_DISCLAIMER });
   });
 
@@ -162,8 +174,14 @@ export function createMockApi({ db = seedMockDb(), session = memorySession(false
     const user = { id: `u-${accounts.size + 1}`, email, name, role: 'WORKER', createdAt: new Date().toISOString() };
     accounts.set(email, { user, password });
     currentUser = user;
-    session.setSignedIn(true);
+    session.setSignedIn(true, user.id);
     return jsonResponse({ user, disclaimer: MOCK_DISCLAIMER }, 201);
+  });
+
+  route('POST', '/api/auth/guest', () => {
+    currentUser = guest;
+    session.setSignedIn(true, guest.id);
+    return jsonResponse({ user: guest, disclaimer: MOCK_DISCLAIMER });
   });
 
   route('POST', '/api/auth/logout', () => {

@@ -83,10 +83,18 @@ export function createApp(deps) {
     'Too many sign-up attempts. Please wait a few minutes and try again.',
   );
 
+  // Every guest sign-in counts too (each one writes an audit row); a session lasts JWT_TTL_HOURS, so people rarely
+  // need more than one.
+  const guestLimiter = limiter(
+    config.rateLimitWindowMs,
+    config.loginRateLimitMax,
+    'Too many guest sign-ins. Please wait a few minutes and try again.',
+  );
+
   const api = express.Router();
   api.get('/health', healthHandler(deps));
   api.use(generalLimiter);
-  api.use('/auth', authRouter(deps, loginLimiter, registerLimiter));
+  api.use('/auth', authRouter(deps, loginLimiter, registerLimiter, guestLimiter));
 
   const authed = requireAuth(db, config);
   api.get('/me', authed, meHandler);

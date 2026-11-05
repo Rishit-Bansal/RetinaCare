@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useHealth, useLogin, useMe } from '../api/hooks';
+import { useGuestLogin, useHealth, useLogin, useMe } from '../api/hooks';
 import { MOCK_API } from '../api/client';
 import { Button } from '../components/Button';
-import { LogIn } from '../components/Icons';
+import { LogIn, User } from '../components/Icons';
 import { Callout, Disclaimer, PageHeader } from '../components/ui';
 import { safeNext } from '../lib/nav';
 import '../styles/forms.css';
@@ -14,10 +14,12 @@ export default function SignIn() {
   const navigate = useNavigate();
   const me = useMe();
   const login = useLogin();
+  const guest = useGuestLogin();
   const health = useHealth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState(false);
+  const [lastTry, setLastTry] = useState('login');
   const emailId = useId();
   const passwordId = useId();
   const errorId = useId();
@@ -30,13 +32,23 @@ export default function SignIn() {
   const onSubmit = (e) => {
     e.preventDefault();
     setTouched(true);
+    setLastTry('login');
     if (!email.trim() || !password) return;
     login.mutate({ email: email.trim(), password }, { onSuccess: () => navigate(next, { replace: true }) });
   };
 
-  const errorMessage = login.isError
-    ? login.error instanceof Error
-      ? login.error.message
+  const onGuest = () => {
+    setLastTry('guest');
+    setTouched(false); // the e-mail and password fields play no part in a guest sign-in
+    guest.mutate(undefined, { onSuccess: () => navigate(next, { replace: true }) });
+  };
+
+  // Only the most recent attempt's error is shown (password sign-in or guest).
+  const attempt = lastTry === 'guest' ? guest : login;
+  const failed = attempt.isError ? attempt : null;
+  const errorMessage = failed
+    ? failed.error instanceof Error
+      ? failed.error.message
       : 'Sign in failed.'
     : missing
       ? 'Enter your email and password.'
@@ -87,7 +99,7 @@ export default function SignIn() {
               </Callout>
             )}
           </div>
-          <Button type="submit" size="lg" block loading={login.isPending} icon={<LogIn className="icon" />}>
+          <Button type="submit" size="lg" block loading={login.isPending} disabled={guest.isPending} icon={<LogIn className="icon" />}>
             Sign in
           </Button>
           {MOCK_API && (
@@ -97,6 +109,27 @@ export default function SignIn() {
             </p>
           )}
         </form>
+        {/* Shown (disabled) while the health check loads, so the page does not jump when it arrives. */}
+        {(health.isPending || health.data?.guestEnabled) && (
+          <div className="auth-guest">
+            <p className="auth-divider">or</p>
+            <Button
+              variant="secondary"
+              size="lg"
+              block
+              loading={guest.isPending}
+              disabled={login.isPending || !health.data}
+              icon={<User className="icon" />}
+              onClick={onGuest}
+            >
+              Continue as guest
+            </Button>
+            <p className="auth-note">
+              A shared demo account: it sees the same babies and screenings as everyone else, and anything you add is
+              visible to all users.
+            </p>
+          </div>
+        )}
         {health.data?.signupEnabled !== false && (
           <p className="auth-switch">
             New here?{' '}

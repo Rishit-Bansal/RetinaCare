@@ -60,7 +60,7 @@ npm --prefix api run db:clean-test
 
 | # | Route | Screen | Primary action |
 |---|---|---|---|
-| 1 | `/signin` | Sign in (email, password; errors announced); link to "Create an account" | Sign in |
+| 1 | `/signin` | Sign in (email, password; errors announced); "Continue as guest" (secondary button, shown when the API reports `guestEnabled: true`, and shown disabled while the health check loads); link to "Create an account" | Sign in |
 | 1b | `/signup` | Create account (name, email, password ≥ 8 characters, confirm password; each problem shown on its field; an e-mail that already has an account links to sign in). New accounts are health workers and are signed in straight away. Hidden when the API reports `signupEnabled: false` | Create account |
 | 2 | `/` | **Dashboard**: four counts from `GET /api/stats` (babies, screening sessions with "N in the last 7 days", photos analysed, sessions referred or not sure), recent sessions table (baby, date and time, photos, model, result, View results), quick actions (Start new screening, Open baby registry, View screening history), results by decision (session counts), recently screened babies. First run (no babies): one empty state with "Register a baby and start a screening". No hard-coded numbers or charts. | Start new screening |
 | 3 | `/patients` | **Babies** registry: server search by baby code, table (code, GA, birth weight, screenings, photos, last screening, latest result; secondary columns hide on narrow screens), "Register baby" dialog (code required; GA and birth weight optional) | Register baby / New screening |

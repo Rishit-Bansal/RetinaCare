@@ -454,6 +454,8 @@ export function normalizeHealth(input, mock) {
     mock,
     /** Self-service sign-up offered (the API's ALLOW_SIGNUP); assumed on when an older API does not say. */
     signupEnabled: h.signupEnabled !== false,
+    /** "Continue as guest" offered (the API's ALLOW_GUEST); off when an older API does not say (no endpoint). */
+    guestEnabled: h.guestEnabled === true,
     /** Whether the API could reach the ML service (null when not reported). */
     mlReachable: bool(ml.reachable),
     /** Pipeline components as reported (null when the health body has none; then nothing is shown). */

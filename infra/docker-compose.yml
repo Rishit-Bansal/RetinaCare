@@ -57,6 +57,9 @@ services:
       CORS_ORIGIN: http://localhost:5173
       # The stack is served over plain HTTP on localhost; set to "true" behind HTTPS.
       COOKIE_SECURE: "false"
+      # "Continue as guest" is off by default in production mode; this local demo stack turns it on. Set
+      # ALLOW_GUEST=false for anything other people can reach.
+      ALLOW_GUEST: ${ALLOW_GUEST:-true}
     volumes:
       - db:/repo/data/db
       - uploads:/repo/data/uploads

@@ -45,6 +45,12 @@ export function useRegister() {
   });
 }
 
+export function useGuestLogin() {
+  return useMutation(() => api.loginAsGuest(), {
+    onSuccess: (user, _input, store) => store.setData(keys.me, user),
+  });
+}
+
 export function useLogout() {
   return useMutation(() => api.logout(), {
     onSettled: (store) => {

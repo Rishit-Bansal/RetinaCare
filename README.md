@@ -219,7 +219,8 @@ to see which services are up. Environment: `DATABASE_FILE=data/app.sqlite`,
 
 `python scripts/run.py --dry-run demo` prints these commands without running them, also when the stack is
 already running. Demo login: `worker@demo.local` / `Demo#2026`, or use **Create an account** on the sign-in page
-(new accounts are health workers; `ALLOW_SIGNUP=false` turns sign-up off).
+(new accounts are health workers; `ALLOW_SIGNUP=false` turns sign-up off), or **Continue as guest** to look around
+with a shared guest account that sees all records (`ALLOW_GUEST=false` turns it off; it is off by default in production).
 
 Without `models/release/severity.onnx` the ML service runs in **stub mode**: responses carry
 `"model_version": "STUB"` and the app shows a "Demo mode - not trained" banner. Stub outputs are never presented as

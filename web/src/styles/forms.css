@@ -38,6 +38,25 @@
   line-height: 1.25rem;
   color: var(--muted);
 }
+.auth-guest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
 .auth-switch {
   padding-top: 1rem;
   margin-top: 1.25rem;

@@ -144,6 +144,14 @@ export async function register({ name, email, password }) {
   return user;
 }
 
+/** "Continue as guest": sign in with the API's shared guest account (health-worker role). */
+export async function loginAsGuest() {
+  // A JSON body is required (the API refuses other content types, so cross-site forms cannot use the endpoint).
+  const user = normalizeUser(await request('/auth/guest', { method: 'POST', json: {} }));
+  if (!user) throw new ApiError(500, 'BAD_USER', 'The server sent an unexpected reply.');
+  return user;
+}
+
 export async function logout() {
   await request('/auth/logout', { method: 'POST' });
 }

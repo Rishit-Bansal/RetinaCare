@@ -7,6 +7,14 @@
 
 export const DISCLAIMER = 'Screening support only. Not a diagnosis.';
 
+/**
+ * The shared guest account behind "Continue as guest" (POST /api/auth/guest). The e-mail has no dotted domain on
+ * purpose: the e-mail check of sign-in and sign-up rejects it, so nobody can register it or sign in to it with a
+ * password; the only way in is the guest endpoint.
+ */
+export const GUEST_EMAIL = 'guest@retinacare';
+export const GUEST_NAME = 'Guest';
+
 export const PROJECT_NAME = 'Vessel-Guided Explainable Deep Learning for ROP Severity Scoring';
 
 /** Product name shown in the web app and on the PDF report. */
