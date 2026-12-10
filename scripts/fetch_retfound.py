@@ -1,4 +1,4 @@
-"""Put the RETFound weights in place for adult-data strategy S2 (human step H4) and check that they load.
+"""Put the RETFound weights in place for adult-data strategy S2 (manual step H4) and check that they load.
 
 The official RETFound_MAE weights (colour fundus, ViT-L/16) are hosted in the gated Hugging Face repository
 YukunZhou/RETFound_mae_natureCFP (linked from github.com/rmaphoh/RETFound_MAE). Access needs a Hugging Face account and
@@ -82,7 +82,7 @@ def main() -> int:
         src = found[0] if found else (None if args.no_hub else from_hub())
     if src is None:
         print(f"RETFound weights not found (looked at --source, RETFOUND_WEIGHTS and ~/Downloads/{FILENAME}).\n"
-              f"Human step H4: request access at https://huggingface.co/{REPO} and download {FILENAME}.")
+              f"Manual step H4: request access at https://huggingface.co/{REPO} and download {FILENAME}.")
         return 1
     if src.name != FILENAME:
         print(f"warning: {src.name} is not {FILENAME}; make sure it is the colour-fundus RETFound checkpoint")

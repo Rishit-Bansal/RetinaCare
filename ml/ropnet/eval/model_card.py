@@ -276,7 +276,7 @@ def build(n_boot: int = 1000) -> dict[str, Any]:
             *(n.replace("The unseen model", "The unseen (leave-one-dataset-out) research model") for n in one_class),
             "Disc and ridge U-Nets run at 512 px on every GPU profile (about 100 masks each; the disc is a compact blob), "
             "not at the B12 U-Net size.",
-            *(["DRIVE comes from a public Kaggle mirror (official registration, human step H3, not done)."]
+            *(["DRIVE comes from a public Kaggle mirror (official registration, manual step H3, not done)."]
               if (ROOT / "data" / "raw" / "adult" / "drive" / "archives").exists() else []),
             "Two Czech patient IDs (040, 041) share identical photographs; one copy of each duplicate was dropped, but the "
             "two IDs fall in different splits (train/validation; the test split is not affected).",

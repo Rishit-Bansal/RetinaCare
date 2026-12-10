@@ -69,5 +69,5 @@ clean: ## remove build outputs and caches (never raw data or models)
 status: ## which services are up
 	$(RUN) status
 
-human-steps: ## report the human-only steps H1-H6
+human-steps: ## report which manual setup steps (H1-H6) are done
 	$(RUN) human-steps $(ARGS)

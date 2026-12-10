@@ -112,7 +112,7 @@ def _drive(raw_dir: Path) -> list[dict]:
         rows.append(_adult_row("drive", img_png, f"{part_dir.name}/{img.stem}",
                                _to_png(vessel, conv) if vessel else None, _to_png(fov, conv) if fov else None,
                                subset=part_dir.name, extra={"source": "kaggle mirror" if (raw_dir / "archives").exists()
-                                                            else "official (human step H3)"}))
+                                                            else "official (manual step H3)"}))
     return rows
 
 

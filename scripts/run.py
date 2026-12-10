@@ -1422,7 +1422,7 @@ TASK_LIST: tuple[Task, ...] = (
     Task("lint", "ruff (or syntax check) + api/web eslint", task_lint, _cfg_components),
     Task("clean", "remove build outputs and caches (never raw data or models)", task_clean, _cfg_clean),
     Task("status", "which services are up", task_status),
-    Task("human-steps", "report human-only steps H1-H6 (scripts/check_human_steps.py)", task_human_steps,
+    Task("human-steps", "report manual setup steps H1-H6 (scripts/check_human_steps.py)", task_human_steps,
          passthrough=True),
 )
 TASKS: dict[str, Task] = {t.name: t for t in TASK_LIST}

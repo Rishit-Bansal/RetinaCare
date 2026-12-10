@@ -2,7 +2,7 @@
 
 Strategies (CLAUDE.md B5.5): same splits, same model and budget; only the initialisation changes.
 * S1 ImageNet only            -> sev_soft_lodo_<D>
-* S2 RETFound                 -> run only when weights exist (human step H4); otherwise reported as not run
+* S2 RETFound                 -> run only when weights exist (manual step H4); otherwise reported as not run
 * S3 adult vessel masks       -> vessel U-Net stage 1; evaluated by Dice on held-out infant masks (from
                                  reports/explainability.json, segmentation-stage ablation)
 * S4 SimCLR (adult + infant train images, held-out dataset excluded) -> sev_s4_lodo_<D>
@@ -166,11 +166,11 @@ def render(res: dict) -> list[str]:
     s2_status = (f"run on {len(s2_res)} LODO fold(s): ViT-L/16 at 224 px; control = the same ViT-L with MAE ImageNet "
                  "weights" if s2_res else
                  "RETFound weights available; LODO runs not finished yet" if s2.get("state") == "available" else
-                 s2.get("reason", "not run — RETFound weights not available (human step H4)"))
+                 s2.get("reason", "not run — RETFound weights not available (manual step H4)"))
     names = {"fives": "FIVES", "hrf": "HRF", "drive": "DRIVE", "stare": "STARE", "chase": "CHASE_DB1", "aptos": "APTOS"}
     pool_txt = ", ".join(names.get(d, d) for d in pool) or "none"
     aptos_txt = ("APTOS 2019 is included." if "aptos" in pool else
-                 "APTOS was unavailable (competition rules not accepted, human step H2), so the pool has no APTOS images.")
+                 "APTOS was unavailable (competition rules not accepted, manual step H2), so the pool has no APTOS images.")
     L += ["## Strategies", "",
           md_table([["S1 ImageNet only", "Backbone initialisation (baseline)", "LODO severity metrics", "run"],
                     ["S2 RETFound", "Adult foundation model, fine-tuned", "LODO severity metrics",

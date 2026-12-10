@@ -1,4 +1,4 @@
-"""Tests for scripts/check_human_steps.py (CLAUDE.md B1, human steps H1-H6).
+"""Tests for scripts/check_human_steps.py (CLAUDE.md B1, manual setup steps H1-H6).
 
 Everything runs against temporary directories: a fake HOME (for ~/.kaggle/kaggle.json), a fake repository
 root (data/raw/..., models/pretrained, configs/gpu_profile.yaml) and injected probes for nvidia-smi, torch
@@ -318,7 +318,7 @@ def test_cli_strict_exit_codes(cli_env, capsys) -> None:
     _complete_required(root, home)
     assert hs.main(["--root", str(root), "--strict", "--no-write"]) == 0
     table = capsys.readouterr().out
-    assert "Human steps (CLAUDE.md B1)" in table
+    assert "Manual setup steps (CLAUDE.md B1)" in table
     # Optional steps (H2, H4, H5) are still listed as next actions but do not fail --strict.
     assert "H4 (optional)" in table
 

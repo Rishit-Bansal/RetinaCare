@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report which of the steps only a human can do (CLAUDE.md B1, H1-H6) are done.
+"""Report which of the manual setup steps (CLAUDE.md B1, H1-H6) are done.
 
     python scripts/check_human_steps.py            # table
     python scripts/check_human_steps.py --json     # JSON on stdout
@@ -36,7 +36,7 @@ KaggleProbe = Callable[[Sequence[str]], "tuple[bool, str]"]
 
 @dataclass
 class StepResult:
-    """Outcome of one human step."""
+    """Outcome of one manual setup step."""
 
     id: str
     title: str
@@ -407,7 +407,7 @@ def to_report(results: Sequence[StepResult], online: bool = False) -> dict:
 
 
 def format_table(results: Sequence[StepResult]) -> str:
-    lines = ["Human steps (CLAUDE.md B1)", "", f"{'ID':<4}{'KIND':<10}{'STATUS':<10}STEP"]
+    lines = ["Manual setup steps (CLAUDE.md B1)", "", f"{'ID':<4}{'KIND':<10}{'STATUS':<10}STEP"]
     lines.append("-" * 78)
     for r in results:
         lines.append(f"{r.id:<4}{'optional' if r.optional else 'required':<10}{r.status.upper():<10}{r.title}")
@@ -418,12 +418,12 @@ def format_table(results: Sequence[StepResult]) -> str:
         for r in todo:
             lines.append(f"  {r.id}{' (optional)' if r.optional else ''}: {r.action}")
     else:
-        lines += ["", "All human steps are done."]
+        lines += ["", "All manual setup steps are done."]
     return "\n".join(lines)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Report which human-only steps (CLAUDE.md B1, H1-H6) are done.")
+    ap = argparse.ArgumentParser(description="Report which manual setup steps (CLAUDE.md B1, H1-H6) are done.")
     ap.add_argument("--json", action="store_true", help="print the JSON report instead of the table")
     ap.add_argument("--online", action="store_true", help="also query the Kaggle API (H1 terms, H2 rules)")
     ap.add_argument("--strict", action="store_true", help="exit 1 if a required step (H1, H3, H6) is not done")

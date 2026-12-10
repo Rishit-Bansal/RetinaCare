@@ -67,7 +67,7 @@ jobs:
       - name: Unit tests
         run: python -m pytest ml/tests -q -p no:cacheprovider
 
-      - name: Human-step checker smoke test (informational)
+      - name: Setup step checker smoke test (informational)
         run: python scripts/check_human_steps.py --no-torch --no-write
 
   api:

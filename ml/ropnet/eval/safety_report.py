@@ -477,7 +477,7 @@ def render(res: dict) -> list[str]:
                     for k, v in o.get("sets", {}).items()],
                    ["OOD set", "Images", "AUROC vs infant test", "FPR @95% TPR", "Flagged at deployed threshold"]), "",
           ("APTOS 2019 adult images are part of the adult OOD set." if "aptos" in (res.get("adult_ood_datasets") or [])
-           else "APTOS was unavailable (human step H2); the adult set uses the other adult datasets instead."), ""]
+           else "APTOS was unavailable (manual step H2); the adult set uses the other adult datasets instead."), ""]
     rl = res.get("ood_rare_lodo") or {}
     if rl.get("rare_vs_physiological"):
         e = rl["rare_vs_physiological"]

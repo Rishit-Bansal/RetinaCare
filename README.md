@@ -80,7 +80,7 @@ then open http://localhost:5173. `python scripts/run.py status` shows what is ru
 
 Without the release download the app still starts, but in stub mode with a "Demo mode - not trained" banner. The
 training datasets and checkpoints are not included. To retrain everything, see [All commands](#all-commands) and
-[Steps only a human can do](#steps-only-a-human-can-do).
+[Manual setup steps](#manual-setup-steps).
 
 ## What this project is
 
@@ -171,7 +171,7 @@ equivalent. Use the right-hand column on machines without GNU make.
 | `make lint` | `python scripts/run.py lint` | ruff (or a syntax check) + API/web lint |
 | `make status` | `python scripts/run.py status` | which services are up |
 | `make clean` | `python scripts/run.py clean` | build outputs and caches (never raw data, the manifest, models or reports) |
-| `make human-steps` | `python scripts/check_human_steps.py` | which human-only steps (H1-H6) are done |
+| `make human-steps` | `python scripts/check_human_steps.py` | which manual setup steps (H1-H6) are done |
 
 Useful options:
 
@@ -189,7 +189,7 @@ A typical first run on a new laptop:
 
 ```bash
 python scripts/run.py setup
-python scripts/check_human_steps.py     # what still needs a human (H1-H6)
+python scripts/check_human_steps.py     # which manual setup steps are left (H1-H6)
 python scripts/run.py gpu-check
 python scripts/run.py data
 python scripts/run.py train             # long; resumable, safe to stop and restart
@@ -198,7 +198,7 @@ python scripts/run.py export
 python scripts/run.py demo
 ```
 
-## Steps only a human can do
+## Manual setup steps
 
 `python scripts/check_human_steps.py` reports each step as done / partial / not done, prints a table
 (`--json` for JSON) and writes `data/interim/human_steps.json`. It always exits 0 unless `--strict` is given;

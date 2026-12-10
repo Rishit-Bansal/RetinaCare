@@ -5,8 +5,8 @@
   (checkpoint every epoch, see ropnet.train.common). Pseudo-label rounds are skipped when their output exists.
 * A failed run is logged and the queue continues; runs whose --init checkpoint is missing are skipped with a reason.
 * A finished SimCLR run is stale when an adult dataset entered the manifest after it was pretrained (e.g. APTOS after
-  human step H2): it is moved to models/runs/_superseded/ and re-run, and so is every run initialised from it.
-* Runs marked `requires: retfound` (strategy S2) run only when models/pretrained/RETFound*.pth exists (human step H4).
+  manual step H2): it is moved to models/runs/_superseded/ and re-run, and so is every run initialised from it.
+* Runs marked `requires: retfound` (strategy S2) run only when models/pretrained/RETFound*.pth exists (manual step H4).
 * Status of every run is written to models/runs/_train_all_status.json (read by eval_all.py / make_model_card.py).
 
 Usage:

@@ -234,7 +234,7 @@ def download_one(key: str, spec: dict, raw_root: Path, do_extract: bool, force: 
     if not spec.get("sources"):
         manual = sorted((out / "archives").glob("*")) if (out / "archives").exists() else []
         manual = [p for p in manual if p.suffix.lower() in (".zip", ".tar", ".rar", ".7z", ".tgz", ".gz")]
-        if manual:  # archive placed by hand (e.g. a browser download, human step H5)
+        if manual:  # archive placed by hand (e.g. a browser download, manual step H5)
             if do_extract:
                 for p in manual:
                     extract(p, out / "extracted")
@@ -242,7 +242,7 @@ def download_one(key: str, spec: dict, raw_root: Path, do_extract: bool, force: 
             print(f"[{key}] using manually placed archive(s): {[p.name for p in manual]}")
             (out / "_download.json").write_text(json.dumps(status, indent=1))
             return status
-        status["error"] = "no public download source configured (optional / human step)"
+        status["error"] = "no public download source configured (optional / manual step)"
         print(f"[{key}] skipped: {status['error']}")
         return status
     # Human-provided data (e.g. DRIVE from the official site, H3) takes precedence.

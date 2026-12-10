@@ -1,4 +1,4 @@
-"""GPU check, profile choice and speed test (CLAUDE.md B12, B11 ``make gpu-check``; human step H6).
+"""GPU check, profile choice and speed test (CLAUDE.md B12, B11 ``make gpu-check``; manual step H6).
 
     python scripts/check_gpu.py [--allow-cpu] [--seconds 60] [--no-speed-test] [--out configs/gpu_profile.yaml]
 
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     info = gpu_info()
     print(f"torch {info['torch']} (CUDA runtime {info['cuda_runtime']})")
     if not info["cuda_available"]:
-        msg = ("CUDA is not available: install the NVIDIA driver and a CUDA build of PyTorch (human step H6), "
+        msg = ("CUDA is not available: install the NVIDIA driver and a CUDA build of PyTorch (manual step H6), "
                "then re-run scripts/check_gpu.py.")
         if not args.allow_cpu:
             print(f"ERROR: {msg} Use --allow-cpu to write a CPU profile anyway.", file=sys.stderr)

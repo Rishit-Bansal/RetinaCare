@@ -70,7 +70,7 @@ runs:
   - {name: sev_s4_lodo_szeh, kind: severity, args: {config: configs/severity.yaml, holdout: szeh,
      init: "simclr:models/runs/simclr_ex_szeh/backbone.pt"}, answers: [O4, RQ4, S4]}
 
-  # ---- Module 2: adult-data strategy S2 (RETFound, ViT-L/16 224) - only when the weights exist (human step H4) ----
+  # ---- Module 2: adult-data strategy S2 (RETFound, ViT-L/16 224) - only when the weights exist (manual step H4) ----
   # Control arm: the same ViT-L with MAE ImageNet weights, so the comparison changes only the pretraining data.
   - {name: sev_s2_mae_lodo_farfum, kind: severity, requires: retfound, args: {config: configs/severity_vitl.yaml,
      holdout: farfum, init: imagenet}, answers: [O4, RQ4, S2]}
@@ -137,12 +137,12 @@ backbone_benchmark:
       Swin-T's validation lead is smaller than the seed-to-seed spread; ConvNeXt-Tiny is faster
       on CPU, is already exported with tuned safety thresholds, and test results are mixed.
 
-# S2 (RETFound) runs only when weights exist (human step H4): models/pretrained/RETFound*.pth;
+# S2 (RETFound) runs only when weights exist (manual step H4): models/pretrained/RETFound*.pth;
 # "{retfound}" in a run's args is replaced by the first matching file. Runs marked `requires: retfound` are skipped
 # with status_if_missing otherwise.
 retfound:
   weights_glob: models/pretrained/RETFound*.pth
-  status_if_missing: "not run - RETFound weights not available (human step H4)"
+  status_if_missing: "not run - RETFound weights not available (manual step H4)"
 
 release:
   severity: sev_mt_convnext_s42   # validation val_multitask 0.954 vs 0.936 (sev_mt_effb3_s42); was sev_soft_s42

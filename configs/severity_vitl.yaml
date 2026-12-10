@@ -2,7 +2,7 @@
 # Two arms with identical recipe, splits, sampler and budget; only the initial weights differ:
 #   * control:  init imagenet  -> timm vit_large_patch16_224.mae (MAE pretraining on ImageNet-1k)
 #   * RETFound: init weights:<models/pretrained/RETFound*.pth> (MAE pretraining on adult colour fundus photographs)
-# Both arms run only when the RETFound weights exist (human step H4; scripts/train_all.py `requires: retfound`).
+# Both arms run only when the RETFound weights exist (manual step H4; scripts/train_all.py `requires: retfound`).
 _base_: severity.yaml
 model:
   backbone: vit_large_patch16_224.mae
