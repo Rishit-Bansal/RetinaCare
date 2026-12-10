@@ -63,7 +63,7 @@ def test_reasons_for_a_new_backbone_require_a_go_ahead() -> None:
 
 
 def test_render_is_a_valid_report() -> None:
-    from tests.test_eval_reports import _check_markdown
+    from test_eval_reports import _check_markdown  # ml/tests is on sys.path (pytest rootdir import, no __init__.py)
 
     res = _res({"convnext": [0.95, 0.94, 0.96], "effb0": [0.93, 0.92, 0.94]})
     res["candidates"]["vitb16"] = {"config": "configs/severity_vitb16.yaml", "runs": {}}
