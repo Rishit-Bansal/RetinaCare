@@ -419,7 +419,7 @@ def render(res: dict) -> list[str]:
                      fmt(e.get("params_m"), 1), fmt(e.get("cpu_ms"), 0)])
     L += [f"## Test split and unseen Macretina (seed {res.get('screen_seed')}; reported, not used to choose)", "",
           "Patient-level bootstrap 95% CIs. \"[k/1000 valid resamples]\" marks an interval where fewer than 90% of the "
-          "resamples contained both classes; it is built from those k. HVDROPDB duplicates counted once (as in reports/lodo_results.md). "
+          "resamples contained both classes; it is built from those k. HVDROPDB and Macretina duplicates counted once (as in reports/lodo_results.md). "
           "Macretina was never used for training or tuning by any model.", "",
           md_table(rows, ["Candidate", *[lab for lab, *_ in TEST_METRICS], "Macretina ROP AUC", "ECE FARFUM",
                           "Params (M)", "CPU ms/image"]), ""]

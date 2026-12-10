@@ -40,20 +40,16 @@ def _load() -> ModuleType:
 run = _load()
 
 
-def b11_targets_from_spec() -> list[str]:
-    """`make <target>` lines of the bash block in CLAUDE.md section B11."""
-    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
-    section = text.split("## B11.", 1)[1].split("\n## ", 1)[0]
-    block = section.split("```bash", 1)[1].split("```", 1)[0]
-    return re.findall(r"^make\s+([\w-]+)", block, flags=re.M)
+#: The `make` targets of build specification section B11, in order. The specification itself is not part of the
+#: public repository, so the list is kept here.
+B11_SPEC_TARGETS = ["setup", "gpu-check", "data", "train", "eval", "export", "serve", "e2e", "demo"]
 
 
 # --------------------------------------------------------------------------------------------
 # Task table completeness
 # --------------------------------------------------------------------------------------------
 def test_task_table_matches_b11() -> None:
-    spec_targets = b11_targets_from_spec()
-    assert spec_targets == ["setup", "gpu-check", "data", "train", "eval", "export", "serve", "e2e", "demo"]
+    spec_targets = B11_SPEC_TARGETS
     assert list(run.B11_TARGETS) == spec_targets
     for target in [*spec_targets, "test", "lint", "clean", "status"]:
         assert target in run.TASKS, target

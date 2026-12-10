@@ -361,6 +361,35 @@ def test_research_reports_use_the_research_home_and_one_recipe(env: dict[str, Pa
     assert "All 8 of the S1 and S4 runs use one recipe" in md
 
 
+def test_adult_report_counts_each_hvdropdb_photo_once(env: dict[str, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    """A photograph that sits in two HVDROPDB sub-sets (same md5) is counted once, as in lodo_results.md, and both arms
+    keep the same copy so the paired S4 − S1 difference still covers every photograph."""
+    import ropnet.data.manifest as man
+    from ropnet.eval import adult_report
+    from ropnet.eval.runs import load_run
+
+    synth = pd.read_parquet(env["INTERIM"] / "manifest.parquet")
+    hv = synth[synth.dataset == "hvdropdb"]
+    with_copies_manifest = pd.concat([synth, hv.assign(image_id=hv.image_id + "/copy")], ignore_index=True)
+    monkeypatch.setattr(man, "load_manifest", lambda *a, **k: with_copies_manifest)
+    base = adult_report.compute(n_boot=N_BOOT)["strategies"]["hvdropdb"]
+
+    def load_with_copies(name: str, *a, **k):
+        r = load_run(name, *a, **k)
+        if r is not None and "external" in r.preds:
+            ext = r.preds["external"]
+            dup = ext[ext.dataset == "hvdropdb"]
+            r.preds["external"] = pd.concat([ext, dup.assign(image_id=dup.image_id + "/copy")], ignore_index=True)
+        return r
+
+    monkeypatch.setattr(adult_report, "load_run", load_with_copies)
+    got = adult_report.compute(n_boot=N_BOOT)["strategies"]["hvdropdb"]
+    for arm in ("S1", "S4"):
+        assert got[arm]["rop"]["n"] == base[arm]["rop"]["n"] > 0
+        assert got[arm]["rop"]["auc"] == pytest.approx(base[arm]["rop"]["auc"])
+    assert got["diff_rop_auc"]["point"] == pytest.approx(base["diff_rop_auc"]["point"])
+
+
 def test_model_card_takes_lodo_provenance_from_the_lodo_json(env: dict[str, Path],
                                                              monkeypatch: pytest.MonkeyPatch) -> None:
     """Unseen numbers and their recipe label come from the same reports/lodo_results.json; a JSON written before the
@@ -416,3 +445,56 @@ def test_one_class_predictions_are_explained(env: dict[str, Path]) -> None:
     two = plus_task(flat.assign(p_normal_cal=[0.0, *[1.0] * (len(flat) - 1)],
                                 p_plus_cal=[1.0, *[0.0] * (len(flat) - 1)]), N_BOOT)
     assert len(two["pred_class_counts"]) == 2 and one_class_notes({"farfum": {"unseen_test": two}}) == []
+
+
+def _repeated_photo_frame() -> pd.DataFrame:
+    """Macretina-style rows: two ROP photographs listed twice (same md5), plus HVDROPDB and FARFUM rows."""
+    return pd.DataFrame({
+        "image_id": ["macretina/ridge/ROP/ROP36", "macretina/ridge/ROP/ROP245", "macretina/ridge/ROP/ROP21",
+                     "macretina/ridge/ROP/ROP230", "macretina/ridge/Normal/N1", "hvdropdb/cls/a", "hvdropdb/vessel/a",
+                     "farfum/1", "farfum/2"],
+        "dataset": ["macretina"] * 5 + ["hvdropdb"] * 2 + ["farfum"] * 2,
+        "rop_label": [1, 1, 1, 1, 0, 1, -1, 1, 1],
+        "md5": ["m36", "m36", "m21", "m21", "n1", "h1", "h1", "f1", "f1"],
+        "rop_prob": [0.9, 0.9, 0.8, 0.8, 0.1, 0.7, 0.7, 0.6, 0.6],
+    })
+
+
+def test_dedupe_counts_each_macretina_and_hvdropdb_photo_once() -> None:
+    """Repeated Macretina and HVDROPDB photographs are counted once, the labelled copy with the smallest image_id is
+    kept whatever the row order, and other datasets are untouched (two FARFUM rows that share an md5 stay)."""
+    from ropnet.eval.lodo_report import _dedupe
+
+    df = _repeated_photo_frame()
+    got = _dedupe(df)
+    assert sorted(got[got.dataset == "macretina"].image_id) == [
+        "macretina/ridge/Normal/N1", "macretina/ridge/ROP/ROP21", "macretina/ridge/ROP/ROP245"]
+    assert got[got.dataset == "hvdropdb"].image_id.tolist() == ["hvdropdb/cls/a"]
+    assert len(got[got.dataset == "farfum"]) == 2
+    shuffled = _dedupe(df.sample(frac=1.0, random_state=3))
+    assert sorted(shuffled.image_id) == sorted(got.image_id)
+
+
+def test_dedupe_drops_a_photo_whose_copies_disagree() -> None:
+    from ropnet.eval.lodo_report import _dedupe
+
+    df = _repeated_photo_frame()
+    df.loc[df.image_id == "macretina/ridge/ROP/ROP230", "rop_label"] = 0
+    got = _dedupe(df)
+    assert "m21" not in set(got.md5)
+    assert len(got[got.dataset == "macretina"]) == 2
+
+
+def test_safety_one_copy_mask_keeps_row_order_for_aligned_arrays() -> None:
+    """The safety report filters test rows and their embeddings with one mask, so the mask must follow row order and
+    keep exactly the rows ``_dedupe`` keeps."""
+    from ropnet.eval.lodo_report import _dedupe
+    from ropnet.eval.safety_report import _one_copy_mask
+
+    df = _repeated_photo_frame()
+    mask = _one_copy_mask(df)
+    assert mask.dtype == bool and len(mask) == len(df)
+    assert sorted(df[mask].image_id) == sorted(_dedupe(df).image_id)
+    emb = np.arange(len(df))
+    assert emb[mask].tolist() == [i for i, keep in enumerate(mask) if keep]
+    assert _one_copy_mask(df.iloc[:0]).size == 0

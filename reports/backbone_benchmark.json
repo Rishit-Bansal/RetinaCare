@@ -34,7 +34,7 @@
             "Stage QWK Czech": 0.5597573021024411,
             "Stage QWK SZEH": 0.9145940872829658,
             "ECE FARFUM": 0.042931520195943075,
-            "Macretina ROP AUC": 0.9661767441860465
+            "Macretina ROP AUC": 0.9651937984496124
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -130,19 +130,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9661767441860465,
-            "lo": 0.9512204834668051,
-            "hi": 0.9788173626282096,
+            "point": 0.9651937984496124,
+            "lo": 0.9502447018927054,
+            "hi": 0.9781859657882868,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 11.091246,
           "weights": "efficientnet_b3.ra2_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 55.95609999727458
+          "cpu_ms": 56.915300025139004
         }
       }
     },
@@ -173,7 +173,7 @@
             "Stage QWK Czech": 0.6985484550984762,
             "Stage QWK SZEH": 0.9648821218074656,
             "ECE FARFUM": 0.08519339334335903,
-            "Macretina ROP AUC": 0.9696837209302326
+            "Macretina ROP AUC": 0.9686918604651162
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -269,19 +269,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9696837209302326,
-            "lo": 0.9554014994027696,
-            "hi": 0.9811349782293178,
+            "point": 0.9686918604651162,
+            "lo": 0.9538789584384174,
+            "hi": 0.9805755053971604,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 28.018534,
           "weights": "convnext_tiny.in12k_ft_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 86.06679999502376
+          "cpu_ms": 89.9055999761913
         },
         "1": {
           "run": "sev_bb_convnext_s1",
@@ -307,7 +307,7 @@
             "Stage QWK Czech": 0.5728933497003392,
             "Stage QWK SZEH": 0.889546858908342,
             "ECE FARFUM": 0.1513398365464541,
-            "Macretina ROP AUC": 0.9798139534883721
+            "Macretina ROP AUC": 0.9789922480620155
           }
         },
         "2": {
@@ -334,7 +334,7 @@
             "Stage QWK Czech": 0.67759151127017,
             "Stage QWK SZEH": 0.8930921052631579,
             "ECE FARFUM": 0.1789412678645138,
-            "Macretina ROP AUC": 0.9730790697674419
+            "Macretina ROP AUC": 0.9726356589147287
           }
         }
       }
@@ -366,7 +366,7 @@
             "Stage QWK Czech": 0.5084155112330392,
             "Stage QWK SZEH": 0.8913373860182371,
             "ECE FARFUM": 0.042799355009627726,
-            "Macretina ROP AUC": 0.9334046511627907
+            "Macretina ROP AUC": 0.9317248062015504
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -462,19 +462,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9334046511627907,
-            "lo": 0.9116145493198611,
-            "hi": 0.9527288736116231,
+            "point": 0.9317248062015504,
+            "lo": 0.9094534473625516,
+            "hi": 0.9513119153126296,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 24.034118,
           "weights": "resnet50.a1_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 82.11689999734517
+          "cpu_ms": 89.67290000873618
         }
       }
     },
@@ -505,7 +505,7 @@
             "Stage QWK Czech": 0.470649895178197,
             "Stage QWK SZEH": 0.8721532091097308,
             "ECE FARFUM": 0.045047878890602494,
-            "Macretina ROP AUC": 0.9313302325581395
+            "Macretina ROP AUC": 0.9289147286821705
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -601,19 +601,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9313302325581395,
-            "lo": 0.9074019052809111,
-            "hi": 0.9510296226831421,
+            "point": 0.9289147286821705,
+            "lo": 0.9041945450234534,
+            "hi": 0.9490366253202517,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 43.026246,
           "weights": "resnet101.a1h_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 138.61710000492167
+          "cpu_ms": 146.35310001904145
         }
       }
     },
@@ -644,7 +644,7 @@
             "Stage QWK Czech": 0.7580931001890359,
             "Stage QWK SZEH": 0.9385572139303483,
             "ECE FARFUM": 0.08233880441457087,
-            "Macretina ROP AUC": 0.9813860465116279
+            "Macretina ROP AUC": 0.980610465116279
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -740,19 +740,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9813860465116279,
-            "lo": 0.9697102207058583,
-            "hi": 0.9902114110860066,
+            "point": 0.980610465116279,
+            "lo": 0.9685284175654978,
+            "hi": 0.9897949396200859,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 7.217798,
           "weights": "densenet121.ra_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 82.68189999216702
+          "cpu_ms": 90.25959999416955
         },
         "1": {
           "run": "sev_bb_densenet121_s1",
@@ -778,7 +778,7 @@
             "Stage QWK Czech": 0.744940107393639,
             "Stage QWK SZEH": 0.9460860549507517,
             "ECE FARFUM": 0.0691523359044141,
-            "Macretina ROP AUC": 0.963553488372093
+            "Macretina ROP AUC": 0.9620348837209303
           }
         },
         "2": {
@@ -805,7 +805,7 @@
             "Stage QWK Czech": 0.7126148443134427,
             "Stage QWK SZEH": 0.9572368421052632,
             "ECE FARFUM": 0.15338243020927494,
-            "Macretina ROP AUC": 0.9716558139534883
+            "Macretina ROP AUC": 0.9704748062015504
           }
         }
       }
@@ -837,7 +837,7 @@
             "Stage QWK Czech": 0.6565887921820126,
             "Stage QWK SZEH": 0.9614434008897677,
             "ECE FARFUM": 0.11525389229102435,
-            "Macretina ROP AUC": 0.9764837209302326
+            "Macretina ROP AUC": 0.9756395348837209
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -933,19 +933,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9764837209302326,
-            "lo": 0.9649040474447612,
-            "hi": 0.9867712407592548,
+            "point": 0.9756395348837209,
+            "lo": 0.9638828111727168,
+            "hi": 0.986081233595537,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 22.311654,
           "weights": "inception_v3.gluon_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 79.95510000910144
+          "cpu_ms": 84.12959999986924
         }
       }
     },
@@ -976,7 +976,7 @@
             "Stage QWK Czech": 0.6062233236954426,
             "Stage QWK SZEH": 0.9230587121212122,
             "ECE FARFUM": 0.06869326368030769,
-            "Macretina ROP AUC": 0.9384558139534884
+            "Macretina ROP AUC": 0.9368604651162791
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -1072,19 +1072,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9384558139534884,
-            "lo": 0.9169311547643131,
-            "hi": 0.9571235395205655,
+            "point": 0.9368604651162791,
+            "lo": 0.9152349373680011,
+            "hi": 0.9558768083459156,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 4.337026,
           "weights": "efficientnet_b0.ra_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 27.023600006941706
+          "cpu_ms": 28.71349998167716
         }
       }
     },
@@ -1115,7 +1115,7 @@
             "Stage QWK Czech": 0.40330779151809415,
             "Stage QWK SZEH": 0.8189608998393144,
             "ECE FARFUM": 0.06072933428753821,
-            "Macretina ROP AUC": 0.8930325581395349
+            "Macretina ROP AUC": 0.8925968992248062
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -1211,19 +1211,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.8930325581395349,
-            "lo": 0.8625274838717968,
-            "hi": 0.9219225637026205,
+            "point": 0.8925968992248062,
+            "lo": 0.8611301907135932,
+            "hi": 0.9205031406778449,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 18.009166,
           "weights": "efficientnet_b4.ra2_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 73.04840000870172
+          "cpu_ms": 79.1056000161916
         }
       }
     },
@@ -1254,7 +1254,7 @@
             "Stage QWK Czech": 0.59810563704532,
             "Stage QWK SZEH": 0.9029367844698855,
             "ECE FARFUM": 0.08750657115230191,
-            "Macretina ROP AUC": 0.8998325581395349
+            "Macretina ROP AUC": 0.895968992248062
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -1350,19 +1350,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.8998325581395349,
-            "lo": 0.8722868494266333,
-            "hi": 0.9262969734096422,
+            "point": 0.895968992248062,
+            "lo": 0.8674448787525642,
+            "hi": 0.9229132640212973,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 4.44959,
           "weights": "mobilenetv3_large_100.ra_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 16.020900002331473
+          "cpu_ms": 23.62100000027567
         }
       }
     },
@@ -1393,7 +1393,7 @@
             "Stage QWK Czech": 0.630988071697391,
             "Stage QWK SZEH": 0.9290674603174603,
             "ECE FARFUM": 0.16851061448306756,
-            "Macretina ROP AUC": 0.9875720930232558
+            "Macretina ROP AUC": 0.9870736434108527
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -1489,19 +1489,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9875720930232558,
-            "lo": 0.979455074862942,
-            "hi": 0.9940159084264216,
+            "point": 0.9870736434108527,
+            "lo": 0.9787052856224868,
+            "hi": 0.9937313692092756,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 27.71776,
           "weights": "swin_tiny_patch4_window7_224.ms_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 190.51630000467412
+          "cpu_ms": 184.35999998473562
         },
         "1": {
           "run": "sev_bb_swint_s1",
@@ -1527,7 +1527,7 @@
             "Stage QWK Czech": 0.7271734130634775,
             "Stage QWK SZEH": 0.9634083930399181,
             "ECE FARFUM": 0.11876703688583601,
-            "Macretina ROP AUC": 0.972493023255814
+            "Macretina ROP AUC": 0.9713662790697675
           }
         },
         "2": {
@@ -1554,7 +1554,7 @@
             "Stage QWK Czech": 0.7284042080308194,
             "Stage QWK SZEH": 0.9771700953336678,
             "ECE FARFUM": 0.0624306108659162,
-            "Macretina ROP AUC": 0.9871348837209303
+            "Macretina ROP AUC": 0.9866182170542636
           }
         }
       }
@@ -1586,7 +1586,7 @@
             "Stage QWK Czech": 0.537919881405613,
             "Stage QWK SZEH": 0.9279596977329975,
             "ECE FARFUM": 0.06925654049666821,
-            "Macretina ROP AUC": 0.9619441860465117
+            "Macretina ROP AUC": 0.9603779069767442
           },
           "test": {
             "Plus AUC FARFUM": {
@@ -1682,19 +1682,19 @@
             "2": 68
           },
           "macretina_rop": {
-            "point": 0.9619441860465117,
-            "lo": 0.9464070047238935,
-            "hi": 0.9760315231780154,
+            "point": 0.9603779069767442,
+            "lo": 0.9442385628847971,
+            "hi": 0.975008527471312,
             "n_boot_valid": 1000,
             "n_boot": 1000,
             "n_patients": 449,
-            "n_images": 465,
+            "n_images": 455,
             "alpha": 0.05
           },
           "params_m": 86.46631,
           "weights": "deit3_base_patch16_224.fb_in22k_ft_in1k",
           "drop_path_max": 0.0,
-          "cpu_ms": 315.33029999991413
+          "cpu_ms": 321.02970001869835
         }
       }
     }
@@ -1804,9 +1804,9 @@
       "n_boot": 1000
     },
     "Macretina ROP AUC": {
-      "point": 0.017888372093023186,
-      "lo": 0.008264493587269873,
-      "hi": 0.028885319478489137,
+      "point": 0.018381782945736447,
+      "lo": 0.008365936346422433,
+      "hi": 0.029685553651468178,
       "n_boot_valid": 1000,
       "higher_is_better": true,
       "n_boot": 1000

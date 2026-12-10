@@ -27,7 +27,16 @@ def available() -> bool:
 
 
 def severity_preds(run_name: str) -> pd.DataFrame:
-    """Calibrated predictions of ``run_name`` on the Macretina-Ridge images (cached in the run directory)."""
+    """Calibrated predictions of ``run_name`` on the Macretina-Ridge images (cached in the run directory).
+
+    The cache holds every manifest row; the frame returned counts each photograph once (the public release lists 10
+    ROP photographs twice, see ``lodo_report._dedupe``), so every Macretina metric is computed on unique photographs."""
+    from ropnet.eval.lodo_report import _dedupe
+
+    return _dedupe(_severity_preds_all_rows(run_name))
+
+
+def _severity_preds_all_rows(run_name: str) -> pd.DataFrame:
     from ropnet.eval.inference import manifest_rows, predict_rows
     from ropnet.eval.runs import calibrate, load_run
 

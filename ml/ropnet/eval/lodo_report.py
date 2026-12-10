@@ -55,21 +55,29 @@ def _drop(home: dict | None, unseen: dict | None) -> float:
         return float("nan")
 
 
+REPEATED_PHOTO_DATASETS = ("hvdropdb", "macretina")
+
+
 def _dedupe(df: pd.DataFrame) -> pd.DataFrame:
-    """HVDROPDB reuses one photograph in several annotation sub-sets: count each photograph once per task and drop
-    photographs whose copies carry conflicting ROP labels (final audit). Other datasets are returned unchanged."""
-    if len(df) == 0 or "hvdropdb" not in set(df.dataset):
+    """Count each photograph once. HVDROPDB reuses one photograph in several annotation sub-sets, and the public
+    Macretina-Ridge release lists 10 ROP photographs twice (ROP21-ROP36 again as ROP230-ROP245). For these datasets
+    keep one copy per photograph (md5) and drop photographs whose copies carry conflicting ROP labels (final audit).
+    The copy kept is fixed (labelled copy first, then the smallest image_id), so two runs keep the same rows. Other
+    datasets are returned unchanged."""
+    if len(df) == 0 or not set(df.dataset) & set(REPEATED_PHOTO_DATASETS):
         return df
     if "md5" not in df.columns:
         from ropnet.data.manifest import load_manifest
 
         df = df.merge(load_manifest()[["image_id", "md5"]], on="image_id", how="left")
-    hv = df[df.dataset == "hvdropdb"]
-    lab = hv[hv.rop_label >= 0]
-    conflict = lab.groupby("md5").rop_label.nunique()
-    bad = set(conflict[conflict > 1].index)
-    hv = hv[~hv.md5.isin(bad)].sort_values("rop_label", ascending=False).drop_duplicates("md5")
-    return pd.concat([df[df.dataset != "hvdropdb"], hv], ignore_index=True)
+    rep = df[df.dataset.isin(REPEATED_PHOTO_DATASETS)]
+    lab = rep[rep.rop_label >= 0]
+    conflict = lab.groupby(["dataset", "md5"]).rop_label.nunique()
+    bad = {md5 for (_, md5), n in conflict.items() if n > 1}
+    rep = (rep[~rep.md5.isin(bad)].assign(_neg_label=lambda d: -d.rop_label)
+           .sort_values(["_neg_label", "image_id"], kind="mergesort")
+           .drop_duplicates(["dataset", "md5"]).drop(columns="_neg_label"))
+    return pd.concat([df[~df.dataset.isin(REPEATED_PHOTO_DATASETS)], rep], ignore_index=True)
 
 
 def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
@@ -137,9 +145,9 @@ def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
         if single is None or r is None:
             continue
         s_ext = single.preds.get("external", pd.DataFrame())
-        s_ext = s_ext[(s_ext.dataset == ds) & (s_ext.base_split == "test")]
+        s_ext = _dedupe(s_ext[(s_ext.dataset == ds) & (s_ext.base_split == "test")])
         m_ext = r.preds["external"]
-        m_ext = m_ext[(m_ext.dataset == ds) & (m_ext.base_split == "test")]
+        m_ext = _dedupe(m_ext[(m_ext.dataset == ds) & (m_ext.base_split == "test")])
         # FARFUM-RoP has (almost) no ROP-negative labels, so a FARFUM-only model never learned the ROP head: the ROP
         # comparison is not estimable and is reported as such (final audit); only the plus comparison is valid.
         fx_ms[ds] = {"single_source_rop": None, "multi_source_rop": rop_task(m_ext, n_boot)}
@@ -174,7 +182,7 @@ def compute(n_boot: int = 1000, tta: bool = False) -> dict[str, Any]:
             if ds == "hvdropdb":
                 rows = rows[rows.rop_label >= 0]
             pred, _ = predict_rows(r.name, rows, tta=True)
-            pred = with_base_split(calibrate(pred, r.temperature))
+            pred = _dedupe(with_base_split(calibrate(pred, r.temperature)))
             base = r.preds["external"]
             base = base[base.image_id.isin(pred.image_id)]
             fx_tta[ds] = {"no_tta_rop": rop_task(base, n_boot), "tta_rop": rop_task(pred, n_boot)}
@@ -385,7 +393,8 @@ def render(res: dict) -> list[str]:
         rows = [[labels.get(k, k), _cell(v, "rop", "auc"), _cell(v, "rop", "accuracy"), fmt(v.get("sens")),
                  fmt(v.get("spec")), v.get("n", 0)] for k, v in mac.items()]
         L += ["## Second Indian test set: Macretina (3nethra Neo, Indore) — never used for training or tuning", "",
-              "ROP vs no ROP on the Macretina-Ridge images (image-level ridge / demarcation-line presence as released). "
+              "ROP vs no ROP on the Macretina-Ridge images (image-level ridge / demarcation-line presence as released; the "
+              "release lists 10 ROP photographs twice, and each photograph is counted once). "
               "No model saw any Macretina image, so every row is an unseen-dataset result; threshold 0.5, no "
               "re-tuning. 'FARFUM-RoP only' has no ROP-negative training labels, so its ROP output is not meaningful.", "",
               md_table(rows, ["Model", "ROP AUC", "Accuracy", "Sens @0.5", "Spec @0.5", "Images"]), ""]
@@ -406,7 +415,7 @@ def render(res: dict) -> list[str]:
               "Same data, splits and budget; only the backbone differs. "
               + recipe_sentence(res.get("backbone_selection") or {}, "the backbone candidates") + " The released "
               "backbone was chosen on the validation score only; these test results are reported, not used to "
-              "re-select it. HVDROPDB duplicates are counted once. reports/backbone_benchmark.md compares nine more "
+              "re-select it. HVDROPDB and Macretina duplicates are counted once. reports/backbone_benchmark.md compares nine more "
               "backbones with the same recipe. Best validation monitor: " +
               ", ".join(f"{k} {fmt(v.get('best_val_metric') if isinstance(v, dict) else v)}"
                         + (f" ({v.get('monitor')})" if isinstance(v, dict) and v.get("monitor") else "")

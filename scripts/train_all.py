@@ -55,6 +55,12 @@ def to_flags(args: dict) -> list[str]:
     return out
 
 
+def shown_path(path: str) -> str:
+    """Path as written into reports: repo-relative, or only the file name (never a local folder)."""
+    p = Path(path).resolve()
+    return p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.name
+
+
 def with_retfound(run: dict, weights: str) -> dict:
     """Copy of ``run`` with every "{retfound}" in its args replaced by the RETFound weights path (repo-relative)."""
     p = Path(weights)
@@ -184,7 +190,7 @@ def main() -> None:
     if os.environ.get("RETFOUND_WEIGHTS") and Path(os.environ["RETFOUND_WEIGHTS"]).is_file():
         retfound = [os.environ["RETFOUND_WEIGHTS"], *retfound]  # same override as check_human_steps.py (H4)
     status["_S2_retfound"] = {"state": "available" if retfound else "not_run",
-                              "reason": "weights found: " + ", ".join(retfound) if retfound
+                              "reason": "weights found: " + ", ".join(map(shown_path, retfound)) if retfound
                               else cfg.get("retfound", {}).get("status_if_missing", "RETFound weights not available")}
     env = dict(os.environ, PYTHONIOENCODING="utf-8", MLFLOW_DISABLE_AGENT_HINT="1")
     adult_now = adult_datasets_now()

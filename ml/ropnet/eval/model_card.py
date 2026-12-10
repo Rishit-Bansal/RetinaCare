@@ -104,6 +104,17 @@ def release_macretina(run_name: str, n_boot: int = 1000) -> dict | None:
     return _ci(M.json_safe(rop_task(X.severity_preds(run_name), n_boot)), "auc")
 
 
+def unique_photos() -> dict[str, int]:
+    """Distinct photographs (md5) per dataset. HVDROPDB lists one photograph in several annotation sub-sets and the
+    Macretina release repeats 10 photographs, so manifest rows overcount photographs for those two datasets."""
+    try:
+        from ropnet.data.manifest import load_manifest
+
+        return {str(k): int(v) for k, v in load_manifest().groupby("dataset").md5.nunique().items()}
+    except Exception:  # noqa: BLE001 - manifest not built yet
+        return {}
+
+
 def checkpoint_selection(sev_run: str, sev_metrics: dict) -> dict[str, Any]:
     """How the released checkpoint and backbone were chosen (validation only), copied from each run's metrics.json."""
     be = sev_metrics.get("best_epoch")
@@ -132,6 +143,7 @@ def build(n_boot: int = 1000) -> dict[str, Any]:
     adult = _load(REPORTS / "adult_data_study.json") or {}
     safety = _load(REPORTS / "safety.json") or {}
     counts = _load(INTERIM / "manifest_counts.json") or {}
+    uniq = unique_photos()
     calib = _load(RELEASE / "calibration.json") or {}
     comps = release.get("components") or {}
 
@@ -196,7 +208,8 @@ def build(n_boot: int = 1000) -> dict[str, Any]:
         "out_of_scope": ["Diagnosis or treatment decisions", "Adult retinal images", "Staging or zone assessment as "
                          "the primary output (stage head and ridge map are secondary evidence)",
                          "Use without specialist review of referred and 'not sure' cases"],
-        "datasets": {ds: {"images": e["images"], "babies": e["babies"], "domain": e["domain"],
+        "datasets": {ds: {"images": e["images"], "unique_photos": uniq.get(ds, e["images"]), "babies": e["babies"],
+                          "domain": e["domain"],
                           "cameras": {c: v["images"] for c, v in e["cameras"].items()}}
                      for ds, e in (counts.get("datasets") or {}).items()},
         "training": {
@@ -290,8 +303,11 @@ def render_md(card: dict) -> list[str]:
         return L + ["**Not trained yet.**"]
     L += [f"- **Model version:** {card['model_version']}", f"- **Created:** {card['created']} (git {card['git']})", "",
           "## Intended use", "", card["intended_use"], "", "Out of scope: " + "; ".join(card["out_of_scope"]) + ".", "",
-          "## Data", "", md_table([[ds, e["domain"], e["images"], e["babies"], ", ".join(f"{c} {n}" for c, n in e["cameras"].items())]
-                                    for ds, e in card["datasets"].items()], ["Dataset", "Domain", "Images", "Babies", "Cameras"]), ""]
+          "## Data", "", md_table([[ds, e["domain"], e["images"], e.get("unique_photos", e["images"]), e["babies"],
+                                     ", ".join(f"{c} {n}" for c, n in e["cameras"].items())]
+                                    for ds, e in card["datasets"].items()],
+                                   ["Dataset", "Domain", "Images (manifest rows)", "Unique photos", "Babies",
+                                    "Cameras"]), ""]
     t = card["training"]
     L += ["## Models", "", md_table([[k, v.get("run"), v.get("input_size"), v.get("backbone", ""), fmt(v.get("temperature"))]
                                      for k, v in t.items()], ["Model", "Run", "Input size", "Backbone", "Temperature"]), ""]

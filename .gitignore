@@ -1,20 +1,39 @@
-# Data and models never go in git (licences: Czech set is non-commercial; Kaggle terms)
+# Data and models never go in git (licences: Czech set is non-commercial; Kaggle terms).
+# The released models and sample photos are a download on the GitHub Releases page instead.
 # anchored to the repo root: unanchored 'data/' and 'models/' also matched the source packages
 # ml/ropnet/data/ and ml/ropnet/models/
 /data/
 /models/
 /mlruns/
-/references/papers/
+/references/
+/sample_photos/
 *.onnx
 *.pt
 *.pth
 *.ckpt
+*.parquet
+*.sqlite
+*.sqlite-*
+*.zip
+# Secrets and local settings (copy api/.env.example to api/.env; never commit the real file)
+.env
+.env.*
+!.env.example
+!web/.env.mock
+*.pem
+*.key
+*.p12
+*.pfx
+kaggle.json
+jwt_secret
 # Python
 .venv/
+venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 *.egg-info/
 # Node
 node_modules/
@@ -23,6 +42,12 @@ coverage/
 playwright-report/
 test-results/
 api/storage/
-.env
+.lighthouseci/
+# Editors and OS files
+.vscode/
+.idea/
 *.log
 .DS_Store
+Thumbs.db
+desktop.ini
+~$*

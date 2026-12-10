@@ -61,6 +61,12 @@ DEFAULT_SAMPLE = INTERIM / "quality_marking" / "sample_100.csv"
 SCORE_COLUMNS = ("blur", "brightness_l", "brightness_v", "glare_any", "glare_white", "fov_found", "fov_fraction", "blur_raw", "blur_normalized")
 
 
+def shown_path(path: Path) -> str:
+    """Path as written into reports: repo-relative, or only the file name (never a local folder)."""
+    p = Path(path).resolve()
+    return p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.name
+
+
 def log(msg: str) -> None:
     print(f"[tune_quality] {msg}", flush=True)
 
@@ -389,7 +395,8 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
         "created": created,
         "disclaimer": DISCLAIMER,
         "provenance": prov,
-        "inputs": {"marks": str(args.marks), "manifest": str(args.manifest), "sample": str(args.sample),
+        "inputs": {"marks": shown_path(args.marks), "manifest": shown_path(args.manifest),
+                   "sample": shown_path(args.sample),
                    "path_sources": {s: sum(v == s for v in path_source.values()) for s in set(path_source.values())},
                    "unresolved_ids": unresolved, "unreadable": errors},
         "base_thresholds": {k: base[k] for k in THRESHOLD_KEYS},

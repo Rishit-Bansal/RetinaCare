@@ -169,6 +169,17 @@ def grouped_policy(df: pd.DataFrame, th: dict, level: str) -> dict[str, Any]:
     return out
 
 
+def _one_copy_mask(df: pd.DataFrame) -> np.ndarray:
+    """Boolean mask that keeps one copy of every photograph (``lodo_report._dedupe``: HVDROPDB and Macretina list some
+    photographs more than once). It keeps row order, so arrays aligned with ``df`` (embeddings) can use the same mask."""
+    from ropnet.eval.lodo_report import _dedupe
+
+    if len(df) == 0:
+        return np.ones(0, bool)
+    kept = set(_dedupe(df.assign(_row=np.arange(len(df))))._row)
+    return np.isin(np.arange(len(df)), list(kept))
+
+
 def compute(n_boot: int = 1000) -> dict[str, Any]:
     from ropnet.eval.inference import manifest_rows, predict_rows
     from ropnet.safety import bleeding as B
@@ -225,6 +236,12 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
     home = test.dataset.isin(trained_on).to_numpy() if trained_on else np.ones(len(test), bool)
     test = test[home].reset_index(drop=True)
     embs["test"] = embs["test"][home]
+    # every test rate counts each photograph once (HVDROPDB repeats photographs across its annotation sub-sets);
+    # the thresholds below are still tuned on the validation rows as released
+    one = _one_copy_mask(test)
+    out["test_rows_before_dedupe"] = int(len(test))
+    test = test[one].reset_index(drop=True)
+    embs["test"] = embs["test"][one]
     in_d = det.distance(embs["test"])
     sets: dict[str, np.ndarray] = {}
     adult = manifest_rows(domain="adult")
@@ -340,6 +357,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
                           tuned_on=f"{r.name} validation")["thresholds"]
         ef = frame(r.preds["external"], e2["external"], d2)
         ef = ef[ef.dataset == ds]
+        ef = ef[_one_copy_mask(ef)]
         ext_eval[ds] = {"with_not_sure": evaluate_policy(ef, th2)["overall"],
                         "without_not_sure": evaluate_policy(ef.assign(ood_flag=False), dict(th2, tau_conf=0.0))["overall"],
                         "ood_flag_rate": float(ef.ood_flag.mean()), "thresholds": th2}
@@ -365,8 +383,10 @@ def macretina_policy(frame, det, th: dict, temperature: float) -> dict[str, Any]
     rows = manifest_rows(dataset="macretina", subset="ridge_cls")
     pred, emb = predict_rows(MAIN, rows)
     f = frame(calibrate(pred, temperature), emb, det)
+    n_rows = int(len(f))
+    f = f[_one_copy_mask(f)].reset_index(drop=True)  # 10 Macretina photographs are listed twice: count them once
     f["code"] = [x["code"] for x in decisions_for_frame(f, th)]
-    out: dict[str, Any] = {"n": int(len(f)), "ood_flag_rate": float(f.ood_flag.mean()),
+    out: dict[str, Any] = {"n": int(len(f)), "n_rows": n_rows, "ood_flag_rate": float(f.ood_flag.mean()),
                            "quality_fail_rate": float((~f.quality_ok).mean())}
     for name, g in (("rop", f[f.rop_label == 1]), ("no_rop", f[f.rop_label == 0])):
         mix = g.code.value_counts(normalize=True)
@@ -523,7 +543,12 @@ def render(res: dict) -> list[str]:
         L += [md_table(rows, head), "", cov_note, "",
               "*Serious error* = a pre-plus or plus image sent to NO_REFERRAL. *Without NOT_SURE* removes the OOD and "
               "confidence rules (tau_conf = 0) while keeping the same referral thresholds. Plus and pre-plus labels "
-              "exist only in FARFUM-RoP and Czech, so serious-error rates on HVDROPDB and SZEH are not defined.", ""]
+              "exist only in FARFUM-RoP and Czech, so serious-error rates on HVDROPDB and SZEH are not defined.", "",
+              "Test and unseen-data rows count each photograph once (HVDROPDB repeats some photographs across its "
+              "annotation sub-sets"
+              + (f"; the home test split has {res['test_rows_before_dedupe']} rows before this" if
+                 res.get("test_rows_before_dedupe") else "") + "). The thresholds were tuned on the validation rows "
+              "as released, so the validation row is the tuner's own record.", ""]
         if p.get("external"):
             L += [f"*Unseen <dataset>* rows are not the released model `{MAIN}`: each scores the leave-one-dataset-out "
                   "research model `sev_soft_lodo_<dataset>` (EfficientNet-B3) on the dataset it never saw, with its "
@@ -586,7 +611,9 @@ def render(res: dict) -> list[str]:
         if mac.get("n"):
             codes = ("REFER_URGENT", "REFER_REVIEW", "NOT_SURE", "RETAKE", "NO_REFERRAL")
             L += ["**Second Indian test set (Macretina-Ridge, 3nethra Neo; never used for training, tuning or "
-                  f"thresholds), release policy unchanged:** {mac['n']} images; unusual-image flag on "
+                  f"thresholds), release policy unchanged:** {mac['n']} unique photographs"
+                  + (f" ({mac['n_rows']} files; 10 photographs are listed twice in the public release)"
+                     if mac.get("n_rows") and mac["n_rows"] != mac["n"] else "") + "; unusual-image flag on "
                   f"{fmt(mac['ood_flag_rate'], pct=True)}, quality failure on {fmt(mac['quality_fail_rate'], pct=True)}.", "",
                   md_table([[lab, (mac.get(k) or {}).get("n", 0)] + [fmt((mac.get(k) or {}).get(c), pct=True) for c in codes]
                             + [fmt((mac.get(k) or {}).get("onward"), pct=True)]

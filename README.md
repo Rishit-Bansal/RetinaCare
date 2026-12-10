@@ -8,8 +8,79 @@ The screening application is called **RetinaCare** (ROP Screening & Clinical Rev
 then add, run and review as many retinal photos as needed for that baby in one screening workspace (up to 12 per
 session), with a dashboard, baby records, screening history, a models page and PDF reports. See [`docs/WEB.md`](docs/WEB.md).
 
-The full build specification is [`CLAUDE.md`](CLAUDE.md); the binding module interfaces are in
-[`docs/INTERFACES.md`](docs/INTERFACES.md).
+The binding module interfaces are in [`docs/INTERFACES.md`](docs/INTERFACES.md). Section codes such as B5.1, B8 or
+M4.3 in code comments and docs point to the project's internal build specification, which is not part of this
+repository.
+
+## Run it on your PC (no training needed)
+
+You can run the app with the trained models in about half an hour. You do not need the datasets or a graphics card.
+
+**What you need first (one time):**
+
+- Windows 10 or 11 (64-bit) or Linux (use `python3` there). macOS is untested.
+- About 10 GB of free disk space (most of it is Python packages) and an internet connection for setup.
+- [Python 3.11](https://www.python.org/downloads/release/python-3119/). On Windows, tick **Add python.exe to PATH**
+  on the first screen of the installer.
+- [Node.js 22](https://nodejs.org/en/download) (22.13 or newer).
+- [Git](https://git-scm.com/downloads), or use **Code > Download ZIP** on this page instead of step 1.
+
+An NVIDIA graphics card is not needed. Setup uses one if it finds it; otherwise everything runs on the CPU, and each
+photo takes a few seconds longer.
+
+**Steps** (in PowerShell on Windows, or a terminal on Linux):
+
+1. Get the code:
+
+   ```powershell
+   git clone https://github.com/Rishit-Bansal/RetinaCare.git
+   cd RetinaCare
+   ```
+
+2. Get the trained models and sample photos. Open the
+   [latest release](https://github.com/Rishit-Bansal/RetinaCare/releases/latest), download
+   `RetinaCare-models-and-photos-v1.0.0.zip` into the `RetinaCare` folder and extract it there:
+
+   ```powershell
+   Expand-Archive RetinaCare-models-and-photos-v1.0.0.zip -DestinationPath .
+   ```
+
+   (On Linux: `unzip RetinaCare-models-and-photos-v1.0.0.zip`.) This adds `models/`, `data/` and `sample_photos/`.
+   Check that `models/release/severity.onnx` now exists. `models/release/release.json` lists the SHA-256 of every
+   model file.
+
+3. Install everything (one time, about 10 to 30 minutes):
+
+   ```powershell
+   python scripts/run.py setup
+   ```
+
+   Wait until it prints `==> setup complete`. Warnings such as npm "deprecated" lines are normal.
+
+4. Start the app with the demo data:
+
+   ```powershell
+   python scripts/run.py demo
+   ```
+
+   This starts the ML service (port 8000), the API (port 4000) and the website (port 5173), creates the demo accounts
+   and analyses 20 demo photos with the real model. Your browser then opens http://localhost:5173.
+
+5. Sign in with **Continue as guest**, or with the demo account `worker@demo.local` / `Demo#2026` (also
+   `specialist@demo.local` and `admin@demo.local`, same password), or click **Create an account**. These accounts
+   exist only on your PC. Everything is stored in `data/app.sqlite`.
+
+6. Try it: click **New screening**, register a baby (any code, for example `TEST-01`), add a photo from
+   `sample_photos/` and open **Why this result?**. The folder names are the expert labels (see
+   `sample_photos/README.txt`).
+
+To stop the app: `python scripts/run.py serve --stop`. To start it again later: `python scripts/run.py serve --background`,
+then open http://localhost:5173. `python scripts/run.py status` shows what is running, and the logs are in
+`data/run/logs/`.
+
+Without the release download the app still starts, but in stub mode with a "Demo mode - not trained" banner. The
+training datasets and checkpoints are not included. To retrain everything, see [All commands](#all-commands) and
+[Steps only a human can do](#steps-only-a-human-can-do).
 
 ## What this project is
 
@@ -26,7 +97,7 @@ it is similar in idea to the i-ROP 1-9 score, not the same score.
 **Not claimed:** a new network architecture, state-of-the-art accuracy on any single dataset, or clinical validity.
 Everything here is *proposed* and evaluated; where we did not find an improvement, the reports say so.
 
-### Research gaps (preserved from CLAUDE.md A3)
+### Research gaps
 
 | # | Research gap | Proposed response | Evaluation focus |
 |---|---|---|---|
@@ -36,7 +107,7 @@ Everything here is *proposed* and evaluated; where we did not find an improvemen
 | G4 | Limited measurable vessel explanations | Infant vessel segmentation; tortuosity, thickness, density | Agreement between vessel evidence and score |
 | G5 | Uncertain adult transfer and safety | Compare pretraining strategies; calibrate confidence and flags | Unseen-data transfer and failure detection |
 
-### Objectives (preserved from CLAUDE.md A4)
+### Objectives
 
 | # | Objective | Answers |
 |---|---|---|
@@ -48,7 +119,16 @@ Everything here is *proposed* and evaluated; where we did not find an improvemen
 | O6 | **Screening-support application:** a simple report a health worker can use for referral support | Usability |
 
 G2 is handled by the testing method (baby-level splits and leave-one-dataset-out), which applies to every objective.
-The research questions RQ1-RQ5 and their owners are listed in `CLAUDE.md` A5.
+
+### Research questions
+
+| RQ | Question | Covered in |
+|---|---|---|
+| RQ1 | Does a soft-label, ordered, continuous score track expert opinion better than a hard-label classifier, especially for pre-plus? | Module 2 |
+| RQ2 | How much does performance drop on unseen datasets and cameras, and which fixes reduce the drop? | Module 1 |
+| RQ3 | Do vessel measurements agree with the score, and do they explain its errors? | Module 3 |
+| RQ4 | Which use of adult retinal data, if any, helps infant models on unseen data? | Module 2 (with Module 3 for the vessel strategy) |
+| RQ5 | Does a "not sure, please refer" option reduce serious errors without excessive referrals? | Module 4 |
 
 ## Results
 
@@ -71,7 +151,7 @@ were graded by 1–3 of its 5 graders; the Czech set has no pre-plus labels and 
 release has no plus or stage labels; SZEH has no plus labels. Plus-status results therefore rest mainly on FARFUM-RoP.
 
 
-## Quick start
+## All commands
 
 Every `make` target is a thin wrapper around a standard-library Python task runner, so the two columns are
 equivalent. Use the right-hand column on machines without GNU make.
@@ -118,7 +198,7 @@ python scripts/run.py export
 python scripts/run.py demo
 ```
 
-## Steps only a human can do (CLAUDE.md B1)
+## Steps only a human can do
 
 `python scripts/check_human_steps.py` reports each step as done / partial / not done, prints a table
 (`--json` for JSON) and writes `data/interim/human_steps.json`. It always exits 0 unless `--strict` is given;
@@ -136,7 +216,8 @@ python scripts/run.py demo
 ## Data
 
 Only public datasets are used; formats were inspected, not assumed, and are documented in
-[`data/DATASETS_FOUND.md`](data/DATASETS_FOUND.md) (generated by `scripts/inspect_datasets.py`).
+`data/DATASETS_FOUND.md` (generated by `scripts/inspect_datasets.py`; the copy in this repository is
+[`reports/DATASETS_FOUND.md`](reports/DATASETS_FOUND.md)).
 
 - **Infant (CORE):** FARFUM-RoP (Iran, RetCam Shuttle, per-grader plus grades), Czech RIDIRP (Ostrava; three cameras),
   HVDROPDB v3 (Pune, India; RetCam and 3nethra Neo; segmentation masks), SZEH (Shenzhen; stages).
@@ -154,7 +235,7 @@ Only public datasets are used; formats were inspected, not assumed, and are docu
   stage: Czech, SZEH. Splits are by baby (70/15/15, seed 42) and the held-out dataset is never used for training or
   pretraining.
 
-## Laptop GPU training (CLAUDE.md B12)
+## Laptop GPU training
 
 `make gpu-check` (`scripts/check_gpu.py`) verifies CUDA, prints the GPU, VRAM and driver, picks a profile, writes
 `configs/gpu_profile.yaml` and runs a short speed test that estimates epoch times.
@@ -247,15 +328,14 @@ confidence intervals is in `reports/*.md`.
 ## Repository layout
 
 ```
-rop-screening/
-├── CLAUDE.md            build specification (Part A research context, Part B build, Part C modules)
+RetinaCare/
 ├── Makefile             B11 targets -> scripts/run.py
 ├── configs/             YAML configs (datasets, preprocessing, splits, explainability, label maps, GPU profile)
 ├── scripts/             run.py (task runner), check_human_steps.py, data / train / eval / export entry points
 ├── data/                (gitignored) raw/ interim/ processed/ run/ uploads/ app.sqlite
 ├── ml/ropnet/           data/ preprocess/ models/ losses/ train/ eval/ explain/ safety/ serve/
 ├── ml/tests/            pytest unit tests (synthetic data only)
-├── models/              (gitignored) checkpoints, release bundle, model_card.json
+├── models/              (gitignored) checkpoints, release bundle, model_card.json (release bundle: GitHub Releases)
 ├── reports/             generated reports (no hand-typed numbers)
 ├── api/                 Node 22 + Express, plain JavaScript, SQLite (node:sqlite)
 ├── web/                 React 18 + Vite, plain JavaScript (JSX) + plain CSS
@@ -265,9 +345,15 @@ rop-screening/
 
 ## Licences and data rules
 
-- **No images in git.** `data/` and `models/` are gitignored; the Docker images never contain data or weights.
+- **Code:** copyright 2026 Rishit Bansal. No open-source licence is given, so ask before reusing the code.
+- **Trained models** (the download on the GitHub Releases page): CC BY-NC 4.0, non-commercial research and teaching
+  only. **Sample and demo photos** keep their original dataset licences. See [`MODEL_LICENSE.md`](MODEL_LICENSE.md).
+- **No images or weights in git.** `data/` and `models/` are gitignored; the Docker images never contain data or
+  weights. The released models and a few sample photos are a separate download on the Releases page.
 - The **Czech RIDIRP set is used for non-commercial research only**; Kaggle terms apply to everything downloaded
-  from Kaggle. Each dataset's licence is recorded in `data/DATASETS_FOUND.md`.
+  from Kaggle. Each dataset's licence is recorded in [`reports/DATASETS_FOUND.md`](reports/DATASETS_FOUND.md).
+- **Before any real deployment**, set your own `JWT_SECRET` and turn off guest sign-in (`ALLOW_GUEST=false`); see
+  `api/.env.example`. The demo accounts and their password are for local testing only.
 - Adult images are never "no ROP" negatives. The held-out test dataset is never used for training or pretraining.
 - Wording: we say "not identified" or "we did not find", never "does not exist", and make no claims of superiority.
 - Screening support only. Not a diagnosis.

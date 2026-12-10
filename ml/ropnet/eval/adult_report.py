@@ -7,6 +7,8 @@ Strategies (CLAUDE.md B5.5): same splits, same model and budget; only the initia
                                  reports/explainability.json, segmentation-stage ablation)
 * S4 SimCLR (adult + infant train images, held-out dataset excluded) -> sev_s4_lodo_<D>
 The comparison is on each held-out dataset D (unseen), with paired patient-bootstrap differences S4 − S1.
+HVDROPDB photographs that appear in several annotation sub-sets are counted once (``lodo_report._dedupe``), so the
+numbers match reports/lodo_results.md.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ from ropnet.config import REPORTS, RUNS, load_json, save_json
 from ropnet.data.splits import LODO_TASKS
 from ropnet.eval import metrics as M
 from ropnet.eval.bootstrap import resample_indices
+from ropnet.eval.lodo_report import _dedupe
 from ropnet.eval.report_utils import fmt, fmt_ci, md_table, report_header, write_report
 from ropnet.eval.runs import load_run, recipe_sentence, selection_recipe
 from ropnet.eval.task_metrics import plus_task, rop_task, stage_task
@@ -52,7 +55,7 @@ def _pair(ds: str, run_a: str, run_b: str, n_boot: int) -> dict[str, Any] | None
     entry: dict[str, Any] = {}
     for key, r in (("A", ra), ("B", rb)):
         ext = r.preds.get("external", pd.DataFrame())
-        frames[key] = ext[ext.dataset == ds]
+        frames[key] = _dedupe(ext[ext.dataset == ds]) if len(ext) else ext
         entry[key] = {"rop": rop_task(frames[key], n_boot),
                       "plus": plus_task(frames[key], n_boot) if ds in LODO_TASKS["plus"] else None,
                       "stage": stage_task(frames[key], n_boot) if ds in LODO_TASKS["stage"] else None}
@@ -110,7 +113,7 @@ def compute(n_boot: int = 1000) -> dict[str, Any]:
             if r is None:
                 continue
             ext = r.preds.get("external", pd.DataFrame())
-            ext = ext[ext.dataset == ds]
+            ext = _dedupe(ext[ext.dataset == ds]) if len(ext) else ext
             frames[key] = ext
             entry[key] = {"rop": rop_task(ext, n_boot),
                           "plus": plus_task(ext, n_boot) if ds in LODO_TASKS["plus"] else None,
