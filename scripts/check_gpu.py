@@ -159,7 +159,7 @@ def speed_test(profile: dict[str, Any], seconds: float = 60.0) -> dict[str, Any]
     s.update({"size": int(sev["size"]), "batch": int(sev["batch"]),
               "peak_mem_gb": round(torch.cuda.max_memory_allocated() / GB, 2)})
     out["severity"] = s
-    del model, opt, x
+    model = opt = x = None  # free GPU memory; rebinding (not del) keeps sev_step's names defined
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
 
@@ -182,7 +182,7 @@ def speed_test(profile: dict[str, Any], seconds: float = 60.0) -> dict[str, Any]
     u.update({"crop": crop, "batch": int(un["batch"]),
               "peak_mem_gb": round(torch.cuda.max_memory_allocated() / GB, 2)})
     out["unet"] = u
-    del net, opt, xu, yu
+    net = opt = xu = yu = None  # free GPU memory; rebinding (not del) keeps unet_step's names defined
     torch.cuda.empty_cache()
     for key in ("severity", "unet"):
         ips = out[key]["img_per_s"]

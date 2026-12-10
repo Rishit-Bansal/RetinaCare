@@ -7,6 +7,9 @@
 #
 # CI never downloads datasets or trains models: tests use small synthetic data, and the app runs in
 # stub mode. Screening support only. Not a diagnosis.
+#
+# Runners are pinned to ubuntu-24.04: ubuntu-latest moved to 26.04, where the pinned Playwright (1.55) has no
+# Chromium build ("Playwright does not support chromium on ubuntu26.04-x64").
 name: CI
 
 on:
@@ -29,7 +32,7 @@ env:
 jobs:
   python:
     name: Python (ml/ tests, CPU)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +58,7 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
           pip install -r "$RUNNER_TEMP/requirements-ci.txt"
           pip install --no-deps -e ml
-          pip install ruff
+          pip install "ruff==0.17.7"  # pinned: newer ruff releases add checks and turn CI red without a code change
           python -c "import torch, onnxruntime as ort; print('torch', torch.__version__, 'cuda', torch.cuda.is_available()); print('onnxruntime', ort.__version__, ort.get_available_providers())"
 
       - name: Lint (ruff, errors only)
@@ -69,7 +72,7 @@ jobs:
 
   api:
     name: API (Node 22)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
@@ -97,7 +100,7 @@ jobs:
 
   web:
     name: Web (Node 22)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
@@ -148,7 +151,7 @@ jobs:
 
   infra:
     name: Infra (compose, nginx, runner)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
