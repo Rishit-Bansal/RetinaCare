@@ -2,6 +2,7 @@
   "name": "rop-screening-web",
   "private": true,
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "description": "Screening-support web app for ROP vascular severity scoring (Module 4, CLAUDE.md B10): React + Vite, plain JavaScript and CSS. Screening support only. Not a diagnosis.",
   "type": "module",
   "engines": {

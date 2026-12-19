@@ -345,7 +345,9 @@ RetinaCare/
 
 ## Licences and data rules
 
-- **Code:** copyright 2026 Rishit Bansal. No open-source licence is given, so ask before reusing the code.
+- **Code:** copyright 2026 Rishit Bansal, under the GNU Affero General Public License v3.0 ([`LICENSE`](LICENSE)).
+  You may use, change and share it. If you share a changed version, or run one as a website or service, you must
+  publish its source code under the same licence.
 - **Trained models** (the download on the GitHub Releases page): CC BY-NC 4.0, non-commercial research and teaching
   only. **Sample and demo photos** keep their original dataset licences. See [`MODEL_LICENSE.md`](MODEL_LICENSE.md).
 - **No images or weights in git.** `data/` and `models/` are gitignored; the Docker images never contain data or

@@ -1,7 +1,7 @@
 # Licence for the trained models and sample photos
 
-This file covers the download on the GitHub Releases page (`RetinaCare-models-and-photos-v1.0.0.zip`), which is not
-code and has its own terms.
+The source code in this repository is under the GNU Affero General Public License v3.0 (see `LICENSE`). The download
+on the GitHub Releases page (`RetinaCare-models-and-photos-v1.0.0.zip`) is not code and has its own terms.
 
 ## Trained models
 

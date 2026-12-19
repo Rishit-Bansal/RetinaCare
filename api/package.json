@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Backend API for the ROP screening-support app (Node + Express + plain JavaScript, SQLite via the built-in node:sqlite). Screening support only. Not a diagnosis.",
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "src/index.js",
   "engines": {
